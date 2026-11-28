@@ -1870,6 +1870,39 @@ function idStem(id) { return String(id).toLowerCase().replace(/\.(hd|fhd|uhd|sd|
 // lettore del televisore l'app non puo' correggere nulla, ma puo' passare la palla a un altro lettore.
 // Qualita' scelta a mano: prima valeva solo fino al cambio canale, e chi la abbassava per far tornare
 // il sincrono se la ritrovava alta a ogni riapertura.
+// ======================= sincronia audio =======================
+// Quando il video resta indietro rispetto all'audio e non si riesce a capire da dove nasce, l'unica
+// correzione che funziona sempre e' RITARDARE L'AUDIO finche' le labbra tornano a posto. Si fa
+// facendo passare l'audio del video dentro un ritardo del browser.
+// Limite vero e non aggirabile: funziona solo quando il flusso lo costruisce l'app (hls.js, mpegts.js,
+// dash.js), perche' li' il video e' «di casa». Col lettore del dispositivo l'audio arriva da un altro
+// sito e il browser, per ragioni di sicurezza, non lo fa toccare: uscirebbe muto invece che ritardato.
+let AUD = null;
+function audioFix(ms) {
+  if (!ms) {   // niente ritardo: si chiude tutto e l'audio torna a uscire dritto dal video
+    if (AUD) { try { AUD.ctx.close(); } catch (e) {} AUD = null; }
+    return true;
+  }
+  try {
+    if (!AUD) {
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
+      const ctx = new C(), src = ctx.createMediaElementSource(video), d = ctx.createDelay(3);
+      src.connect(d); d.connect(ctx.destination);
+      AUD = { ctx, src, d };
+    }
+    if (AUD.ctx.state === "suspended") AUD.ctx.resume().catch(() => {});
+    AUD.d.delayTime.value = Math.max(0, Math.min(3, ms / 1000));
+    return true;
+  } catch (e) { AUD = null; return false; }
+}
+function audioFixOk() { return !!(window.AudioContext || window.webkitAudioContext) && !!P.step && P.step.e !== "native"; }
+function aDelay(ch) { const m = store.get("adelay") || {}; return m[ch.key] || 0; }
+function aDelaySet(ch, ms) {
+  const m = store.get("adelay") || {};
+  if (!ms) delete m[ch.key]; else m[ch.key] = ms;
+  const ks = Object.keys(m); if (ks.length > 200) delete m[ks[0]];
+  store.set("adelay", m);
+}
 function qPick(ch) { const m = store.get("qpick") || {}; return m[ch.key] || 0; }
 function qPickSet(ch, h) {
   const m = store.get("qpick") || {};
@@ -2187,6 +2220,7 @@ async function playIdx(idx) {
         P.started = true; spin(false); unfreeze(); updateSeek(); updateMini(); backToPip(); P.step = st; P.proxied = pl.proxied; netReset();
         P.openMs = Date.now() - P.openT; P.trace.push({ e: st.e, url: st.url, alt: st.alt, ok: true, ms: Date.now() - tStep });
         altRemember(ch, st.alt); winRemember(ch, st); if (st.e !== "hlsx") decForget(ch);
+        audioFix(st.e === "native" ? 0 : aDelay(ch));   // ritardo dell'audio scelto per questo canale
         if (st.e === "native" && store.get("natNo", 0)) store.set("natNo", 0);   // ce la fa: il brutto ricordo si cancella
         if (st.alt) { note("Sto usando «" + st.alt.name + "» · puoi cambiare fonte dal menu del lettore"); setTimeout(() => { if (P.token === token) note(""); }, 7000); }
         else if (!store.get("chlHint2", false)) { store.set("chlHint2", true); note(tvOn() ? "Su e giù cambiano canale, OK mostra i comandi, i numeri sintonizzano" : "Scorri a destra o a sinistra per cambiare canale, in su per vedere tutti i canali"); setTimeout(() => { if (P.token === token) note(""); }, 5000); }
@@ -2676,7 +2710,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.4.7";
+const APP_VER = "2.4.8";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3265,6 +3299,22 @@ function playerOptions() {
       }, () => closeLayer(L)));
     }
   }
+  // --- sincronia audio: il rimedio che funziona qualunque sia la causa dello sfasamento
+  if (P.ch && P.started && !FRAMED) {
+    if (audioFixOk()) {
+      const o = [0, 80, 150, 250, 350, 500, 700, 1000, 1400].map(ms => ({ v: ms,
+        label: ms ? "Audio ritardato di " + (ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms") : "Nessun ritardo",
+        sub: ms ? "" : "audio e video come arrivano dal canale" }));
+      add(optGroup("Sincronia audio", o, aDelay(P.ch), v => {
+        aDelaySet(P.ch, v);
+        if (audioFix(v)) note(v ? "Audio ritardato di " + v + " ms" : "Ritardo tolto");
+        else note("Questo dispositivo non permette di ritardare l'audio");
+        setTimeout(() => note(""), 3500);
+      }, () => closeLayer(L)));
+    } else if (P.step && P.step.e === "native") {
+      add(h("p", { class: "opt-none sync-hint", text: "Audio e video fuori sincrono? Con il lettore del dispositivo non si può correggere, perché a decodificare è il televisore. Scegli «hls.js» qui sopra, in «Lettore del canale»: da lì compare il regolatore della sincronia." }));
+    }
+  }
   if (P.started) nodes.push({ icon: "refresh", label: "Risincronizza audio e video", run: () => resync() });
   nodes.push({ icon: "info", label: "Dettagli tecnici", run: () => techDialog() });
   nodes.push({ icon: "ext", label: "Apri in un'altra app (VLC…)", run: () => { video.pause(); openExternal(P.ch); } });
@@ -3297,6 +3347,7 @@ function techDetails() {
   }
   const fp = framesLost();
   if (fp) L.push("Fotogrammi persi: " + fp.persi + " su " + fp.tot + " (" + (fp.pct * 100).toFixed(1) + "%)" + (fp.pct > 0.05 ? " · il dispositivo non sta al passo: è questa la causa tipica dell'audio fuori sincrono" : ""));
+  if (P.ch && aDelay(P.ch)) L.push("Audio ritardato di: " + aDelay(P.ch) + " ms" + (AUD ? "" : " (non applicato)"));
   L.push("Scorta video pronta: " + bufAhead().toFixed(1) + " s");
   try { const d = liveDetails(); if (d && d.targetduration) L.push("Durata dei pezzi del canale: " + d.targetduration + " s"); } catch (e) {}
   if (P.pmt && (P.pmt.v.length || P.pmt.a.length)) L.push("Flussi del canale: " + [...P.pmt.v, ...P.pmt.a].join(", "));

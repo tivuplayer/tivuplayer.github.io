@@ -1,5 +1,15 @@
 [
   {
+    "v": "2.4.8",
+    "d": "2026-11-28",
+    "n": [
+      "Nuovo «Sincronia audio» nel menu del lettore: se il video resta indietro rispetto all'audio puoi ritardare l'audio, da 80 millisecondi a 1,4 secondi, finché le labbra tornano a posto. La regolazione vale per quel canale e viene ricordata",
+      "È il rimedio che funziona qualunque sia la causa dello sfasamento, senza dover indovinare da dove nasce",
+      "Funziona quando il flusso lo costruisce l'app (hls.js, mpegts.js, dash.js). Col lettore del televisore non è possibile — l'audio arriva da un altro sito e il browser non lo fa toccare — e l'app ora lo dice, indicando di passare a hls.js da «Lettore del canale»",
+      "Il ritardo impostato compare anche nei Dettagli tecnici"
+    ]
+  },
+  {
     "v": "2.4.7",
     "d": "2026-11-28",
     "n": [
