@@ -523,6 +523,13 @@ html.tv .p-epg { max-width: 900px; padding: 10px 14px; }
 .opt-b .tx small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 1px; }
 .opt-b.on .tx b { color: var(--accent); font-weight: 700; }
 .opt-none { margin: 0; padding: 14px 20px 18px; color: var(--muted); line-height: 1.5; }
+.sync-row { display: flex; align-items: center; justify-content: center; gap: 18px; padding: 4px 20px 8px; }
+.sync-row .sync-b { min-width: 56px; font-size: 22px; line-height: 1; padding: 8px 0; }
+.sync-val { flex: 1; text-align: center; font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.opt-g > input[type=range] { display: block; width: calc(100% - 40px); margin: 0 20px; accent-color: var(--accent); }
+.sync-note { display: block; padding: 10px 20px 14px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+html.tv .sync-val { font-size: 24px; } html.tv .sync-row .sync-b { min-width: 72px; font-size: 26px; }
+html.tv .sync-note { font-size: 15px; }
 html.tv .opt-b { min-height: 64px; } html.tv .opt-b .tx b { font-size: 18px; } html.tv .opt-h { font-size: 15px; }
 /* la fascia ha un fondo suo: il testo resta leggibile anche su immagini chiare */
 .p-bot { background: linear-gradient(transparent, rgba(0, 0, 0, .5) 38%, rgba(0, 0, 0, .9)); }
@@ -1879,10 +1886,8 @@ function idStem(id) { return String(id).toLowerCase().replace(/\.(hd|fhd|uhd|sd|
 // sito e il browser, per ragioni di sicurezza, non lo fa toccare: uscirebbe muto invece che ritardato.
 let AUD = null;
 function audioFix(ms) {
-  if (!ms) {   // niente ritardo: si chiude tutto e l'audio torna a uscire dritto dal video
-    if (AUD) { try { AUD.ctx.close(); } catch (e) {} AUD = null; }
-    return true;
-  }
+  // a zero non si chiude niente: il collegamento si puo' fare una volta sola, quindi si tiene e si azzera
+  if (!ms) { if (AUD) try { AUD.d.delayTime.value = 0; } catch (e) {} return true; }
   try {
     if (!AUD) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return false;
@@ -1896,7 +1901,14 @@ function audioFix(ms) {
   } catch (e) { AUD = null; return false; }
 }
 function audioFixOk() { return !!(window.AudioContext || window.webkitAudioContext) && !!P.step && P.step.e !== "native"; }
-function aDelay(ch) { const m = store.get("adelay") || {}; return m[ch.key] || 0; }
+function msLabel(ms) { return ms ? (ms >= 1000 ? (ms / 1000).toFixed(2).replace(".", ",") + " s" : ms + " ms") : "nessun ritardo"; }
+// se per questo canale non e' stato regolato nulla, vale il valore condiviso pubblicato con l'app
+function aDelay(ch) {
+  const m = store.get("adelay") || {};
+  if (Object.prototype.hasOwnProperty.call(m, ch.key)) return m[ch.key] || 0;
+  const f = FONTI && FONTI[ch.key];
+  return (f && f.a) || 0;
+}
 function aDelaySet(ch, ms) {
   const m = store.get("adelay") || {};
   if (!ms) delete m[ch.key]; else m[ch.key] = ms;
@@ -1985,7 +1997,41 @@ function note(t) { const n = $("pNote"); if (!n) return; n.textContent = t || ""
 
 // ======================= lettore =======================
 const P = { list: [], idx: -1, ch: null, token: 0, hls: null, ts: null, dash: null, started: false, layer: null, hideT: 0, wake: null, retried: false, seeking: false, pip: false, pipKeep: 0 };
-const video = $("video");
+let video = $("video");
+// Il browser lascia collegare l'audio di un elemento video a un ritardo UNA VOLTA SOLA, e il legame non
+// si scioglie piu'. Per poter togliere e rimettere la sincronia audio - e per non far ammutolire i canali
+// che apre il lettore del dispositivo - l'elemento si rigenera quando serve, e gli ascoltatori si
+// riattaccano tutti insieme qui.
+function bindVideo() {
+  video.addEventListener("timeupdate", () => { if (!$("pSeek").hidden || isFinite(video.duration)) updateSeek(); });
+  video.addEventListener("durationchange", updateSeek);
+  video.addEventListener("waiting", () => { if (P.started) { spin(true); onStall(); } });
+  video.addEventListener("playing", () => { spin(false); setIcon($("pPlay"), "pause"); scheduleHide(); updateMini(); });
+  video.addEventListener("pause", () => { updateMini(); if (P.autoPause) return; setIcon($("pPlay"), "play"); showUi(true); });
+  video.addEventListener("volumechange", () => setIcon($("pMute"), video.muted ? "volX" : "vol"));
+  video.addEventListener("error", () => { if (P.started && !$("player").hidden && P.step && !P.hls && !P.dash && !P.ts) netLost(classifyMedia(video.error, P.step.url)); });
+  video.addEventListener("timeupdate", () => { if (video.currentTime !== NET.lastT) { NET.lastT = video.currentTime; NET.lastMove = Date.now(); } liveLag(); });
+  video.addEventListener("enterpictureinpicture", () => pipMode(true));
+  // uscendo dalla finestrella (tasto «ingrandisci» o chiusura) si torna sempre al lettore grande: non si chiude
+  // mai da solo. Per chiudere ci sono la ✕ della barretta e «indietro» a video fermo.
+  const leftPip = () => {
+    if (!P.pip) return;
+    if (P.pipKeep && Date.now() - P.pipKeep < 12000) return;   // sta cambiando canale: la finestrella torna da sola
+    setTimeout(() => { if (P.pip && !P.pipKeep && !document.pictureInPictureElement) openFromMini(); }, 150);
+  };
+  video.addEventListener("leavepictureinpicture", leftPip);
+  video.addEventListener("webkitpresentationmodechanged", () => {
+    if (video.webkitPresentationMode === "picture-in-picture") pipMode(true);
+    else if (P.pip) { if (P.pipKeep && Date.now() - P.pipKeep < 12000) return; setTimeout(() => { if (P.pip && !P.pipKeep) openFromMini(); }, 150); }
+  });
+}
+bindVideo();
+function swapVideo() {
+  const vecchio = video, nuovo = vecchio.cloneNode(false);
+  nuovo.removeAttribute("src"); nuovo.muted = vecchio.muted; nuovo.volume = vecchio.volume;
+  try { vecchio.pause(); vecchio.removeAttribute("src"); vecchio.load(); } catch (e) {}
+  vecchio.replaceWith(nuovo); video = nuovo; bindVideo();
+}
 function openChannel(ch, forceInternal, forceDec, forceNat) {
   zapAt = Date.now();
   P.forceDec = forceDec ? ch.key : null;
@@ -2205,6 +2251,9 @@ async function playIdx(idx) {
     const tStep = Date.now();
     if (i > 0) note("Provo un'altra fonte… (" + (i + 1) + " di " + steps.length + ")");
     try {
+      // il lettore del dispositivo prende il video da un altro sito: se l'elemento e' collegato al ritardo
+      // dell'audio uscirebbe muto. Si riparte da un elemento nuovo, e il ritardo si potra' rifare dopo.
+      if (AUD && st.e === "native") { swapVideo(); AUD = null; }
       P.pmt = null; P.pmtP = null; P.hlsTracks = null;
       // finche' restano altre strade si aspetta poco e si passa oltre; l'ultima ha tutto il tempo
       let lim = i + 1 < steps.length ? (slowNet() ? 6000 : 4000) : 0;
@@ -2555,12 +2604,6 @@ function updateSeek() {
   $("pDur").textContent = dur(d); $("pCur").textContent = dur(video.currentTime);
   if (!P.seeking) $("pRange").value = String(Math.round(video.currentTime / d * 1000));
 }
-video.addEventListener("timeupdate", () => { if (!$("pSeek").hidden || isFinite(video.duration)) updateSeek(); });
-video.addEventListener("durationchange", updateSeek);
-video.addEventListener("waiting", () => { if (P.started) { spin(true); onStall(); } });
-video.addEventListener("playing", () => { spin(false); setIcon($("pPlay"), "pause"); scheduleHide(); updateMini(); });
-video.addEventListener("pause", () => { updateMini(); if (P.autoPause) return; setIcon($("pPlay"), "play"); showUi(true); });
-video.addEventListener("volumechange", () => setIcon($("pMute"), video.muted ? "volX" : "vol"));
 $("pRange").addEventListener("input", () => { P.seeking = true; const d = video.duration; if (isFinite(d)) $("pCur").textContent = dur($("pRange").value / 1000 * d); showUi(); });
 $("pRange").addEventListener("change", () => { const d = video.duration; if (isFinite(d)) video.currentTime = $("pRange").value / 1000 * d; P.seeking = false; });
 function showUi(sticky) { $("pUi").classList.add("show"); clearTimeout(P.hideT); if (!sticky) scheduleHide(); else if (tvOn()) scheduleHide(9000); }
@@ -2710,7 +2753,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.4.8";
+const APP_VER = "2.4.9";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3149,19 +3192,6 @@ function openFromMini() {   // dalla barretta (o uscendo dalla finestrella) si t
   showUi(true);
 }
 (() => {
-  video.addEventListener("enterpictureinpicture", () => pipMode(true));
-  // uscendo dalla finestrella (tasto «ingrandisci» o chiusura) si torna sempre al lettore grande: non si chiude
-  // mai da solo. Per chiudere ci sono la ✕ della barretta e «indietro» a video fermo.
-  const leftPip = () => {
-    if (!P.pip) return;
-    if (P.pipKeep && Date.now() - P.pipKeep < 12000) return;   // sta cambiando canale: la finestrella torna da sola
-    setTimeout(() => { if (P.pip && !P.pipKeep && !document.pictureInPictureElement) openFromMini(); }, 150);
-  };
-  video.addEventListener("leavepictureinpicture", leftPip);
-  video.addEventListener("webkitpresentationmodechanged", () => {
-    if (video.webkitPresentationMode === "picture-in-picture") pipMode(true);
-    else if (P.pip) { if (P.pipKeep && Date.now() - P.pipKeep < 12000) return; setTimeout(() => { if (P.pip && !P.pipKeep) openFromMini(); }, 150); }
-  });
   $("miniOpen").addEventListener("click", openFromMini);
   $("miniPlay").addEventListener("click", e => { e.stopPropagation(); togglePlay(); setTimeout(updateMini, 50); });
   $("miniX").addEventListener("click", e => { e.stopPropagation(); exitPip(); pipMode(false); closePlayerNow(); });
@@ -3302,15 +3332,20 @@ function playerOptions() {
   // --- sincronia audio: il rimedio che funziona qualunque sia la causa dello sfasamento
   if (P.ch && P.started && !FRAMED) {
     if (audioFixOk()) {
-      const o = [0, 80, 150, 250, 350, 500, 700, 1000, 1400].map(ms => ({ v: ms,
-        label: ms ? "Audio ritardato di " + (ms >= 1000 ? (ms / 1000).toFixed(1) + " s" : ms + " ms") : "Nessun ritardo",
-        sub: ms ? "" : "audio e video come arrivano dal canale" }));
-      add(optGroup("Sincronia audio", o, aDelay(P.ch), v => {
-        aDelaySet(P.ch, v);
-        if (audioFix(v)) note(v ? "Audio ritardato di " + v + " ms" : "Ritardo tolto");
-        else note("Questo dispositivo non permette di ritardare l'audio");
-        setTimeout(() => note(""), 3500);
-      }, () => closeLayer(L)));
+      // regolazione fine, a passi di 10 ms: si applica mentre si guarda, cosi' si trova il punto giusto
+      const ch0 = P.ch, val = h("b", { class: "sync-val", text: msLabel(aDelay(ch0)) });
+      const rng = h("input", { type: "range", min: "0", max: "1500", step: "10", value: String(aDelay(ch0)), "aria-label": "Ritardo dell'audio in millisecondi" });
+      const applica = () => { const v = +rng.value; val.textContent = msLabel(v); aDelaySet(ch0, v); if (!audioFix(v)) val.textContent = "non possibile su questo dispositivo"; };
+      rng.addEventListener("input", applica);
+      const passo = d => { rng.value = String(Math.max(0, Math.min(1500, +rng.value + d))); applica(); };
+      add(h("div", { class: "opt-g" },
+        h("div", { class: "opt-h", text: "Sincronia audio" }),
+        h("div", { class: "sync-row" },
+          h("button", { class: "btn sync-b", type: "button", "aria-label": "Dieci millisecondi in meno", onclick: () => passo(-10) }, "−"),
+          val,
+          h("button", { class: "btn sync-b", type: "button", "aria-label": "Dieci millisecondi in più", onclick: () => passo(10) }, "+")),
+        rng,
+        h("small", { class: "sync-note", text: "Il video è indietro rispetto all'audio? Alza finché le labbra tornano a posto: si sente subito, senza chiudere questa finestra. Con le frecce destra e sinistra si va di dieci millisecondi per volta." })));
     } else if (P.step && P.step.e === "native") {
       add(h("p", { class: "opt-none sync-hint", text: "Audio e video fuori sincrono? Con il lettore del dispositivo non si può correggere, perché a decodificare è il televisore. Scegli «hls.js» qui sopra, in «Lettore del canale»: da lì compare il regolatore della sincronia." }));
     }
@@ -3629,8 +3664,6 @@ addEventListener("offline", () => {
   if (bufAhead() > 2) note("Sei senza connessione: continuo con il video già scaricato");   // il blocco vero lo gestisce onStall/netLost
   else netLost({ kind: "network", det: "dispositivo offline" });
 });
-video.addEventListener("error", () => { if (P.started && !$("player").hidden && P.step && !P.hls && !P.dash && !P.ts) netLost(classifyMedia(video.error, P.step.url)); });
-video.addEventListener("timeupdate", () => { if (video.currentTime !== NET.lastT) { NET.lastT = video.currentTime; NET.lastMove = Date.now(); } liveLag(); });
 // indietro rispetto alla diretta (dopo una pausa o con la scorta grande): pulsante «Torna alla diretta»
 let lagT = 0;
 function liveLag() {
@@ -3928,6 +3961,8 @@ document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target && e.target.matches && e.target.matches("[role=button][tabindex]")) { e.preventDefault(); e.target.click(); return; }
   if (isBackKey(e)) { const L = topLayer(); if (L) { e.preventDefault(); closeLayer(L); } }
   else if (e.key === "/" && !layers.length) { e.preventDefault(); openSearch(); }
+  // su un cursore (per esempio la sincronia audio) destra e sinistra lo spostano, non cambiano selezione
+  else if ((e.key === "ArrowLeft" || e.key === "ArrowRight") && e.target && e.target.matches && e.target.matches("input[type=range]")) return;
   else if (DIRS[e.key]) arrowNav(e);   // fuori dal lettore le frecce spostano la selezione su tutti i dispositivi
   else if (e.key === "ContextMenu" || e.key === "Info" || (e.key === "i" && !layers.length)) { if (openChannelMenuFromFocus()) e.preventDefault(); }
 });
