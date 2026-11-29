@@ -2753,7 +2753,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.4.9";
+const APP_VER = "2.4.10";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3334,10 +3334,10 @@ function playerOptions() {
     if (audioFixOk()) {
       // regolazione fine, a passi di 10 ms: si applica mentre si guarda, cosi' si trova il punto giusto
       const ch0 = P.ch, val = h("b", { class: "sync-val", text: msLabel(aDelay(ch0)) });
-      const rng = h("input", { type: "range", min: "0", max: "1500", step: "10", value: String(aDelay(ch0)), "aria-label": "Ritardo dell'audio in millisecondi" });
+      const rng = h("input", { type: "range", min: "0", max: "3000", step: "10", value: String(aDelay(ch0)), "aria-label": "Ritardo dell'audio in millisecondi" });
       const applica = () => { const v = +rng.value; val.textContent = msLabel(v); aDelaySet(ch0, v); if (!audioFix(v)) val.textContent = "non possibile su questo dispositivo"; };
       rng.addEventListener("input", applica);
-      const passo = d => { rng.value = String(Math.max(0, Math.min(1500, +rng.value + d))); applica(); };
+      const passo = d => { rng.value = String(Math.max(0, Math.min(3000, +rng.value + d))); applica(); };
       add(h("div", { class: "opt-g" },
         h("div", { class: "opt-h", text: "Sincronia audio" }),
         h("div", { class: "sync-row" },

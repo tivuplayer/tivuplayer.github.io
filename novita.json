@@ -1,5 +1,12 @@
 [
   {
+    "v": "2.4.10",
+    "d": "2026-11-29",
+    "n": [
+      "La sincronia audio arriva ora fino a 3 secondi invece che a 1,5: su qualche canale il ritardo necessario era più grande del limite che c'era"
+    ]
+  },
+  {
     "v": "2.4.9",
     "d": "2026-11-28",
     "n": [
