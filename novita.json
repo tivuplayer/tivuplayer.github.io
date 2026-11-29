@@ -1,5 +1,14 @@
 [
   {
+    "v": "2.5.0",
+    "d": "2026-11-29",
+    "n": [
+      "Rai 2 parte ora già sincronizzato per tutti: l'audio viene ritardato di 1,5 secondi, il valore trovato provandolo. Chi preferisce diversamente può sempre regolarlo dal menu del lettore",
+      "L'elenco dei canali compare circa un terzo prima: l'app disegna subito quanto serve a riempire lo schermo e completa il resto appena il dispositivo ha un attimo libero, invece di costruire 150 riquadri prima di mostrarne uno (su una TV lenta: da 1,2-1,8 secondi a 1,05-1,08, e molto più costante)",
+      "Cambio canale più rapido: mentre si zappa l'app non scarica più un pezzo di video per ogni canale vicino — serviva al controllo della lista, e intanto rubava banda al canale che stava partendo"
+    ]
+  },
+  {
     "v": "2.4.10",
     "d": "2026-11-29",
     "n": [

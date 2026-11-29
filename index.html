@@ -1024,7 +1024,8 @@ function refreshTileFav(ch) {
   const b = $("list").querySelector('[data-k="' + ch.key + '"]'); if (!b) return;
   b.replaceWith(tile(ch));
 }
-const CHUNK = 150;
+const CHUNK = 150, PRIMI = 48;   // la prima infornata e' piccola: i canali compaiono prima, il resto arriva dopo
+const quandoLibero = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 400 }) : setTimeout(f, 32));
 function render(reset) {
   const list = $("list");
   if (reset) {
@@ -1032,7 +1033,10 @@ function render(reset) {
     list.className = CFG.view === "grid" ? "grid" : "rows";
     $("resHead").hidden = !S.q; if (S.q) $("resHead").textContent = S.list.length ? S.list.length + (S.list.length === 1 ? " canale trovato" : " canali trovati") + " per «" + S.q + "»" : "";
   }
-  renderMore(); renderEmpty(); tvAutoFocus();
+  // all'apertura si disegna solo quanto serve a riempire lo schermo: il resto appena il dispositivo
+  // ha un attimo libero. Su un televisore lento questo anticipa di parecchio la comparsa dell'elenco.
+  renderMore(reset ? PRIMI : 0); renderEmpty(); tvAutoFocus();
+  if (reset && S.shown < S.list.length) quandoLibero(() => { if (S.shown < S.list.length) { renderMore(); renderEmpty(); } });
 }
 // in TV si parte sempre con un canale gia' scelto: col telecomando non si resta mai senza selezione
 function tvAutoFocus() {
@@ -1042,9 +1046,9 @@ function tvAutoFocus() {
   const f = $("list").querySelector(".ch") || $("main").querySelector(".tab");
   if (f) f.focus({ preventScroll: true });
 }
-function renderMore() {
+function renderMore(quanti) {
   if (S.shown >= S.list.length) return;
-  const frag = document.createDocumentFragment(), end = Math.min(S.list.length, S.shown + CHUNK);
+  const frag = document.createDocumentFragment(), end = Math.min(S.list.length, S.shown + (quanti || CHUNK));
   for (let i = S.shown; i < end; i++) frag.append(tile(S.list[i]));
   S.shown = end; $("list").append(frag);
 }
@@ -2561,9 +2565,12 @@ function updatePlayerInfo() {
   setIcon($("pFav"), isFav(ch) ? "star" : "starO"); $("pFav").style.color = isFav(ch) ? "var(--star)" : "";
   $("pFav").setAttribute("aria-label", isFav(ch) ? "Togli dai preferiti" : "Aggiungi ai preferiti");
   const num = $("pNum"); num.hidden = !(ch.i >= 0); if (ch.i >= 0) num.textContent = ch.i + 1;
-  // in basso: logo del canale a sinistra, programma in onda a destra
+  // in basso: logo del canale a sinistra, programma in onda a destra. Il logo si ricostruisce solo
+  // quando cambia canale: rifarlo a ogni aggiornamento della guida costava una decodifica inutile.
   const box = $("pEpg"), col = h("div", { class: "pi-x" });
-  box.replaceChildren(h("span", { class: "p-logo", "aria-hidden": "true" }, avatar(ch)), col);
+  let lg = box.querySelector(".p-logo");
+  if (!lg || lg.dataset.k !== ch.key) { lg = h("span", { class: "p-logo", "aria-hidden": "true" }, avatar(ch)); lg.dataset.k = ch.key; }
+  box.replaceChildren(lg, col);
   const x = nowNext(ch);
   const hasEpg = !!(S.epg[ch.key] && S.epg[ch.key].length);
   box.classList.toggle("tap", hasEpg);
@@ -2753,7 +2760,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.4.10";
+const APP_VER = "2.5.0";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3052,11 +3059,14 @@ async function prefetchCh(ch) {
   // si chiede in anticipo chi risponde: cosi' quando si preme OK l'esito e' gia' noto e non si aspetta nulla.
   // Se il server non lascia leggere la lista (ci pensera' il lettore del dispositivo) o non risponde, si guardano
   // subito anche le fonti alternative della lista, per sapere gia' da quale partire.
-  const esito = await plProbe(st.url, 5000, true);
+  // Si chiede solo la lista, non un pezzo di video: il controllo a fondo serve a «Controlla tutti i
+  // canali», qui ruberebbe banda al canale che sta partendo proprio adesso.
+  const esito = await plProbe(st.url, 5000, false);
   if (esito !== "ok") {
-    if (fastLine()) for (const a of altSources(ch).slice(0, 2)) {
+    // le fonti alternative si guardano solo quando si sta fermi su un canale, non mentre si zappa
+    if (fastLine() && !zapping()) for (const a of altSources(ch).slice(0, 2)) {
       let x; try { x = plan(a.url).steps.find(y => y.e === "hls" || y.e === "native"); } catch (e) { continue; }
-      if (x && !isMixed(x.url)) plProbe(x.url, 5000, true);
+      if (x && !isMixed(x.url)) plProbe(x.url, 5000, false);
     }
     return;
   }
