@@ -1388,7 +1388,40 @@ const SUGGEST = [
   { name: "Sport", url: "https://iptv-org.github.io/iptv/categories/sports.m3u" },
   { name: "Film", url: "https://iptv-org.github.io/iptv/categories/movies.m3u" },
   { name: "Bambini", url: "https://iptv-org.github.io/iptv/categories/kids.m3u" },
+  { name: "Film italiani", build: () => listaFilmItaliani() },
 ];
+// «Film italiani» non esiste come elenco gia' pronto: iptv-org pubblica i canali per paese e per categoria,
+// ma non le due cose insieme. Si scaricano i due elenchi e si tengono i canali italiani che stanno anche
+// fra quelli di categoria film (piu' quelli che il nome dichiara apertamente, tipo «Cinema» o «Movie»).
+const FILM_IT = {
+  paese: "https://iptv-org.github.io/iptv/countries/it.m3u",
+  categoria: "https://iptv-org.github.io/iptv/categories/movies.m3u",
+};
+function m3uBlocchi(testo) {
+  const righe = String(testo).split(/\r?\n/), out = [];
+  let cur = null;
+  for (const r of righe) {
+    if (r.startsWith("#EXTINF")) cur = { info: r, extra: [], url: "" };
+    else if (!cur) continue;
+    else if (r.startsWith("#")) cur.extra.push(r);
+    else if (r.trim()) { cur.url = r.trim(); out.push(cur); cur = null; }
+  }
+  return out;
+}
+async function listaFilmItaliani() {
+  const [paese, categoria] = await Promise.all([fetchText(FILM_IT.paese), fetchText(FILM_IT.categoria)]);
+  const film = new Set(m3uBlocchi(categoria).map(x => x.url));
+  const perNome = /(^|[^a-z])(cine|cinema|film|movie|serie)/i;   // Cine 34, Sky Cinema, Rai Movie, La 7 Cinema...
+  const tenuti = [], visti = new Set();
+  for (const x of m3uBlocchi(paese)) {
+    if (visti.has(x.url)) continue;
+    const nome = (x.info.split(",").slice(1).join(",") || "");
+    if (!film.has(x.url) && !perNome.test(nome)) continue;
+    visti.add(x.url); tenuti.push(x);
+  }
+  if (!tenuti.length) throw new Error("non ho trovato canali italiani di film");
+  return "#EXTM3U\n" + tenuti.map(x => [x.info].concat(x.extra, [x.url]).join("\n")).join("\n") + "\n";
+}
 // LISTA PREDEFINITA: il file lista.m3u accanto all'app. Chi apre l'app la prima volta la trova gia' caricata; si
 // aggiorna da sola ogni 24 ore dal sito, quindi basta sostituire lista.m3u per aggiornarla a tutti.
 const DEFAULT_PL = { id: "default", name: "Fulgione TV", file: "lista.m3u" };
@@ -1475,7 +1508,18 @@ function playlistDialog(edit) {
   if (edit && !edit.url && edit.text && edit.src !== "demo") txt.value = edit.text.length < 400000 ? edit.text : "";
   const xs = h("input", { id: "xtServer", type: "url", inputmode: "url", placeholder: "http://server:porta" }), xu = h("input", { id: "xtUser", type: "text", autocomplete: "username" }), xp = h("input", { id: "xtPass", type: "password", autocomplete: "current-password" });
   if (edit && edit.src === "xtream" && edit.xt) { xs.value = edit.xt.s; xu.value = edit.xt.u; xp.value = edit.xt.p; }
-  const chips = h("div", { class: "chips" }, SUGGEST.map(s => h("button", { class: "chip", type: "button", onclick: () => { url.value = s.url; if (!name.value) name.value = "iptv-org · " + s.name; } }, s.name)));
+  const chips = h("div", { class: "chips" }, SUGGEST.map(s => h("button", { class: "chip", type: "button", onclick: async ev => {
+    if (!s.build) { url.value = s.url; if (!name.value.trim()) name.value = "iptv-org · " + s.name; return; }
+    const b = ev.currentTarget; b.disabled = true; busy(1);
+    try {
+      txt.value = await s.build();
+      if (!name.value.trim()) name.value = s.name;
+      show("text"); err.hidden = true;
+    } catch (e) {
+      err.textContent = "Non riesco a preparare l'elenco dei film italiani adesso. " + (e.message || e);
+      err.hidden = false;
+    } finally { busy(-1); b.disabled = false; }
+  } }, s.name)));
   const panes = {
     url: h("div", { class: "fld", style: "gap:14px" }, field("Indirizzo della playlist", url, "Link M3U o M3U8. Si aggiorna da solo ogni 24 ore."), h("div", { class: "fld" }, h("label", { text: "Canali pubblici gratuiti (iptv-org)" }), chips)),
     file: field("File dal dispositivo", file, "Un file .m3u o .m3u8 salvato sul telefono o sul computer."),
@@ -2760,7 +2804,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.5.0";
+const APP_VER = "2.6.0";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3676,6 +3720,24 @@ addEventListener("offline", () => {
 });
 // indietro rispetto alla diretta (dopo una pausa o con la scorta grande): pulsante «Torna alla diretta»
 let lagT = 0;
+// ======================= riguardare dall'inizio =======================
+// Una diretta non e' sempre «solo adesso»: il server tiene indietro una finestra di programma. Certi
+// canali tengono mezzo minuto, altri ore. Quando la finestra copre l'inizio del programma in onda si
+// puo' ripartire da li', come fa «Riparti dall'inizio» dei decoder.
+function dvrRange() {
+  // con hls.js vale la finestra DICHIARATA dal server (i pezzi si riscaricano a richiesta), non quella
+  // gia' in memoria; col lettore del dispositivo l'unica cosa che sappiamo e' quanto e' scorribile
+  try {
+    const d = liveDetails();
+    if (d && d.fragments && d.fragments.length) {
+      const f0 = d.fragments[0], fn = d.fragments[d.fragments.length - 1];
+      return { da: f0.start, a: fn.start + (fn.duration || 0) };
+    }
+  } catch (e) {}
+  try { const s = video.seekable; if (s && s.length) return { da: s.start(0), a: s.end(s.length - 1) }; } catch (e) {}
+  return null;
+}
+function dvrWindow() { const r = dvrRange(); return r ? Math.max(0, r.a - r.da) : 0; }
 function liveLag() {
   const t = Date.now(); if (t - lagT < 1000) return; lagT = t;
   let behind = 0;

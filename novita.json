@@ -1,5 +1,14 @@
 [
   {
+    "v": "2.6.0",
+    "d": "2026-12-01",
+    "n": [
+      "Nuovo pulsante «Film italiani» quando aggiungi una playlist: prepara da solo un elenco dei canali italiani che trasmettono film",
+      "Un elenco già pronto non esiste, così l'app incrocia i canali italiani con quelli di categoria film e tiene anche quelli che lo dicono nel nome, come Cine 34 o La 7 Cinema",
+      "Nome e contenuto si compilano da soli: basta premere Aggiungi"
+    ]
+  },
+  {
     "v": "2.5.0",
     "d": "2026-11-29",
     "n": [
