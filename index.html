@@ -1471,7 +1471,9 @@ async function listaFilmItaliani() {
       if (viaProxy === "ok" || viaProxy === "cors") { x.url = orig; esito[i] = "si"; return; }
     }
     if (e === "ok" || e === "cors") { x.url = u; esito[i] = "si"; return; }
-    if (isMixed(orig)) { x.url = orig; esito[i] = "altra"; return; }   // http: non sappiamo se e' vivo, il browser non ci lascia chiedere
+    // http: non sappiamo se e' vivo, il browser non ci lascia chiedere. Ha senso tenerlo solo per chi
+    // apre i canali in un'altra app: a chi guarda tutto qui dentro farebbe solo una riga che non parte.
+    if (isMixed(orig) && CFG.player === "external") { x.url = orig; esito[i] = "altra"; return; }
   });
   const grupPo = (info, g) => /group-title="/i.test(info)
     ? info.replace(/group-title="[^"]*"/i, 'group-title="' + g + '"')
@@ -2879,7 +2881,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.2";
+const APP_VER = "2.6.3";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?

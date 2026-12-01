@@ -1,5 +1,13 @@
 [
   {
+    "v": "2.6.3",
+    "d": "2026-12-01",
+    "n": [
+      "«Film italiani» non mette più nell'elenco i canali che si aprirebbero solo con un'altra app: resta solo quello che parte dentro Tivù Player",
+      "Se hai attivato «Apri i canali in un'altra app», o se usi il proxy, quei canali continuano a comparire"
+    ]
+  },
+  {
     "v": "2.6.2",
     "d": "2026-12-01",
     "n": [
