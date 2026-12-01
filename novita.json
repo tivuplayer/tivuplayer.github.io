@@ -1,5 +1,13 @@
 [
   {
+    "v": "2.6.8",
+    "d": "2026-12-01",
+    "n": [
+      "La pagina non si ingrandisce più: niente zoom con due dita né col doppio tocco, come in un'app vera",
+      "Niente scorrimento laterale e niente rimbalzo ai bordi"
+    ]
+  },
+  {
     "v": "2.6.7",
     "d": "2026-12-01",
     "n": [

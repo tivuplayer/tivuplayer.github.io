@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Tivù Player</title>
 <link rel="preload" as="script" href="lib/hls-1.7.3.min.js">
 <link rel="manifest" href="manifest.webmanifest">
@@ -48,7 +48,8 @@
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { height: 100%; }
-body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 400 14px/1.4 var(--font); -webkit-tap-highlight-color: transparent; overflow: hidden; }
+/* deve sembrare un'app, non una pagina: niente ingrandimento con le dita ne' col doppio tocco */
+body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 400 14px/1.4 var(--font); -webkit-tap-highlight-color: transparent; overflow: hidden; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bar-deep); }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; }
@@ -2922,7 +2923,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.7";
+const APP_VER = "2.6.8";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
