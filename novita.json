@@ -1,5 +1,14 @@
 [
   {
+    "v": "2.6.6",
+    "d": "2026-12-01",
+    "n": [
+      "Risolto il blocco con certe liste: non erano i canali, erano le guide TV. Alcune liste ne dichiarano cento, compresa quella di tutto il mondo, e l'app le scaricava tutte",
+      "Adesso ne prende al massimo sei e si ferma dopo 48 MB o un minuto e mezzo, tenendo quello che ha già letto",
+      "Se succede te lo dice, invece di restare bloccata senza spiegazioni"
+    ]
+  },
+  {
     "v": "2.6.5",
     "d": "2026-12-01",
     "n": [

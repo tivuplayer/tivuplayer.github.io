@@ -1279,7 +1279,10 @@ async function fetchEpg(urls, chans, onProgress) {
     for (const k of keys) (out[k] || (out[k] = [])).push(p);
     nProg++;
   }
+  const TETTO = 48 * 1048576, SCADENZA = Date.now() + 90000;   // 48 MB o un minuto e mezzo, poi si tiene quello che c'e'
+  let letti = 0, parziale = false;
   for (const url of urls) {
+    if (letti > TETTO || Date.now() > SCADENZA) { parziale = true; break; }
     const resp = await fetchEpgFile(url); let buf = "", total = 0;
     for await (const chunk of textChunks(resp)) {
       if (epgBusy()) await epgWait();   // un canale sta partendo: la guida si ferma e riprende dopo
@@ -1295,10 +1298,16 @@ async function fetchEpg(urls, chans, onProgress) {
         handle(tag, buf.slice(st, end)); pos = end;
       }
       buf = buf.slice(pos);
-      if (onProgress) onProgress(total, nProg);
+      letti += chunk.length;
+      if (onProgress) onProgress(letti, nProg);
+      if (letti > TETTO || Date.now() > SCADENZA) {   // basta cosi': meglio una guida parziale che un'app bloccata
+        parziale = true;   // uscendo dal ciclo il flusso viene chiuso da solo
+        break;
+      }
     }
   }
   for (const k in out) { out[k].sort((x, y) => x.s - y.s); const seen = new Set(); out[k] = out[k].filter(p => !seen.has(p.s) && seen.add(p.s)).slice(0, 140); }
+  Object.defineProperty(out, "__parziale", { value: parziale, enumerable: false });
   return out;
 }
 function leftLabel(ms) {
@@ -1318,7 +1327,18 @@ function nowNext(ch) {
   if (i < 0) { const nx = L.find(p => p.s > t); return nx ? { now: null, next: nx, pct: 0 } : null; }
   const n = L[i]; return { now: n, next: L[i + 1] || null, pct: Math.min(1, (t - n.s) / (n.e - n.s)) };
 }
-function epgUrls(pl) { return String(pl.epgUrl || pl.epgAuto || "").split(",").map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)); }
+// Certe liste dichiarano nell'intestazione decine di guide TV di tutto il mondo (una ne contiene
+// addirittura «tutte le fonti»): scaricarle una dopo l'altra blocca l'app per niente, perche' i canali
+// della lista sono poche centinaia. Se ne prendono le prime, che sono quelle messe li' apposta.
+const EPG_MAX_FILE = 6;
+function epgUrls(pl) {
+  const tutte = String(pl.epgUrl || pl.epgAuto || "").split(",").map(s => s.trim()).filter(s => /^https?:\/\//i.test(s));
+  return tutte.slice(0, EPG_MAX_FILE);
+}
+function epgTroppe(pl) {
+  const n = String(pl.epgUrl || pl.epgAuto || "").split(",").map(s => s.trim()).filter(s => /^https?:\/\//i.test(s)).length;
+  return n > EPG_MAX_FILE ? n : 0;
+}
 // La guida TV pesa (si scarica e si legge tutta): su TV e telefoni lenti rubava secondi proprio mentre
 // si apriva il primo canale. Ora si carica appena il video e' partito e il processore e' libero.
 let epgT = 0;
@@ -1357,7 +1377,12 @@ async function loadEpg(pl, force) {
     const data = await fetchEpg(urls, S.chans, (n, p) => setStatus("Guida TV: " + Math.round(n / 1048576) + " MB letti, " + p + " programmi trovati…"));
     await DB.put("epg", { id: pl.id, url: urls.join(","), at: Date.now(), data });
     if (S.pl === pl) { S.epg = data; render(true); }
-    const n = Object.keys(data).length; setStatus(n ? "" : "Guida TV caricata, ma nessun canale corrisponde (controlla i tvg-id).", n ? 0 : 7000);
+    const n = Object.keys(data).length;
+    const troppe = epgTroppe(pl);
+    const avviso = !n ? "Guida TV caricata, ma nessun canale corrisponde (controlla i tvg-id)."
+      : data.__parziale ? "Guida TV caricata in parte: questa lista ne dichiara troppe e ho smesso di scaricare per non bloccare l'app."
+      : troppe ? "Guida TV caricata dalle prime " + EPG_MAX_FILE + " fonti: la lista ne dichiara " + troppe + "." : "";
+    setStatus(avviso, avviso ? 7000 : 0);
     if (n && force) toast("Guida TV aggiornata: " + n + (n === 1 ? " canale" : " canali"));
   } catch (e) {
     if (epgBusy() || (e && (e.name === "AbortError" || /aborted|network|Failed to fetch/i.test(e.message || "")))) loadEpgSoon(pl);   // si stava guardando: si riprova dopo, senza avvisi
@@ -2181,15 +2206,23 @@ function playerLayerClose() {
   // «indietro» del telefono: si prova la finestrella, se il browser non la concede si chiude come prima
   if (CFG.autoPip && !video.paused && pipPossible()) {
     try {
-      if (video.requestPictureInPicture) { video.requestPictureInPicture().then(() => pipMode(true), () => closePlayerNow()); return; }
+      if (video.requestPictureInPicture) { video.requestPictureInPicture().then(() => pipMode(true), () => { pipNegata(); closePlayerNow(); }); return; }
       video.webkitSetPresentationMode("picture-in-picture"); pipMode(true); return;
     } catch (e) {}
   }
   closePlayerNow();
 }
+// Certi browser aprono la finestrella solo se l'ha chiesta un tocco: col gesto «indietro» del sistema
+// non c'e' nessun tocco, e la richiesta viene rifiutata. Si dice come fare, una volta sola.
+let pipDetto = false;
+function pipNegata() {
+  if (pipDetto || store.get("pipDetto", false)) return;
+  pipDetto = true; store.set("pipDetto", true);
+  toast("Questo browser apre la finestrella solo se la chiedi con un tocco: usa il pulsante ⧉ nel lettore invece di «indietro».", 7000);
+}
 function closePlayer() { if (P.layer) closeLayer(P.layer); else closePlayerNow(); }
 // «indietro» mentre si guarda: il canale continua in una finestrella e si torna all'app
-function backFromPlayer() { if (CFG.autoPip && !P.pip && pipPossible() && !video.paused && enterPip(true)) return; closePlayer(); }
+function backFromPlayer() { if (CFG.autoPip && !P.pip && pipPossible() && !video.paused && enterPip(true)) return; if (CFG.autoPip && pipPossible() && !video.paused) pipNegata(); closePlayer(); }
 function closePlayerNow() {
   if (CH.open) closeChPanel();
   clearTimeout(prefT); clearInterval(prefIv); SEG_CACHE.clear();
@@ -2889,7 +2922,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.5";
+const APP_VER = "2.6.6";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
