@@ -1,5 +1,13 @@
 [
   {
+    "v": "2.6.4",
+    "d": "2026-12-01",
+    "n": [
+      "I canali con indirizzo http tornano nell'elenco dei «Film italiani», raccolti nel gruppo «Bloccati dal browser»",
+      "Con il proxy configurato escono da quel gruppo e si aprono dentro l'app"
+    ]
+  },
+  {
     "v": "2.6.3",
     "d": "2026-12-01",
     "n": [

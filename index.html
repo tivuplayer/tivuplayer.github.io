@@ -1450,7 +1450,7 @@ async function listaFilmItaliani() {
   //  - e' http e il suo server non c'e' in https: non e' morto, e' il browser che non lo lascia passare,
   //    percio' finisce in un gruppo a parte, da aprire con un'altra app o col proxy;
   //  - non risponde da nessuna parte: quello si', si scarta.
-  const GRUPPO_ALTRA = "Da aprire con un'altra app";
+  const GRUPPO_ALTRA = "Bloccati dal browser";
   const miei = indiceMiei();
   const esito = new Array(cand.length).fill(""); let ripescati = 0;
   await aOndate(cand.map((x, i) => i), 8, async i => {
@@ -1471,9 +1471,9 @@ async function listaFilmItaliani() {
       if (viaProxy === "ok" || viaProxy === "cors") { x.url = orig; esito[i] = "si"; return; }
     }
     if (e === "ok" || e === "cors") { x.url = u; esito[i] = "si"; return; }
-    // http: non sappiamo se e' vivo, il browser non ci lascia chiedere. Ha senso tenerlo solo per chi
-    // apre i canali in un'altra app: a chi guarda tutto qui dentro farebbe solo una riga che non parte.
-    if (isMixed(orig) && CFG.player === "external") { x.url = orig; esito[i] = "altra"; return; }
+    // http: non si puo' sapere se e' vivo, il browser non ci lascia nemmeno chiedere. Non si butta:
+    // resta in un gruppo suo, cosi' si vede che c'e' e perche' non parte.
+    if (isMixed(orig)) { x.url = orig; esito[i] = "altra"; return; }
   });
   const grupPo = (info, g) => /group-title="/i.test(info)
     ? info.replace(/group-title="[^"]*"/i, 'group-title="' + g + '"')
@@ -1590,7 +1590,7 @@ function playlistDialog(edit) {
       show("text"); err.hidden = true;
       toast(r.tenuti + " canali pronti"
         + (r.ripescati ? " · " + r.ripescati + " ripescati dalle tue playlist" : "")
-        + (r.altra ? " · " + r.altra + " da aprire con un'altra app" : "")
+        + (r.altra ? " · " + r.altra + " bloccati dal browser" : "")
         + (r.scartati ? " · " + r.scartati + " scartati perché spenti" : ""), 6000);
     } catch (e) {
       err.textContent = "Non riesco a preparare l'elenco dei film italiani adesso. " + (e.message || e);
@@ -2881,7 +2881,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.3";
+const APP_VER = "2.6.4";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3879,7 +3879,7 @@ async function proveUrl(u) {
 }
 const ESITI = {
   ok: "funziona",
-  misto: "indirizzo http:// nella lista, e lo stesso server non risponde in https: il browser lo blocca, si apre solo con un'altra app (VLC)",
+  misto: "indirizzo http:// nella lista, e lo stesso server non risponde in https: il browser lo blocca. Si sblocca col proxy (Impostazioni, Opzioni avanzate)",
   cors: "il server risponde ma non lascia leggere il canale a un sito web",
   fermo: "il server manda l'elenco dei pezzi ma non il video: riservato a un'altra zona o all'app ufficiale",
   muto: "il server non risponde: indirizzo scaduto nella lista, o canale spento",
