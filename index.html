@@ -442,6 +442,8 @@ html.tv button:focus, html.tv [role=button]:focus, html.tv summary:focus, html.t
 html.tv #list .ch:focus, html.tv .pc-row:focus, html.tv .epg-p:focus, html.tv .epg-ch:focus { outline: 4px solid var(--accent); outline-offset: -2px; background: var(--surface); }
 html.tv .tab:focus { outline-offset: 3px; }
 html.tv .pc-row:focus { box-shadow: none; }
+.mac-box { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mac-val { font: 700 16px/1 ui-monospace, Menlo, Consolas, monospace; letter-spacing: .5px; background: var(--surface-2); border-radius: 8px; padding: 9px 12px; user-select: all; -webkit-user-select: all; }
 .set-hint { margin: -6px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
 html.tv .set-hint { font-size: 15px; }
 html.tv .grid .ch { padding: 14px 6px 12px; gap: 10px; }
@@ -1519,6 +1521,42 @@ async function listaFilmItaliani() {
     tenuti, altra, ripescati, scartati: cand.length - tenuti - altra,
   };
 }
+// ======================= associazione col MAC =======================
+// Certi fornitori non danno un indirizzo: chiedono il codice MAC del tuo apparecchio, attivano la lista
+// su quel codice e basta ricaricare perche' compaia. Qui il MAC se lo inventa l'app (nell'intervallo dei
+// decoder MAG, 00:1A:79), resta sempre lo stesso su questo dispositivo, e si prova dove la lista potrebbe
+// stare. Finche' il fornitore non attiva, la playlist resta «in attesa» e riprova da sola.
+function macNuovo() {
+  const b = () => Math.floor(Math.random() * 256).toString(16).toUpperCase().padStart(2, "0");
+  return "00:1A:79:" + b() + ":" + b() + ":" + b();
+}
+function macAddr() {
+  let m = store.get("mac", "");
+  if (!/^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/.test(m)) { m = macNuovo(); store.set("mac", m); }
+  return m.toUpperCase();
+}
+function macCambia() { const m = macNuovo(); store.set("mac", m); return m; }
+function macUrls(base, mac) {
+  const b = String(base || "").trim().replace(/\/+$/, "");
+  if (!/^https?:\/\/\S+$/i.test(b)) return [];
+  const e = encodeURIComponent(mac);
+  if (/\{mac\}|\$mac/i.test(b)) return [b.replace(/\{mac\}|\$mac/gi, e)];
+  const out = [];
+  if (b.includes("?")) out.push(b + "&mac=" + e);
+  out.push(b + "/get.php?mac=" + e + "&type=m3u_plus&output=ts");
+  out.push(b + "/playlist/" + e + ".m3u");
+  out.push(b + "/" + e + ".m3u");
+  out.push(b + "/list/" + e);
+  out.push(b + "?mac=" + e);
+  return [...new Set(out)];
+}
+async function macRisolvi(base, mac) {   // il primo indirizzo che risponde con dei canali veri
+  for (const u of macUrls(base, mac)) {
+    try { const t = await fetchText(u); if (parseM3U(t, u).channels.length) return { url: u, text: t }; } catch (e) {}
+  }
+  return null;
+}
+
 // LISTA PREDEFINITA: il file lista.m3u accanto all'app. Chi apre l'app la prima volta la trova gia' caricata; si
 // aggiorna da sola ogni 24 ore dal sito, quindi basta sostituire lista.m3u per aggiornarla a tutti.
 const DEFAULT_PL = { id: "default", name: "Fulgione TV", file: "lista.m3u" };
@@ -1550,7 +1588,8 @@ async function selectPlaylist(pl, opt) {
   applyParsed(pl, parseM3U(pl.text || "", pl.url));
   renderTabs(); render(true);
   if (opt.boot && CFG.resume) resumeLast();
-  if (pl.url && CFG.autoRefresh && !opt.fresh && Date.now() - (pl.updated || 0) > 24 * 3600e3) refreshPlaylist(pl, true);
+  if (pl.src === "mac" && pl.attesa) refreshPlaylist(pl, true);   // in attesa del fornitore: si ricontrolla
+  else if (pl.url && CFG.autoRefresh && !opt.fresh && Date.now() - (pl.updated || 0) > 24 * 3600e3) refreshPlaylist(pl, true);
   else loadEpgSoon(pl);
 }
 function applyParsed(pl, parsed) {
@@ -1559,12 +1598,19 @@ function applyParsed(pl, parsed) {
   S.groups = gs; pl.epgAuto = parsed.epg; pl.count = S.chans.length;
 }
 async function refreshPlaylist(pl, quiet) {
+  if (pl.src === "mac" && pl.base) {   // il fornitore puo' aver attivato il MAC nel frattempo
+    busy(1); if (!quiet) setStatus("Controllo se il fornitore ha attivato il MAC…");
+    let r = null;
+    try { r = await macRisolvi(pl.base, pl.mac || macAddr()); } finally { busy(-1); }
+    if (!r) { setStatus("Il fornitore non ha ancora attivato il MAC " + (pl.mac || macAddr()) + ". Riprova più tardi.", 9000); return; }
+    pl.url = r.url;
+  }
   if (!pl.url) { if (!quiet) toast("Questa playlist non ha un indirizzo da aggiornare"); return; }
   busy(1); if (!quiet) setStatus("Aggiornamento di «" + pl.name + "»…");
   try {
     const text = await fetchText(pl.url); const parsed = parseM3U(text, pl.url);
     if (!parsed.channels.length) throw Object.assign(new Error("vuota"), { empty: true });
-    pl.text = text; pl.updated = Date.now(); pl.epgAuto = parsed.epg; pl.count = parsed.channels.length;
+    pl.text = text; pl.updated = Date.now(); pl.epgAuto = parsed.epg; pl.count = parsed.channels.length; pl.attesa = false;
     await DB.put("playlists", pl);
     if (S.pl && S.pl.id === pl.id) { const tab = S.tab; applyParsed(pl, parsed); S.tab = tab; renderTabs(); render(true); }
     setStatus(""); if (!quiet) toast("Playlist aggiornata: " + parsed.channels.length + " canali");
@@ -1573,9 +1619,10 @@ async function refreshPlaylist(pl, quiet) {
   } finally { busy(-1); if (S.pl && S.pl.id === pl.id) loadEpgSoon(pl); }
 }
 function playlistSheet(pl) {
-  const head = h("div", { class: "sh-head" }, icon("playlist"), h("div", { class: "tx" }, h("b", { text: pl.name }), h("small", { text: pl.url || (pl.src === "demo" ? "Playlist di esempio inclusa" : "Caricata dal telefono") })));
+  const head = h("div", { class: "sh-head" }, icon("playlist"), h("div", { class: "tx" }, h("b", { text: pl.name }), h("small", { text: pl.src === "mac" ? (pl.attesa ? "In attesa che il fornitore attivi il MAC" : "Attivata col MAC " + (pl.mac || "")) : pl.url || (pl.src === "demo" ? "Playlist di esempio inclusa" : "Caricata dal telefono") })));
   const items = [{ icon: "tv", label: "Apri", run: () => selectPlaylist(pl) }];
-  if (pl.url) items.push({ icon: "refresh", label: "Aggiorna ora", run: () => refreshPlaylist(pl) });
+  if (pl.url || pl.src === "mac") items.push({ icon: "refresh", label: "Aggiorna ora", run: () => refreshPlaylist(pl) });
+  if (pl.src === "mac") items.push({ icon: "copy", label: "Copia il MAC (" + (pl.mac || macAddr()) + ")", run: () => copyText(pl.mac || macAddr()) });
   items.push({ icon: "edit", label: "Modifica", run: () => playlistDialog(pl) });
   if (pl.url) items.push({ icon: "copy", label: "Copia indirizzo", run: () => copyText(pl.url) });
   items.push({ icon: "del", label: "Elimina", danger: true, run: () => confirmDelete(pl) });
@@ -1596,13 +1643,15 @@ function field(label, input, hint) { return h("div", { class: "fld" }, h("label"
 function playlistDialog(edit) {
   let mode = edit ? (edit.src === "xtream" ? "xtream" : edit.url ? "url" : "text") : "url";
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Tipo di playlist" });
-  const modes = [["url", "Link"], ["file", "File"], ["text", "Testo"], ["xtream", "Xtream"]];
+  const modes = [["url", "Link"], ["file", "File"], ["text", "Testo"], ["xtream", "Xtream"], ["mac", "MAC"]];
   const name = h("input", { id: "plName", type: "text", placeholder: "Es. Canali di casa", value: edit ? edit.name : "" });
   const url = h("input", { id: "plUrl", type: "url", inputmode: "url", placeholder: "https://…/playlist.m3u", value: edit && edit.src !== "xtream" ? edit.url || "" : "" });
   const epg = h("input", { id: "plEpg", type: "url", inputmode: "url", placeholder: "Facoltativo: https://…/guide.xml.gz", value: edit ? edit.epgUrl || "" : "" });
   const file = h("input", { id: "plFile", type: "file", accept: ".m3u,.m3u8,.txt,audio/x-mpegurl,application/x-mpegurl,text/plain" });
   const txt = h("textarea", { id: "plText", placeholder: "#EXTM3U\n#EXTINF:-1 group-title=\"Notizie\",Nome canale\nhttps://…/stream.m3u8", spellcheck: "false" });
   if (edit && !edit.url && edit.text && edit.src !== "demo") txt.value = edit.text.length < 400000 ? edit.text : "";
+  const macVal = h("code", { id: "macVal", class: "mac-val", text: macAddr() });
+  const macBase = h("input", { id: "macBase", type: "url", inputmode: "url", placeholder: "http://server.it:8080", value: edit && edit.src === "mac" ? edit.base || "" : "" });
   const xs = h("input", { id: "xtServer", type: "url", inputmode: "url", placeholder: "http://server:porta" }), xu = h("input", { id: "xtUser", type: "text", autocomplete: "username" }), xp = h("input", { id: "xtPass", type: "password", autocomplete: "current-password" });
   if (edit && edit.src === "xtream" && edit.xt) { xs.value = edit.xt.s; xu.value = edit.xt.u; xp.value = edit.xt.p; }
   const chips = h("div", { class: "chips" }, SUGGEST.map(s => h("button", { class: "chip", type: "button", onclick: async ev => {
@@ -1628,6 +1677,14 @@ function playlistDialog(edit) {
     file: field("File dal dispositivo", file, "Un file .m3u o .m3u8 salvato sul telefono o sul computer."),
     text: field("Contenuto della playlist", txt, "Incolla qui il testo M3U."),
     xtream: h("div", { class: "fld", style: "gap:14px" }, field("Server", xs, "L'indirizzo che ti ha dato il fornitore, con la porta."), field("Nome utente", xu), field("Password", xp)),
+    mac: h("div", { class: "fld", style: "gap:14px" },
+      h("div", { class: "fld" },
+        h("label", { text: "Il tuo codice MAC" }),
+        h("div", { class: "mac-box" }, macVal,
+          h("button", { class: "chip", type: "button", onclick: () => copyText(macVal.textContent) }, "Copia"),
+          h("button", { class: "chip", type: "button", onclick: () => { macVal.textContent = macCambia(); toast("Nuovo MAC generato"); } }, "Cambia")),
+        h("p", { class: "set-hint", text: "Dallo al fornitore: è il codice con cui ti attiva la lista. Resta lo stesso su questo dispositivo finché non lo cambi." })),
+      field("Indirizzo del fornitore", macBase, "Il sito o il server del fornitore. L'app cerca da sola dove sta la lista per il tuo MAC; se ti ha dato un indirizzo con {mac} dentro, incollalo così com'è.")),
   };
   const err = h("div", { class: "err", role: "alert" }); err.hidden = true;
   const paneBox = h("div", { style: "display:flex;flex-direction:column;gap:14px" });
@@ -1663,6 +1720,15 @@ function playlistDialog(edit) {
           if (txt.value.trim()) text = txt.value; else if (!(edit && text)) return fail("Incolla il contenuto della playlist");
           Object.assign(rec, { src: "text", url: "", updated: Date.now() }); delete rec.xt;
           if (!name.value.trim()) name.value = "Playlist incollata";
+        } else if (mode === "mac") {
+          const base = macBase.value.trim();
+          if (!/^https?:\/\/\S+$/i.test(base)) return fail("Scrivi l'indirizzo del fornitore, per esempio http://server.it:8080");
+          const mac = macVal.textContent.trim();
+          busy(1); let r = null;
+          try { r = await macRisolvi(base, mac); } finally { busy(-1); }
+          Object.assign(rec, { src: "mac", mac, base, url: r ? r.url : "", updated: Date.now() }); delete rec.xt;
+          if (!name.value.trim()) { try { name.value = new URL(base).hostname; } catch (e) { name.value = "Fornitore"; } }
+          text = r ? r.text : "";
         } else {
           const s = xs.value.trim().replace(/\/+$/, ""), us = xu.value.trim(), pw = xp.value;
           if (!/^https?:\/\/\S+$/i.test(s)) return fail("Scrivi l'indirizzo del server, ad esempio http://server.it:8080");
@@ -1674,8 +1740,16 @@ function playlistDialog(edit) {
           if (!name.value.trim()) name.value = new URL(s).hostname;
         }
       } catch (e) { return fail("Qualcosa non va: " + (e.message || e)); }
+      // MAC non ancora attivato dal fornitore: si salva lo stesso e si riprova da soli
+      if (rec.src === "mac" && !text) {
+        rec.name = name.value.trim() || rec.name || "Fornitore"; rec.text = ""; rec.count = 0; rec.attesa = true;
+        await DB.put("playlists", rec); await refreshPlaylistsList();
+        toast("MAC " + rec.mac + " salvato. Appena il fornitore lo attiva la lista arriva da sola: riapri l'app o premi «Aggiorna ora».", 9000);
+        return;
+      }
       const parsed = parseM3U(text, rec.url);
       if (!parsed.channels.length) return fail("Non ho trovato canali: il contenuto non sembra una playlist M3U.");
+      rec.attesa = false;
       rec.name = name.value.trim() || rec.name || "Playlist"; rec.text = text; rec.count = parsed.channels.length; rec.epgAuto = parsed.epg;
       await DB.put("playlists", rec); await refreshPlaylistsList();
       if (edit && edit.epgUrl !== rec.epgUrl) await DB.del("epg", rec.id);
@@ -2923,7 +2997,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.8";
+const APP_VER = "2.7.0";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?

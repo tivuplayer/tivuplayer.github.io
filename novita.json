@@ -1,5 +1,15 @@
 [
   {
+    "v": "2.7.0",
+    "d": "2026-12-01",
+    "n": [
+      "Nuova scheda «MAC» quando aggiungi una playlist: l'app ti genera un codice MAC da dare al fornitore, con il pulsante per copiarlo",
+      "Appena il fornitore attiva quel codice, la lista arriva da sola: basta riaprire l'app o premere «Aggiorna ora»",
+      "Finché non è attiva, la playlist resta segnata «in attesa» e ricontrolla da sé a ogni apertura",
+      "L'app cerca da sola dove il fornitore tiene la lista; se ti ha dato un indirizzo con {mac} dentro, lo puoi incollare così com'è"
+    ]
+  },
+  {
     "v": "2.6.8",
     "d": "2026-12-01",
     "n": [
