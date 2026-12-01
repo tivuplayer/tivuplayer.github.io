@@ -2922,7 +2922,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.6";
+const APP_VER = "2.6.7";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -3311,6 +3311,10 @@ function pipMode(on) {
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {}
     updateMini(); $("mini").hidden = false;
     document.documentElement.classList.add("has-mini");
+    // Su alcuni telefoni, entrando in finestrella, l'app installata resta disegnata nera: l'elenco c'e'
+    // ma non viene ridipinto. Stessa cura della schermata bianca al rientro: si rida' una spinta.
+    backFromBackground();
+    setTimeout(() => { try { if (P.pip && S.pl && !$("list").children.length) render(true); } catch (e) {} }, 300);
   } else {
     $("mini").hidden = true; document.documentElement.classList.remove("has-mini");
     if (!pl.hidden) { document.body.style.overflow = "hidden"; if (!P.layer) P.layer = pushLayer(playerLayerClose); }

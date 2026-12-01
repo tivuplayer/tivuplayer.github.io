@@ -1,5 +1,13 @@
 [
   {
+    "v": "2.6.7",
+    "d": "2026-12-01",
+    "n": [
+      "App installata sulla schermata home: entrando in finestrella capitava che sotto restasse tutto nero, senza elenco e senza barretta",
+      "Adesso l'app si forza a ridisegnarsi appena entra in finestrella e, se l'elenco risulta vuoto, lo ricostruisce"
+    ]
+  },
+  {
     "v": "2.6.6",
     "d": "2026-12-01",
     "n": [
