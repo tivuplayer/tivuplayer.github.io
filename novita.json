@@ -1,5 +1,14 @@
 [
   {
+    "v": "2.6.5",
+    "d": "2026-12-01",
+    "n": [
+      "Se hai configurato il proxy, i canali che il server non lascia leggere da un sito web adesso ci riprovano passando dal proxy, invece di arrendersi",
+      "Resta l'ultima carta: prima si prova sempre diretti e col lettore del dispositivo, così il proxy non consuma richieste inutilmente",
+      "Così i canali Pluto TV e simili si aprono dentro Tivù Player anche dove il lettore del dispositivo non ce la fa"
+    ]
+  },
+  {
     "v": "2.6.4",
     "d": "2026-12-01",
     "n": [

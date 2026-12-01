@@ -2241,6 +2241,13 @@ function plan(url) {
   else steps.push(hlsStep(u), mse ? { e: "ts", url: proxied ? proxify(u) : u } : null, { e: "native", url: proxied ? proxify(u) : u });
   const fatti = steps.filter(Boolean);
   if (forzato) for (const x of fatti) x.misto = true;   // se fallisce, la colpa e' del blocco del browser
+  // Canale che il server non lascia leggere da un sito: di solito lo apre il lettore del dispositivo, che
+  // non ha quel vincolo. Se anche quello non ce la fa e c'e' un proxy, si riprova passando da li': costa
+  // richieste al proxy, percio' resta l'ultima carta, non la prima.
+  if (!proxied && CFG.proxy.trim() && mse) {
+    const hlsDiretto = fatti.find(x => x.e === "hls");
+    if (hlsDiretto) fatti.push({ e: "hls", url: hlsDiretto.url, viaProxy: true });
+  }
   return { steps: fatti, proxied, live: k !== "file" };
 }
 async function playIdx(idx) {
@@ -2383,7 +2390,7 @@ async function playIdx(idx) {
       // finche' restano altre strade si aspetta poco e si passa oltre; l'ultima ha tutto il tempo
       let lim = i + 1 < steps.length ? (slowNet() ? 6000 : 4000) : 0;
       if (lim) { const td = targetDur(st.url); if (td > 2) lim = Math.max(lim, Math.round(td * 1500 + 3000)); }
-      await attempt(st, token, pl.proxied, lim);
+      await attempt(st, token, st.viaProxy || pl.proxied, lim);
       if (token === P.token && st.e === "hls" && decOk) {   // parte, ma senza audio o senza video? allora formato non supportato
         if (!P.pmt && P.pmtP) await Promise.race([P.pmtP, new Promise(r => setTimeout(r, 2500))]);
         if (token !== P.token) return;
@@ -2414,7 +2421,8 @@ async function playIdx(idx) {
       if (st.misto && (e.kind === "network" || e.kind === "timeout")) { e.kind = "mixed"; e.det = (e.det ? e.det + " · " : "") + "indirizzo http riscritto in https"; }
       P.trace.push(Object.assign({ e: st.e, url: st.url, alt: st.alt, ms: Date.now() - tStep }, e)); keep(e); stopEngines(); note("");
       // indirizzo che non risponde: inutile riprovarlo con un altro lettore, si passa direttamente alla fonte dopo
-      if (/network|timeout|http|mixed/.test(e.kind || "")) for (let j = steps.length - 1; j > i; j--) if (steps[j].url === st.url) steps.splice(j, 1);
+      // (il passaggio dal proxy e' un'altra strada per lo stesso indirizzo: quello non si butta)
+      if (/network|timeout|http|mixed/.test(e.kind || "")) for (let j = steps.length - 1; j > i; j--) if (steps[j].url === st.url && !steps[j].viaProxy) steps.splice(j, 1);
       // scaduto il tempo, ma il server stava rispondendo: non si butta via, torna in fondo e, se nessun'altra
       // strada funziona, ci riprova con tutto il tempo che serve
       if (e.kind === "timeout" && !st.ritardo && i + 1 < steps.length) { st.ritardo = true; steps.push(st); }
@@ -2881,7 +2889,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.4";
+const APP_VER = "2.6.5";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
