@@ -1408,19 +1408,61 @@ function m3uBlocchi(testo) {
   }
   return out;
 }
+// un po' alla volta, per non lanciare quaranta richieste tutte insieme
+async function aOndate(elenchi, quanti, fn) {
+  for (let i = 0; i < elenchi.length; i += quanti) await Promise.all(elenchi.slice(i, i + quanti).map(fn));
+}
 async function listaFilmItaliani() {
   const [paese, categoria] = await Promise.all([fetchText(FILM_IT.paese), fetchText(FILM_IT.categoria)]);
   const film = new Set(m3uBlocchi(categoria).map(x => x.url));
-  const perNome = /(^|[^a-z])(cine|cinema|film|movie|serie)/i;   // Cine 34, Sky Cinema, Rai Movie, La 7 Cinema...
-  const tenuti = [], visti = new Set();
+  const perNome = /(^|[^a-z])(cine|cinema|film|movie)/i;        // Cine 34, Sky Cinema, Rai Movie, La 7 Cinema...
+  const nonFilm = /(^|[^a-z])(sport|calcio|serie a|radio|news|tg)([^a-z]|$)/i;   // «Radio TV Serie A» non e' un film
+  const cand = [], visti = new Set();
   for (const x of m3uBlocchi(paese)) {
     if (visti.has(x.url)) continue;
-    const nome = (x.info.split(",").slice(1).join(",") || "");
+    const nome = x.info.split(",").slice(1).join(",") || "";
+    if (nonFilm.test(nome)) continue;
     if (!film.has(x.url) && !perNome.test(nome)) continue;
-    visti.add(x.url); tenuti.push(x);
+    visti.add(x.url); cand.push(x);
   }
-  if (!tenuti.length) throw new Error("non ho trovato canali italiani di film");
-  return "#EXTM3U\n" + tenuti.map(x => [x.info].concat(x.extra, [x.url]).join("\n")).join("\n") + "\n";
+  if (!cand.length) throw new Error("non ho trovato canali italiani di film");
+  // Gli elenchi pubblici invecchiano: certi canali sono spenti, altri hanno un indirizzo http che una
+  // pagina https non puo' aprire. Qui si prova ogni canale e si decide dove metterlo invece di buttarlo:
+  //  - risponde (anche solo dietro il muro CORS): va nell'elenco normale;
+  //  - e' http e il suo server non c'e' in https: non e' morto, e' il browser che non lo lascia passare,
+  //    percio' finisce in un gruppo a parte, da aprire con un'altra app o col proxy;
+  //  - non risponde da nessuna parte: quello si', si scarta.
+  const GRUPPO_ALTRA = "Da aprire con un'altra app";
+  const esito = new Array(cand.length).fill("");
+  await aOndate(cand.map((x, i) => i), 8, async i => {
+    const x = cand[i], orig = x.url;
+    let u = orig;
+    if (isMixed(u)) u = u.replace(/^http:/i, "https:").replace(/^(https:\/\/[^/]+):80(?=[/?#]|$)/i, "$1");
+    let e = await plProbe(u, 5000, false).catch(() => "muto");
+    if (e !== "ok" && e !== "cors" && CFG.proxy.trim()) {   // col proxy anche http e muro CORS si aprono
+      const viaProxy = await plProbe(proxify(orig), 6000, false).catch(() => "muto");
+      if (viaProxy === "ok" || viaProxy === "cors") { x.url = orig; esito[i] = "si"; return; }
+    }
+    if (e === "ok" || e === "cors") { x.url = u; esito[i] = "si"; return; }
+    if (isMixed(orig)) { x.url = orig; esito[i] = "altra"; return; }   // http: non sappiamo se e' vivo, il browser non ci lascia chiedere
+  });
+  const grupPo = (info, g) => /group-title="/i.test(info)
+    ? info.replace(/group-title="[^"]*"/i, 'group-title="' + g + '"')
+    : info.replace(/^#EXTINF:([^,]*),/, '#EXTINF:$1 group-title="' + g + '",');
+  const righe = [];
+  let tenuti = 0, altra = 0;
+  for (let i = 0; i < cand.length; i++) {
+    if (!esito[i]) continue;
+    const x = cand[i];
+    const info = esito[i] === "altra" ? grupPo(x.info, GRUPPO_ALTRA) : x.info;
+    righe.push([info].concat(x.extra, [x.url]).join("\n"));
+    if (esito[i] === "altra") altra++; else tenuti++;
+  }
+  if (!righe.length) throw new Error("nessuno dei canali di film risponde adesso");
+  return {
+    testo: "#EXTM3U\n" + righe.join("\n") + "\n",
+    tenuti, altra, scartati: cand.length - tenuti - altra,
+  };
 }
 // LISTA PREDEFINITA: il file lista.m3u accanto all'app. Chi apre l'app la prima volta la trova gia' caricata; si
 // aggiorna da sola ogni 24 ore dal sito, quindi basta sostituire lista.m3u per aggiornarla a tutti.
@@ -1511,14 +1553,19 @@ function playlistDialog(edit) {
   const chips = h("div", { class: "chips" }, SUGGEST.map(s => h("button", { class: "chip", type: "button", onclick: async ev => {
     if (!s.build) { url.value = s.url; if (!name.value.trim()) name.value = "iptv-org · " + s.name; return; }
     const b = ev.currentTarget; b.disabled = true; busy(1);
+    const eti = b.textContent; b.textContent = "Preparo…";
     try {
-      txt.value = await s.build();
+      const r = await s.build();
+      txt.value = r.testo;
       if (!name.value.trim()) name.value = s.name;
       show("text"); err.hidden = true;
+      toast(r.tenuti + " canali pronti"
+        + (r.altra ? " · " + r.altra + " nel gruppo «Da aprire con un'altra app»" : "")
+        + (r.scartati ? " · " + r.scartati + " scartati perché spenti" : ""), 6000);
     } catch (e) {
       err.textContent = "Non riesco a preparare l'elenco dei film italiani adesso. " + (e.message || e);
       err.hidden = false;
-    } finally { busy(-1); b.disabled = false; }
+    } finally { busy(-1); b.disabled = false; b.textContent = eti; }
   } }, s.name)));
   const panes = {
     url: h("div", { class: "fld", style: "gap:14px" }, field("Indirizzo della playlist", url, "Link M3U o M3U8. Si aggiorna da solo ogni 24 ore."), h("div", { class: "fld" }, h("label", { text: "Canali pubblici gratuiti (iptv-org)" }), chips)),
@@ -2804,7 +2851,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.0";
+const APP_VER = "2.6.1";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?

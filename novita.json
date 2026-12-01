@@ -1,5 +1,16 @@
 [
   {
+    "v": "2.6.1",
+    "d": "2026-12-01",
+    "n": [
+      "«Film italiani» adesso prova i canali prima di consegnarteli: quelli davvero spenti non finiscono più nell'elenco",
+      "I canali con indirizzo http (Sky Cinema, Rai Movie, La 7 Cinema) non vengono più buttati via: restano, raccolti nel gruppo «Da aprire con un'altra app»",
+      "Se hai configurato il proxy, quegli stessi canali entrano nell'elenco normale e si aprono dentro l'app",
+      "Via i falsi amici: «Radio TV Serie A» non è un film e non entra più",
+      "Alla fine ti dice quanti canali sono pronti, quanti sono nel gruppo a parte e quanti ne ha scartati"
+    ]
+  },
+  {
     "v": "2.6.0",
     "d": "2026-12-01",
     "n": [
