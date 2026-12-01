@@ -1408,6 +1408,24 @@ function m3uBlocchi(testo) {
   }
   return out;
 }
+// Lo stesso canale sta spesso anche nelle playlist che l'utente ha gia', con un indirizzo che funziona:
+// quelle sono curate, gli elenchi pubblici no. Qui si raccolgono per poterle preferire.
+function nomePulito(s) { return normName(String(s || "").replace(/\((\d+p|hd|sd|fhd)\)/gi, "").replace(/\[[^\]]*\]/g, "")); }
+function indiceMiei() {
+  const idx = new Map();
+  for (const pl of S.pls || []) {
+    if (!pl.text) continue;
+    let canali;
+    try { canali = parseM3U(pl.text, pl.url).channels; } catch (e) { continue; }
+    for (const c of canali) {
+      if (!c.url) continue;
+      const chiavi = [c.tvgId ? "id:" + c.tvgId.toLowerCase() : "", "n:" + nomePulito(c.name)].filter(Boolean);
+      for (const k of chiavi) if (!idx.has(k)) idx.set(k, c.url);
+    }
+  }
+  return idx;
+}
+
 // un po' alla volta, per non lanciare quaranta richieste tutte insieme
 async function aOndate(elenchi, quanti, fn) {
   for (let i = 0; i < elenchi.length; i += quanti) await Promise.all(elenchi.slice(i, i + quanti).map(fn));
@@ -1433,9 +1451,18 @@ async function listaFilmItaliani() {
   //    percio' finisce in un gruppo a parte, da aprire con un'altra app o col proxy;
   //  - non risponde da nessuna parte: quello si', si scarta.
   const GRUPPO_ALTRA = "Da aprire con un'altra app";
-  const esito = new Array(cand.length).fill("");
+  const miei = indiceMiei();
+  const esito = new Array(cand.length).fill(""); let ripescati = 0;
   await aOndate(cand.map((x, i) => i), 8, async i => {
     const x = cand[i], orig = x.url;
+    // prima di tutto: ce l'ho gia' da un'altra parte, con un indirizzo che funziona?
+    const nome = x.info.split(",").slice(1).join(",") || "";
+    const id = (/tvg-id="([^"]*)"/i.exec(x.info) || [])[1] || "";
+    const mio = miei.get("id:" + id.toLowerCase()) || miei.get("n:" + nomePulito(nome));
+    if (mio && mio !== orig) {
+      const em = await plProbe(mio, 5000, false).catch(() => "muto");
+      if (em === "ok" || em === "cors") { x.url = mio; esito[i] = "si"; ripescati++; return; }
+    }
     let u = orig;
     if (isMixed(u)) u = u.replace(/^http:/i, "https:").replace(/^(https:\/\/[^/]+):80(?=[/?#]|$)/i, "$1");
     let e = await plProbe(u, 5000, false).catch(() => "muto");
@@ -1461,7 +1488,7 @@ async function listaFilmItaliani() {
   if (!righe.length) throw new Error("nessuno dei canali di film risponde adesso");
   return {
     testo: "#EXTM3U\n" + righe.join("\n") + "\n",
-    tenuti, altra, scartati: cand.length - tenuti - altra,
+    tenuti, altra, ripescati, scartati: cand.length - tenuti - altra,
   };
 }
 // LISTA PREDEFINITA: il file lista.m3u accanto all'app. Chi apre l'app la prima volta la trova gia' caricata; si
@@ -1560,7 +1587,8 @@ function playlistDialog(edit) {
       if (!name.value.trim()) name.value = s.name;
       show("text"); err.hidden = true;
       toast(r.tenuti + " canali pronti"
-        + (r.altra ? " · " + r.altra + " nel gruppo «Da aprire con un'altra app»" : "")
+        + (r.ripescati ? " · " + r.ripescati + " ripescati dalle tue playlist" : "")
+        + (r.altra ? " · " + r.altra + " da aprire con un'altra app" : "")
         + (r.scartati ? " · " + r.scartati + " scartati perché spenti" : ""), 6000);
     } catch (e) {
       err.textContent = "Non riesco a preparare l'elenco dei film italiani adesso. " + (e.message || e);
@@ -2851,7 +2879,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.6.1";
+const APP_VER = "2.6.2";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
