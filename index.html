@@ -2279,6 +2279,21 @@ function openChannel(ch, forceInternal, forceDec, forceNat) {
   const L = S.list.length && S.list.includes(ch) ? S.list : S.chans;
   P.listTab = L === S.list ? (S.q ? "q:" + S.q : S.tab) : TAB_ALL;   // da quale scheda viene la lista del lettore
   openPlayer(L, L.indexOf(ch));
+  schermoInteroPerPip();
+}
+// Su Android, premendo Home, il video passa da solo nella finestrella SOLO se sta andando a schermo
+// intero vero; altrimenti resta a suonare in sottofondo. Lo schermo intero pero' lo concede soltanto un
+// tocco dell'utente, e il tasto Home non lo e': percio' lo si chiede adesso, mentre il dito e' ancora
+// sullo schermo, cosi' quando esci dall'app la finestrella c'e' gia'.
+function schermoInteroPerPip() {
+  if (!IS_ANDROID || tvOn() || FRAMED || !CFG.autoPip) return;
+  if (P.pip) return;   // si sta guardando nella finestrella: a schermo intero il resto dell'app sparirebbe
+  if (document.fullscreenElement || document.webkitFullscreenElement) return;
+  const pl = $("player");
+  try {
+    const p = pl.requestFullscreen ? pl.requestFullscreen({ navigationUI: "hide" }) : (pl.webkitRequestFullscreen && pl.webkitRequestFullscreen());
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
 }
 function openPlayer(list, idx) {
   P.list = list;
@@ -2989,7 +3004,7 @@ function settingsDialog() {
     swRow("cfgResume", "Riapri l'ultimo canale all'avvio", null, CFG.resume, v => set("resume", v)),
     segRow("cfgQ", "Qualità video", [["auto", "Automatica"], ["max", "Massima"], ["data", "Risparmio dati"]], CFG.quality, v => { set("quality", v); applyQuality(); }),
     h("p", { class: "set-hint", text: "Automatica: il lettore sceglie da solo in base a quanto va la connessione, e con il risparmio dati del telefono si abbassa. Massima: usa sempre la risoluzione più alta disponibile. Risparmio dati: resta sotto i 540p." }),
-    swRow("cfgPip", "Continua in piccolo quando esci dal lettore", "Premendo «indietro», uscendo dall'app o aprendone un'altra, il canale continua in una finestrella e intanto usi il resto dell'app. Dove il browser non lo permette, il lettore si chiude come prima.", CFG.autoPip, v => set("autoPip", v)),
+    swRow("cfgPip", "Continua in piccolo quando esci dal lettore", "Premendo «indietro», uscendo dall'app o aprendone un'altra, il canale continua in una finestrella e intanto usi il resto dell'app. Su Android il canale si apre a schermo intero: è l'unico modo perché il telefono mandi il video nella finestrella quando premi il tasto Home. Dove il browser non lo permette, il lettore si chiude come prima.", CFG.autoPip, v => set("autoPip", v)),
     swRow("cfgSlow", "Internet lento", "Tiene sempre una scorta di video più grande: i canali vanno più fluidi con una connessione debole, ma la diretta arriva con qualche secondo di ritardo. Anche se è spento, l'app aumenta la scorta da sola quando il video si blocca.", CFG.slowNet, v => set("slowNet", v)),
     h("div", { class: "set-sec", text: "Playlist" }),
     swRow("cfgAuto", "Aggiorna da sola le playlist con link", "Quando la apri, se è più vecchia di 24 ore.", CFG.autoRefresh, v => set("autoRefresh", v)),
@@ -3039,7 +3054,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.2";
+const APP_VER = "2.7.3";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
