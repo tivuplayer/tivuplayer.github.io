@@ -6,7 +6,8 @@
       "Risolto: col telecomando i tasti su/giù e CH+/CH− non cambiavano canale subito dopo averlo aperto",
       "Il motivo era che i comandi restavano in vista e le frecce servivano a spostarsi fra i pulsanti",
       "Ora su TV, aprendo o cambiando canale, compare solo la fascia col nome e il programma, come su un televisore: nessun pulsante",
-      "I comandi del lettore si aprono premendo OK"
+      "I comandi del lettore si aprono premendo OK",
+      "La ✕ della finestrella adesso chiude davvero: prima ingrandiva e basta. Il pulsante «ingrandisci» continua a riportare al lettore grande"
     ]
   },
   {

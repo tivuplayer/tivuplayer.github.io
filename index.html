@@ -2249,17 +2249,19 @@ function bindVideo() {
   video.addEventListener("error", () => { if (P.started && !$("player").hidden && P.step && !P.hls && !P.dash && !P.ts) netLost(classifyMedia(video.error, P.step.url)); });
   video.addEventListener("timeupdate", () => { if (video.currentTime !== NET.lastT) { NET.lastT = video.currentTime; NET.lastMove = Date.now(); } liveLag(); });
   video.addEventListener("enterpictureinpicture", () => pipMode(true));
-  // uscendo dalla finestrella (tasto «ingrandisci» o chiusura) si torna sempre al lettore grande: non si chiude
-  // mai da solo. Per chiudere ci sono la ✕ della barretta e «indietro» a video fermo.
+  // La finestrella ha due pulsanti, «ingrandisci» e ✕, ma il browser avvisa allo stesso modo: si capisce
+  // da cosa succede intorno. «Ingrandisci» riporta davanti l'app, quindi la pagina passa da nascosta a
+  // visibile; la ✕ invece lascia tutto com'era. Nel primo caso si torna al lettore grande, nel secondo
+  // si chiude davvero, perche' quella ✕ vuol dire «basta».
   const leftPip = () => {
     if (!P.pip) return;
     if (P.pipKeep && Date.now() - P.pipKeep < 12000) return;   // sta cambiando canale: la finestrella torna da sola
-    setTimeout(() => { if (P.pip && !P.pipKeep && !document.pictureInPictureElement) openFromMini(); }, 150);
+    setTimeout(pipFinita, 150);
   };
   video.addEventListener("leavepictureinpicture", leftPip);
   video.addEventListener("webkitpresentationmodechanged", () => {
     if (video.webkitPresentationMode === "picture-in-picture") pipMode(true);
-    else if (P.pip) { if (P.pipKeep && Date.now() - P.pipKeep < 12000) return; setTimeout(() => { if (P.pip && !P.pipKeep) openFromMini(); }, 150); }
+    else if (P.pip) { if (P.pipKeep && Date.now() - P.pipKeep < 12000) return; setTimeout(pipFinita, 150); }
   });
 }
 bindVideo();
@@ -3438,12 +3440,16 @@ function pipMode(on) {
 // Tornando nell'app dopo averla lasciata in sottofondo, alcuni telefoni mostrano una pagina vuota finche'
 // qualcosa non cambia: si forza un ridisegno e si rimette a posto quello che era rimasto a meta'.
 let backT2 = 0;
+let tornatoDavanti = 0;
+// solo il passaggio da nascosta a visibile: il semplice «focus» arriva anche quando si tocca la pagina
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") tornatoDavanti = Date.now(); }, true);
 function backFromBackground() {
   clearTimeout(backT2);
   backT2 = setTimeout(() => {
     try {
       // la finestrella non c'e' piu' ma l'app crede di esserci: si torna al lettore grande
-      if (P.pip && !document.pictureInPictureElement && video.webkitPresentationMode !== "picture-in-picture") openFromMini();
+      // la finestrella non c'e' piu': si ingrandisce o si chiude, secondo come e' finita
+      if (P.pip && !document.pictureInPictureElement && video.webkitPresentationMode !== "picture-in-picture") pipFinita();
       else if (P.pip) updateMini();
       if (!$("player").hidden && !P.pip && P.started && video.paused && !NET.rebuf) { const pr = video.play(); if (pr && pr.catch) pr.catch(() => {}); }
       if (S.pl && !$("list").children.length) render(true);   // elenco sparito: si ridisegna
@@ -3475,6 +3481,14 @@ function backToPip() {
       else { video.webkitSetPresentationMode("picture-in-picture"); }
     } catch (e) { openFromMini(); }
   }, 120);
+}
+// La finestrella e' sparita: era «ingrandisci» o la ✕? Il browser avvisa allo stesso modo, ma
+// «ingrandisci» riporta davanti l'app (la pagina passa da nascosta a visibile) mentre la ✕ no.
+function pipFinita() {
+  if (!P.pip || P.pipKeep || document.pictureInPictureElement) return;
+  if (video.webkitPresentationMode === "picture-in-picture") return;
+  if (Date.now() - tornatoDavanti < 1500) { openFromMini(); return; }   // l'app e' tornata davanti
+  pipMode(false); closePlayerNow();                                     // nessuno l'ha richiamata: era la ✕
 }
 function openFromMini() {   // dalla barretta (o uscendo dalla finestrella) si torna al lettore grande
   exitPip(); pipMode(false);
