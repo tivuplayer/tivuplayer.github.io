@@ -865,6 +865,15 @@ const DB = (() => {
 // ======================= impostazioni =======================
 const DEF = { view: "grid", tile: "m", logos: true, player: "internal", resume: false, autoRefresh: true, slowNet: false, tvMode: "auto", autoPip: true, quality: "auto", proxy: "", proxyVideo: false, sort: "orig" };
 const CFG = Object.assign({}, DEF, store.get("settings", {}));
+// Su una TV l'app deve comportarsi come un televisore: si riaccende sull'ultimo canale guardato, senza
+// passare dall'elenco. Si accende una volta sola, cosi' chi poi lo spegne dalle impostazioni resta spento.
+(function resumeSullaTv() {
+  try {
+    const salvate = store.get("settings", {});
+    if (!IS_TV || salvate.resumeTv) return;
+    CFG.resume = true; CFG.resumeTv = true; store.set("settings", CFG);
+  } catch (e) {}
+})();
 function saveCfg() { store.set("settings", CFG); }
 function tvOn() { return CFG.tvMode === "on" || (CFG.tvMode !== "off" && IS_TV); }
 function applyCfg() {
@@ -2918,7 +2927,23 @@ document.addEventListener("fullscreenchange", () => setIcon($("pFull"), document
 })();
 function resumeLast() {
   const last = store.get("last", null); if (!last || !S.pl || last.pl !== S.pl.id) return;
-  const ch = byKey().get(last.key); if (ch) openPlayer(S.chans, S.chans.indexOf(ch));
+  const ch = byKey().get(last.key); if (!ch) return;
+  openPlayer(S.chans, S.chans.indexOf(ch));
+  if (tvOn()) schermoInteroAlPrimoTasto();
+}
+// Lo schermo intero il browser lo concede solo se lo chiede un gesto dell'utente: all'avvio non ce n'e'
+// nessuno, percio' si tiene pronto e si entra al primo tasto del telecomando. Sulla TV il lettore copre
+// comunque tutto lo schermo, questo serve a togliere anche le cornici del browser.
+function schermoInteroAlPrimoTasto() {
+  let fatto = false;
+  const vai = () => {
+    if (fatto) return; fatto = true;
+    removeEventListener("keydown", vai, true); removeEventListener("pointerdown", vai, true);
+    if ($("player").hidden || document.fullscreenElement) return;
+    try { const p = $("player").requestFullscreen && $("player").requestFullscreen({ navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  };
+  addEventListener("keydown", vai, true); addEventListener("pointerdown", vai, true);
+  setTimeout(() => { removeEventListener("keydown", vai, true); removeEventListener("pointerdown", vai, true); }, 120000);
 }
 
 // ======================= impostazioni e guida =======================
@@ -2997,7 +3022,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.0";
+const APP_VER = "2.7.1";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?

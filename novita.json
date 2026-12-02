@@ -1,5 +1,14 @@
 [
   {
+    "v": "2.7.1",
+    "d": "2026-12-02",
+    "n": [
+      "Su TV l'app si riaccende come un televisore: parte subito sull'ultimo canale guardato, senza passare dall'elenco",
+      "Il lettore occupa tutto lo schermo, e al primo tasto del telecomando sparisce anche la cornice del browser",
+      "Su telefono e computer non cambia niente: si apre sull'elenco, a meno che tu non abbia acceso tu l'opzione"
+    ]
+  },
+  {
     "v": "2.7.0",
     "d": "2026-12-01",
     "n": [
