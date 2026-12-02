@@ -273,6 +273,9 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 .p-det summary { cursor: pointer; text-align: center; color: rgba(255, 255, 255, .75); font-size: 13.5px; padding: 6px; }
 .p-pre { white-space: pre-wrap; word-break: break-all; font: 11.5px/1.45 ui-monospace, Menlo, Consolas, monospace; max-height: 34vh; overflow: auto; background: rgba(255, 255, 255, .08); border-radius: 8px; padding: 10px; margin: 6px 0 0; color: #e6e9ee; user-select: text; -webkit-user-select: text; touch-action: pan-y; }
 .p-note { position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 112px); transform: translateX(-50%); background: rgba(0, 0, 0, .7); color: #fff; border-radius: 8px; padding: 8px 14px; font-size: 13px; max-width: 86vw; text-align: center; pointer-events: none; z-index: 1; }
+/* Su una TV, aprendo o cambiando canale, non devono comparire i pulsanti: solo la fascia con il
+   programma, come fa un televisore. I comandi arrivano se premi OK. */
+.p-ui.fascia .p-top, .p-ui.fascia .p-mid, .p-ui.fascia .p-row { display: none; }
 .p-zap { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .7); border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 500; pointer-events: none; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-cast { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .85); padding: 24px; }
 .p-cast .i { width: 56px; height: 56px; margin: 0 auto 10px; }
@@ -2373,7 +2376,11 @@ async function playIdx(idx) {
   freezeFrame();   // si tiene l'ultimo fotogramma al posto del nero, finche' il nuovo canale non parte
   P.idx = idx; P.ch = ch; P.started = false; P.retried = false; P.step = null; const token = ++P.token; netReset(); $("pLive").hidden = true;
   if (P.pip) { P.pipKeep = Date.now(); updateMini(); }   // cambio canale dalla barretta: si prova a restare in finestrella
-  addRecent(ch); updatePlayerInfo(); hideMsg(); $("pCastInfo").hidden = true; showUi(true);
+  addRecent(ch); updatePlayerInfo(); hideMsg(); $("pCastInfo").hidden = true;
+  // sulla TV niente pulsanti: solo la fascia, come un televisore. Su un video registrato invece servono,
+  // perche' li' si scorre avanti e indietro.
+  let diretta = true; try { diretta = plan(ch.url).live; } catch (e) {}
+  if (tvOn() && diretta) showBand(); else showUi(true);
   stopEngines(); spin(true); setIcon($("pPlay"), "pause"); $("pSeek").hidden = true;
   if ("mediaSession" in navigator) try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: ch.name, artist: ch.group || S.pl.name, artwork: ch.logo && /^https:/.test(ch.logo) ? [{ src: ch.logo, sizes: "512x512" }] : [] });
@@ -2852,6 +2859,8 @@ function isVod() {
 }
 function updateSeek() {
   const d = video.duration, show = !!P.ch && isFinite(d) && d > 0 && kindOf(P.ch.url) !== "ts" && isVod();
+  // appena si scopre che non e' una diretta ma un video registrato, i comandi servono: via la fascia-sola
+  if (show && $("pUi").classList.contains("fascia")) showUi(true);
   $("pSeek").hidden = !show; const lv = $("pEpg").querySelector(".p-live"); if (lv) lv.hidden = show;   // un video registrato non e' «in diretta»
   if (!show) return;
   $("pDur").textContent = dur(d); $("pCur").textContent = dur(video.currentTime);
@@ -2859,7 +2868,13 @@ function updateSeek() {
 }
 $("pRange").addEventListener("input", () => { P.seeking = true; const d = video.duration; if (isFinite(d)) $("pCur").textContent = dur($("pRange").value / 1000 * d); showUi(); });
 $("pRange").addEventListener("change", () => { const d = video.duration; if (isFinite(d)) video.currentTime = $("pRange").value / 1000 * d; P.seeking = false; });
-function showUi(sticky) { $("pUi").classList.add("show"); clearTimeout(P.hideT); if (!sticky) scheduleHide(); else if (tvOn()) scheduleHide(9000); }
+function showUi(sticky) { const ui = $("pUi"); ui.classList.remove("fascia"); ui.classList.add("show"); clearTimeout(P.hideT); if (!sticky) scheduleHide(); else if (tvOn()) scheduleHide(9000); }
+// Solo la fascia con canale e programma, senza nessun pulsante: e' quello che fa una TV quando cambi
+// canale. Cosi' le frecce restano libere di cambiare canale invece di passare da un pulsante all'altro.
+function showBand(ms) {
+  const ui = $("pUi"); ui.classList.add("fascia"); ui.classList.add("show");
+  clearTimeout(P.hideT); P.hideT = setTimeout(() => hideUi(), ms || 5000);
+}
 function tvHint() {
   if (!tvOn() || store.get("tvHint", false)) return;
   store.set("tvHint", true);
@@ -3022,7 +3037,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.1";
+const APP_VER = "2.7.2";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -4206,7 +4221,7 @@ document.addEventListener("keydown", e => {
   }
   const inPlayer = !$("player").hidden && !P.pip && topLayer() === P.layer;
   if (inPlayer) {
-    const k = e.key, uiOn = $("pUi").classList.contains("show");
+    const k = e.key, pUi = $("pUi"), uiOn = pUi.classList.contains("show") && !pUi.classList.contains("fascia");
     if (k >= "0" && k <= "9") { e.preventDefault(); showUi(); typeNumber(k); return; }
     // CH+/CH− (il bilanciere a destra del telecomando) e PagSu/PagGiu cambiano sempre canale, anche con i
     // comandi in vista. Come su qualsiasi televisore: SU manda al numero successivo, GIU' al precedente.

@@ -1,5 +1,15 @@
 [
   {
+    "v": "2.7.2",
+    "d": "2026-12-02",
+    "n": [
+      "Risolto: col telecomando i tasti su/giù e CH+/CH− non cambiavano canale subito dopo averlo aperto",
+      "Il motivo era che i comandi restavano in vista e le frecce servivano a spostarsi fra i pulsanti",
+      "Ora su TV, aprendo o cambiando canale, compare solo la fascia col nome e il programma, come su un televisore: nessun pulsante",
+      "I comandi del lettore si aprono premendo OK"
+    ]
+  },
+  {
     "v": "2.7.1",
     "d": "2026-12-02",
     "n": [
