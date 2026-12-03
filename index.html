@@ -884,7 +884,22 @@ function tvOn() { return CFG.tvMode === "on" || (CFG.tvMode !== "off" && IS_TV);
 // Schermo tattile? Se non c'e', si sta guardando da lontano col telecomando (o al computer col mouse):
 // aprendo un canale non devono comparire i pulsanti. Non ci si fida del solo identificativo del browser,
 // perche' molte TV si presentano come un browser qualunque.
-const TOCCO = (() => { try { return matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; } catch (e) { return true; } })();
+// Schermo tattile davvero, oppure un telecomando-puntatore? Il telecomando delle TV LG si dichiara
+// «puntatore grosso» come un dito, ma a differenza del dito puo' passare sopra le cose senza premere:
+// e' quello a distinguerli. Sbagliare qui vuol dire trattare un televisore come un telefono.
+const TOCCO = (() => {
+  try {
+    const grosso = matchMedia("(pointer: coarse)").matches;
+    const senzaHover = matchMedia("(hover: none)").matches;
+    return (grosso || navigator.maxTouchPoints > 0) && senzaHover;
+  } catch (e) { return navigator.maxTouchPoints > 0; }
+})();
+// ...e il telecomando-puntatore: grosso come un dito, ma puo' passare sopra le cose. Il mouse del
+// computer invece e' fine: cosi' i tre casi restano separati e un PC resta un PC.
+const PUNTATORE_TV = (() => {
+  try { return matchMedia("(pointer: coarse)").matches && matchMedia("(hover: hover)").matches; } catch (e) { return false; }
+})();
+function comeTv() { return tvOn() || PUNTATORE_TV; }
 // l'ultima cosa usata e' stato un tasto o il mouse? Serve a distinguere un telecomando da un computer
 let ultimoTasto = 0;
 addEventListener("keydown", () => {
@@ -892,8 +907,8 @@ addEventListener("keydown", () => {
   if (primo && !TOCCO) setTimeout(() => { try { tvAutoFocus(); } catch (e) {} }, 0);   // col telecomando: dal primo tasto il fuoco resta nell'app
 }, true);
 addEventListener("pointerdown", () => { ultimoTasto = 0; }, true);
-function conTelecomando() { return tvOn() || (!TOCCO && !!ultimoTasto && Date.now() - ultimoTasto < 4000); }
-function soloFascia() { return tvOn() || (!TOCCO && conTelecomando()); }
+function conTelecomando() { return comeTv(); }
+function soloFascia() { return comeTv(); }
 function applyCfg() {
   const tv = tvOn();   // sulla TV i riquadri sono molto piu' grandi: si guarda da lontano
   const t = (tv ? { s: [64, 124], m: [88, 168], l: [112, 212] } : { s: [42, 64], m: [52, 76], l: [68, 100] })[CFG.tile] || (tv ? [88, 168] : [52, 76]);
@@ -1073,7 +1088,7 @@ function tvAutoFocus() {
   // Col telecomando il fuoco deve stare sempre da qualche parte, altrimenti i tasti tornano al browser.
   // Al computer col mouse no: il contorno di selezione all'avvio darebbe solo fastidio.
   if (TOCCO || layers.length) return;
-  if (!tvOn() && !ultimoTasto) return;
+  if (!comeTv() && !ultimoTasto) return;
   if (!$("player").hidden) { const a0 = document.activeElement; if (!a0 || a0 === document.body || a0 === document.documentElement) try { $("player").focus({ preventScroll: true }); } catch (e) {} return; }
   const a = document.activeElement;
   if (a && a !== document.body && a !== document.documentElement && document.body.contains(a)) return;
@@ -2997,7 +3012,7 @@ function resumeLast() {
 // comunque tutto lo schermo, questo serve a togliere anche le cornici del browser.
 (function prontiPerLaTv() {
   if (TOCCO || FRAMED) return;
-  const prendiIlFuoco = () => { try { window.focus(); } catch (e) {} if (tvOn() || ultimoTasto) tvAutoFocus(); };
+  const prendiIlFuoco = () => { try { window.focus(); } catch (e) {} if (comeTv() || ultimoTasto) tvAutoFocus(); };
   prendiIlFuoco();
   addEventListener("load", () => { prendiIlFuoco(); schermoInteroAlPrimoTasto(); });
   // il browser della TV a volte consegna il fuoco con calma: si riprova per qualche secondo
@@ -3092,7 +3107,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.6";
+const APP_VER = "2.7.7";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
