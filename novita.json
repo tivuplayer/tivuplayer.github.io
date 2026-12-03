@@ -1,5 +1,14 @@
 [
   {
+    "v": "2.7.4",
+    "d": "2026-12-03",
+    "n": [
+      "Televisori che non si fanno riconoscere come tali: adesso l'app guarda se c'è uno schermo tattile invece di fidarsi del nome del browser, così anche su quelle TV i pulsanti non compaiono all'apertura",
+      "Le frecce cambiano canale ogni volta che nessun comando è selezionato, anche con la fascia in vista",
+      "I comandi si percorrono con le frecce solo dopo aver premuto OK"
+    ]
+  },
+  {
     "v": "2.7.3",
     "d": "2026-12-02",
     "n": [

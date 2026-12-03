@@ -879,6 +879,11 @@ const CFG = Object.assign({}, DEF, store.get("settings", {}));
 })();
 function saveCfg() { store.set("settings", CFG); }
 function tvOn() { return CFG.tvMode === "on" || (CFG.tvMode !== "off" && IS_TV); }
+// Schermo tattile? Se non c'e', si sta guardando da lontano col telecomando (o al computer col mouse):
+// aprendo un canale non devono comparire i pulsanti. Non ci si fida del solo identificativo del browser,
+// perche' molte TV si presentano come un browser qualunque.
+const TOCCO = (() => { try { return matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; } catch (e) { return true; } })();
+function soloFascia() { return tvOn() || !TOCCO; }
 function applyCfg() {
   const tv = tvOn();   // sulla TV i riquadri sono molto piu' grandi: si guarda da lontano
   const t = (tv ? { s: [64, 124], m: [88, 168], l: [112, 212] } : { s: [42, 64], m: [52, 76], l: [68, 100] })[CFG.tile] || (tv ? [88, 168] : [52, 76]);
@@ -2397,7 +2402,7 @@ async function playIdx(idx) {
   // sulla TV niente pulsanti: solo la fascia, come un televisore. Su un video registrato invece servono,
   // perche' li' si scorre avanti e indietro.
   let diretta = true; try { diretta = plan(ch.url).live; } catch (e) {}
-  if (tvOn() && diretta) showBand(); else showUi(true);
+  if (soloFascia() && diretta) showBand(); else showUi(true);
   stopEngines(); spin(true); setIcon($("pPlay"), "pause"); $("pSeek").hidden = true;
   if ("mediaSession" in navigator) try {
     navigator.mediaSession.metadata = new MediaMetadata({ title: ch.name, artist: ch.group || S.pl.name, artwork: ch.logo && /^https:/.test(ch.logo) ? [{ src: ch.logo, sizes: "512x512" }] : [] });
@@ -3054,7 +3059,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.3";
+const APP_VER = "2.7.4";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -4277,14 +4282,16 @@ document.addEventListener("keydown", e => {
         showUi(); return;
       }
       e.preventDefault();
-      if (tvOn()) { showUi(true); focusFirstIn($("pUi"), "#pPlay"); tvHint(); } else openChPanel("ch");
+      if (soloFascia()) { showUi(true); focusFirstIn($("pUi"), "#pPlay"); tvHint(); } else openChPanel("ch");
       return;
     }
     if (DIRS[k]) {
       const act = document.activeElement;
       // sulla barra di avanzamento destra e sinistra spostano il punto del video, non la selezione
       if (uiOn && act && act.id === "pRange" && (k === "ArrowLeft" || k === "ArrowRight")) { showUi(true); return; }
-      if (uiOn && navKeys()) {   // comandi in vista: le frecce li percorrono
+      // comandi in vista: le frecce li percorrono solo se uno e' davvero selezionato (hai premuto OK).
+      // Altrimenti cambiano canale, come su qualsiasi televisore.
+      if (uiOn && navKeys() && act && $("pUi").contains(act)) {
         showUi(true);
         if (arrowNav(e)) return;
         e.preventDefault(); return;
