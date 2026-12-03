@@ -276,7 +276,8 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 /* Su una TV, aprendo o cambiando canale, non devono comparire i pulsanti: solo la fascia con il
    programma, come fa un televisore. I comandi arrivano se premi OK. */
 .p-ui.fascia .p-top, .p-ui.fascia .p-mid, .p-ui.fascia .p-row { display: none; }
-.p-ui.fascia .p-bot { background: linear-gradient(transparent, rgba(0, 0, 0, .55)); padding-top: 40px; }
+.p-ui.fascia .p-bot { background: none; padding-top: 40px; text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .7); }
+.p-ui.fascia .p-epg .pb { background: rgba(255, 255, 255, .3); }
 .p-zap { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .7); border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 500; pointer-events: none; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-cast { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .85); padding: 24px; }
 .p-cast .i { width: 56px; height: 56px; margin: 0 auto 10px; }
@@ -683,7 +684,7 @@ html.tv .p-row { gap: 10px; }
   </div>
 </div>
 
-<section class="player" id="player" hidden aria-label="Lettore">
+<section class="player" id="player" hidden aria-label="Lettore" tabindex="-1">
   <video id="video" playsinline webkit-playsinline preload="auto" autopictureinpicture></video>
   <canvas class="p-freeze" id="pFreeze" hidden aria-hidden="true"></canvas>
   <div class="p-cast" id="pCastInfo" hidden></div>
@@ -886,7 +887,10 @@ function tvOn() { return CFG.tvMode === "on" || (CFG.tvMode !== "off" && IS_TV);
 const TOCCO = (() => { try { return matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; } catch (e) { return true; } })();
 // l'ultima cosa usata e' stato un tasto o il mouse? Serve a distinguere un telecomando da un computer
 let ultimoTasto = 0;
-addEventListener("keydown", () => { ultimoTasto = Date.now(); }, true);
+addEventListener("keydown", () => {
+  const primo = !ultimoTasto; ultimoTasto = Date.now();
+  if (primo && !TOCCO) setTimeout(() => { try { tvAutoFocus(); } catch (e) {} }, 0);   // col telecomando: dal primo tasto il fuoco resta nell'app
+}, true);
 addEventListener("pointerdown", () => { ultimoTasto = 0; }, true);
 function conTelecomando() { return tvOn() || (!TOCCO && !!ultimoTasto && Date.now() - ultimoTasto < 4000); }
 function soloFascia() { return tvOn() || (!TOCCO && conTelecomando()); }
@@ -1066,7 +1070,11 @@ function render(reset) {
 }
 // in TV si parte sempre con un canale gia' scelto: col telecomando non si resta mai senza selezione
 function tvAutoFocus() {
-  if (!tvOn() || layers.length || !$("player").hidden) return;
+  // Col telecomando il fuoco deve stare sempre da qualche parte, altrimenti i tasti tornano al browser.
+  // Al computer col mouse no: il contorno di selezione all'avvio darebbe solo fastidio.
+  if (TOCCO || layers.length) return;
+  if (!tvOn() && !ultimoTasto) return;
+  if (!$("player").hidden) { const a0 = document.activeElement; if (!a0 || a0 === document.body || a0 === document.documentElement) try { $("player").focus({ preventScroll: true }); } catch (e) {} return; }
   const a = document.activeElement;
   if (a && a !== document.body && a !== document.documentElement && document.body.contains(a)) return;
   const f = $("list").querySelector(".ch") || $("main").querySelector(".tab");
@@ -2905,6 +2913,7 @@ function showUi(sticky) { const ui = $("pUi"); ui.classList.remove("fascia"); ui
 // canale. Cosi' le frecce restano libere di cambiare canale invece di passare da un pulsante all'altro.
 function showBand(ms) {
   const ui = $("pUi"); ui.classList.add("fascia"); ui.classList.add("show");
+  if (!TOCCO) try { $("player").focus({ preventScroll: true }); } catch (e) {}
   clearTimeout(P.hideT); P.hideT = setTimeout(() => hideUi(), ms || 5000);
 }
 function tvHint() {
@@ -2912,7 +2921,12 @@ function tvHint() {
   store.set("tvHint", true);
   toast("Col telecomando: frecce per scegliere, OK per aprire. Su e giù cambiano canale, i numeri sintonizzano.", 7000);
 }
-function hideUi() { clearTimeout(P.hideT); $("pUi").classList.remove("show"); try { if (document.activeElement && $("pUi").contains(document.activeElement)) document.activeElement.blur(); } catch (e) {} }
+function hideUi() {
+  clearTimeout(P.hideT); $("pUi").classList.remove("show");
+  try { if (document.activeElement && $("pUi").contains(document.activeElement)) document.activeElement.blur(); } catch (e) {}
+  // col telecomando il fuoco non deve finire nel vuoto, altrimenti i tasti tornano al browser
+  if (!TOCCO && !$("player").hidden) try { $("player").focus({ preventScroll: true }); } catch (e) {}
+}
 function scheduleHide(ms) { clearTimeout(P.hideT); P.hideT = setTimeout(() => { if (!video.paused && $("pMsg").hidden) hideUi(); }, ms || (tvOn() ? 9000 : 3500)); }
 // col telecomando ogni finestra che si apre ha gia' qualcosa di selezionato
 function focusFirstIn(box, preferito) {
@@ -2983,8 +2997,12 @@ function resumeLast() {
 // comunque tutto lo schermo, questo serve a togliere anche le cornici del browser.
 (function prontiPerLaTv() {
   if (TOCCO || FRAMED) return;
-  try { window.focus(); } catch (e) {}
-  addEventListener("load", () => { try { window.focus(); } catch (e) {} schermoInteroAlPrimoTasto(); });
+  const prendiIlFuoco = () => { try { window.focus(); } catch (e) {} if (tvOn() || ultimoTasto) tvAutoFocus(); };
+  prendiIlFuoco();
+  addEventListener("load", () => { prendiIlFuoco(); schermoInteroAlPrimoTasto(); });
+  // il browser della TV a volte consegna il fuoco con calma: si riprova per qualche secondo
+  let n = 0; const iv = setInterval(() => { prendiIlFuoco(); if (++n > 20) clearInterval(iv); }, 400);
+  addEventListener("pointerdown", () => clearInterval(iv), { once: true });
 })();
 function schermoInteroAlPrimoTasto() {
   let fatto = false;
@@ -3074,7 +3092,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.5";
+const APP_VER = "2.7.6";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
