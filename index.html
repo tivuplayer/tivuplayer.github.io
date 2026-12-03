@@ -276,6 +276,7 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 /* Su una TV, aprendo o cambiando canale, non devono comparire i pulsanti: solo la fascia con il
    programma, come fa un televisore. I comandi arrivano se premi OK. */
 .p-ui.fascia .p-top, .p-ui.fascia .p-mid, .p-ui.fascia .p-row { display: none; }
+.p-ui.fascia .p-bot { background: linear-gradient(transparent, rgba(0, 0, 0, .55)); padding-top: 40px; }
 .p-zap { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .7); border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 500; pointer-events: none; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-cast { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .85); padding: 24px; }
 .p-cast .i { width: 56px; height: 56px; margin: 0 auto 10px; }
@@ -883,7 +884,12 @@ function tvOn() { return CFG.tvMode === "on" || (CFG.tvMode !== "off" && IS_TV);
 // aprendo un canale non devono comparire i pulsanti. Non ci si fida del solo identificativo del browser,
 // perche' molte TV si presentano come un browser qualunque.
 const TOCCO = (() => { try { return matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0; } catch (e) { return true; } })();
-function soloFascia() { return tvOn() || !TOCCO; }
+// l'ultima cosa usata e' stato un tasto o il mouse? Serve a distinguere un telecomando da un computer
+let ultimoTasto = 0;
+addEventListener("keydown", () => { ultimoTasto = Date.now(); }, true);
+addEventListener("pointerdown", () => { ultimoTasto = 0; }, true);
+function conTelecomando() { return tvOn() || (!TOCCO && !!ultimoTasto && Date.now() - ultimoTasto < 4000); }
+function soloFascia() { return tvOn() || (!TOCCO && conTelecomando()); }
 function applyCfg() {
   const tv = tvOn();   // sulla TV i riquadri sono molto piu' grandi: si guarda da lontano
   const t = (tv ? { s: [64, 124], m: [88, 168], l: [112, 212] } : { s: [42, 64], m: [52, 76], l: [68, 100] })[CFG.tile] || (tv ? [88, 168] : [52, 76]);
@@ -2291,7 +2297,11 @@ function openChannel(ch, forceInternal, forceDec, forceNat) {
 // tocco dell'utente, e il tasto Home non lo e': percio' lo si chiede adesso, mentre il dito e' ancora
 // sullo schermo, cosi' quando esci dall'app la finestrella c'e' gia'.
 function schermoInteroPerPip() {
-  if (!IS_ANDROID || tvOn() || FRAMED || !CFG.autoPip) return;
+  // Su un televisore l'app gira dentro il browser, che tiene le sue barre e si prende i tasti del
+  // telecomando finche' la pagina non e' davvero a schermo intero: percio' lo si chiede all'apertura.
+  // col mouse non si forza niente: lo schermo intero serve a chi guarda col telecomando
+  const perTv = !FRAMED && conTelecomando();
+  if (!perTv && (!IS_ANDROID || tvOn() || FRAMED || !CFG.autoPip)) return;
   if (P.pip) return;   // si sta guardando nella finestrella: a schermo intero il resto dell'app sparirebbe
   if (document.fullscreenElement || document.webkitFullscreenElement) return;
   const pl = $("player");
@@ -2313,7 +2323,7 @@ function playerLayerClose() {
   if (P.pip) return;
   P.layer = null;
   // «indietro» del telefono: si prova la finestrella, se il browser non la concede si chiude come prima
-  if (CFG.autoPip && !video.paused && pipPossible()) {
+  if (CFG.autoPip && P.started && $("pMsg").hidden && !video.paused && pipPossible()) {
     try {
       if (video.requestPictureInPicture) { video.requestPictureInPicture().then(() => pipMode(true), () => { pipNegata(); closePlayerNow(); }); return; }
       video.webkitSetPresentationMode("picture-in-picture"); pipMode(true); return;
@@ -2331,7 +2341,7 @@ function pipNegata() {
 }
 function closePlayer() { if (P.layer) closeLayer(P.layer); else closePlayerNow(); }
 // «indietro» mentre si guarda: il canale continua in una finestrella e si torna all'app
-function backFromPlayer() { if (CFG.autoPip && !P.pip && pipPossible() && !video.paused && enterPip(true)) return; if (CFG.autoPip && pipPossible() && !video.paused) pipNegata(); closePlayer(); }
+function backFromPlayer() { if (CFG.autoPip && !P.pip && P.started && $("pMsg").hidden && pipPossible() && !video.paused && enterPip(true)) return; if (CFG.autoPip && pipPossible() && !video.paused) pipNegata(); closePlayer(); }
 function closePlayerNow() {
   if (CH.open) closeChPanel();
   clearTimeout(prefT); clearInterval(prefIv); SEG_CACHE.clear();
@@ -2971,6 +2981,11 @@ function resumeLast() {
 // Lo schermo intero il browser lo concede solo se lo chiede un gesto dell'utente: all'avvio non ce n'e'
 // nessuno, percio' si tiene pronto e si entra al primo tasto del telecomando. Sulla TV il lettore copre
 // comunque tutto lo schermo, questo serve a togliere anche le cornici del browser.
+(function prontiPerLaTv() {
+  if (TOCCO || FRAMED) return;
+  try { window.focus(); } catch (e) {}
+  addEventListener("load", () => { try { window.focus(); } catch (e) {} schermoInteroAlPrimoTasto(); });
+})();
 function schermoInteroAlPrimoTasto() {
   let fatto = false;
   const vai = () => {
@@ -3059,7 +3074,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.4";
+const APP_VER = "2.7.5";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
@@ -4268,11 +4283,16 @@ document.addEventListener("keydown", e => {
     if (k === "m" || k === "M") { video.muted = !video.muted; showUi(true); return; }
     if (k === "c" || k === "C") { e.preventDefault(); openChPanel("ch"); return; }
     if (k === "MediaStop") { e.preventDefault(); closePlayer(); return; }
-    if (k === "Escape" && !document.fullscreenElement) { e.preventDefault(); if (uiOn && tvOn()) { hideUi(); return; } closePlayer(); return; }
-    if (isBackKey(e)) {
+    // «indietro»: prima si tolgono i comandi, poi si esce. Col telecomando non si esce dallo schermo
+    // intero (li' e' la condizione normale), col mouse invece si': e' il modo di tornare alla pagina.
+    if (k === "Escape" || isBackKey(e)) {
       e.preventDefault();
-      if (document.fullscreenElement) { toggleFull(); return; }
-      if (uiOn && tvOn()) { hideUi(); return; }   // primo «indietro»: via i comandi
+      // i comandi si tolgono col primo «indietro» solo se li stai percorrendo: altrimenti si esce subito
+      if (uiOn && soloFascia() && document.activeElement && $("pUi").contains(document.activeElement)) { hideUi(); return; }
+      // solo al computer col mouse «indietro» serve a uscire dallo schermo intero; sul telefono deve
+      // portare alla finestrella, e sulla TV lo schermo intero e' la condizione normale
+      if (document.fullscreenElement && !TOCCO && !conTelecomando()) { toggleFull(); return; }
+      if (k === "Escape") { closePlayer(); return; }
       backFromPlayer(); return;
     }
     if (k === "Enter") {
@@ -4282,7 +4302,9 @@ document.addEventListener("keydown", e => {
         showUi(); return;
       }
       e.preventDefault();
-      if (soloFascia()) { showUi(true); focusFirstIn($("pUi"), "#pPlay"); tvHint(); } else openChPanel("ch");
+      // con la fascia in vista «OK» porta i comandi; altrimenti apre l'elenco dei canali
+      if ($("pUi").classList.contains("fascia") || tvOn()) { showUi(true); focusFirstIn($("pUi"), "#pPlay"); tvHint(); }
+      else openChPanel("ch");
       return;
     }
     if (DIRS[k]) {
@@ -4298,6 +4320,8 @@ document.addEventListener("keydown", e => {
       }
       e.preventDefault();
       if ((k === "ArrowLeft" || k === "ArrowRight") && isFinite(video.duration) && video.duration > 0) { video.currentTime += k === "ArrowLeft" ? -10 : 10; showUi(); return; }
+      // su un televisore la freccia sinistra apre l'elenco dei canali, come nelle app IPTV
+      if (k === "ArrowLeft" && soloFascia()) { openChPanel("ch"); return; }
       // stessa convenzione del bilanciere: su e destra vanno al canale successivo, giu' e sinistra al precedente
       zap(k === "ArrowUp" || k === "ArrowRight" ? 1 : -1); return;
     }

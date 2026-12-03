@@ -1,5 +1,16 @@
 [
   {
+    "v": "2.7.5",
+    "d": "2026-12-03",
+    "n": [
+      "Su TV il canale si apre a schermo intero vero: spariscono le barre del browser e i tasti del telecomando arrivano all'app, senza dover prima cliccare sul video",
+      "La freccia sinistra apre l'elenco dei canali, come nelle app IPTV da televisore",
+      "La fascia del canale è meno invadente: niente velo scuro in cima",
+      "«Indietro» toglie i comandi solo se li stai percorrendo, altrimenti chiude subito; col telecomando non fa più uscire dallo schermo intero",
+      "Se un canale non parte e compare l'errore, «indietro» chiude invece di tentare la finestrella"
+    ]
+  },
+  {
     "v": "2.7.4",
     "d": "2026-12-03",
     "n": [
