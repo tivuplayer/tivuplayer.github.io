@@ -278,6 +278,8 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 .p-ui.fascia .p-top, .p-ui.fascia .p-mid, .p-ui.fascia .p-row { display: none; }
 .p-ui.fascia .p-bot { background: none; padding-top: 40px; text-shadow: 0 1px 3px rgba(0, 0, 0, .9), 0 0 14px rgba(0, 0, 0, .7); }
 .p-ui.fascia .p-epg .pb { background: rgba(255, 255, 255, .3); }
+/* serve solo a prendere il comando della pagina all'apertura: invisibile e senza ingombro */
+.avvio-fuoco { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; background: none; }
 .p-zap { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .7); border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 500; pointer-events: none; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-cast { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .85); padding: 24px; }
 .p-cast .i { width: 56px; height: 56px; margin: 0 auto 10px; }
@@ -684,6 +686,7 @@ html.tv .p-row { gap: 10px; }
   </div>
 </div>
 
+<button id="avvio" class="avvio-fuoco" type="button" autofocus aria-label="Attiva il telecomando"></button>
 <section class="player" id="player" hidden aria-label="Lettore" tabindex="-1">
   <video id="video" playsinline webkit-playsinline preload="auto" autopictureinpicture></video>
   <canvas class="p-freeze" id="pFreeze" hidden aria-hidden="true"></canvas>
@@ -3005,20 +3008,44 @@ function resumeLast() {
   const last = store.get("last", null); if (!last || !S.pl || last.pl !== S.pl.id) return;
   const ch = byKey().get(last.key); if (!ch) return;
   openPlayer(S.chans, S.chans.indexOf(ch));
-  if (tvOn()) schermoInteroAlPrimoTasto();
+  if (comeTv()) { schermoInteroAlPrimoTasto(); setTimeout(provaAPrendereIlComando, 1200); setTimeout(provaAPrendereIlComando, 4000); }
 }
 // Lo schermo intero il browser lo concede solo se lo chiede un gesto dell'utente: all'avvio non ce n'e'
 // nessuno, percio' si tiene pronto e si entra al primo tasto del telecomando. Sulla TV il lettore copre
 // comunque tutto lo schermo, questo serve a togliere anche le cornici del browser.
 (function prontiPerLaTv() {
   if (TOCCO || FRAMED) return;
-  const prendiIlFuoco = () => { try { window.focus(); } catch (e) {} if (comeTv() || ultimoTasto) tvAutoFocus(); };
+  const prendiIlFuoco = () => { provaAPrendereIlComando(); if (comeTv() || ultimoTasto) tvAutoFocus(); };
   prendiIlFuoco();
   addEventListener("load", () => { prendiIlFuoco(); schermoInteroAlPrimoTasto(); });
   // il browser della TV a volte consegna il fuoco con calma: si riprova per qualche secondo
   let n = 0; const iv = setInterval(() => { prendiIlFuoco(); if (++n > 20) clearInterval(iv); }, 400);
   addEventListener("pointerdown", () => clearInterval(iv), { once: true });
 })();
+// Sul televisore il browser tiene il comando finche' non si tocca qualcosa, e i tasti non arrivano.
+// Questi tentativi non costano nulla: se il browser li rifiuta si resta come prima.
+// Il pulsante invisibile con «autofocus» serve solo a farsi dare il comando dal browser all'apertura:
+// appena lo riceve lo passa all'app (o lo lascia andare, se non siamo davanti a un televisore) e sparisce.
+(function cediIlFuoco() {
+  const b = document.getElementById("avvio"); if (!b) return;
+  let fatto = false;
+  const cedi = () => {
+    if (fatto) return; fatto = true;
+    const eraLui = document.activeElement === b;
+    b.remove();
+    if (comeTv() || ultimoTasto) tvAutoFocus();
+    else if (eraLui) try { document.activeElement && document.activeElement.blur && document.activeElement.blur(); } catch (e) {}
+  };
+  b.addEventListener("focus", () => setTimeout(cedi, 0));
+  setTimeout(cedi, 1500);   // se il browser non gliel'ha mai dato, si toglie di mezzo lo stesso
+})();
+function provaAPrendereIlComando() {
+  if (TOCCO || FRAMED) return;
+  try { window.focus(); } catch (e) {}
+  if ($("player").hidden) return;
+  try { const p = video.requestFullscreen && video.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+  try { if (video.webkitEnterFullscreen) video.webkitEnterFullscreen(); } catch (e) {}
+}
 function schermoInteroAlPrimoTasto() {
   let fatto = false;
   const vai = () => {
@@ -3107,7 +3134,7 @@ function helpDialog() {
 // L'app e' un sito: quando ne pubblico una versione nuova il telefono tiene ancora quella vecchia finche' non
 // ricarica. Qui si controlla ogni tanto il file delle novita': se la versione e' cambiata compare una barra in
 // alto con «Aggiorna». Dopo l'aggiornamento si vede l'elenco di cosa e' cambiato.
-const APP_VER = "2.7.7";
+const APP_VER = "2.7.8";
 let NEWS = null, updReady = "", updCheck = 0;
 function verNum(v) { return String(v || "").split(".").map(x => +x || 0); }
 function verNewer(a, b) {   // a e' piu' recente di b?
