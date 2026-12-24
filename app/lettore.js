@@ -173,9 +173,11 @@
   });
   // fin dove arrivano i pezzi di questa lista, al massimo «sec» secondi fa. Uno solo non basta: a volte ne sopravvive qualcuno
   // isolato, e in mezzo ci sono buchi di mezz'ora (Rai): si guarda ogni pochi minuti e vale il passato fino al primo buco. Intanto si leggono i loro orologi
+  // «bucate»: liste con dei buchi. Li' ogni qualita' ha i suoi: si guarda solo quella controllata («fissa», per fonte)
+  const bucate = {}, fisse = {};
   function sonda(l, sec) {
     const x = P.leggi(l.testo), qui = Math.max(0, x.durata - 3 * (x.td || 4)); if (x.fine || !x.segs.length) return Promise.resolve(0); if (qui >= sec) return Promise.resolve(sec);
-    const r = P.regola(x); if (!r) return Promise.resolve(qui); const quale = u => new URL(u, l.url).href, t0 = Date.now(), giu = sec + ANTICIPO - x.durata, n = Math.ceil(giu / r.dur) + 1, qua = Math.min(n, Math.ceil(60 / r.dur)), punti = {}; let zero = null, scale = null; delete misure[nuda(l.url)];
+    bucate[nuda(l.url)] = false; const r = P.regola(x); if (!r) return Promise.resolve(qui); const quale = u => new URL(u, l.url).href, t0 = Date.now(), giu = sec + ANTICIPO - x.durata, n = Math.ceil(giu / r.dur) + 1, qua = Math.min(n, Math.ceil(60 / r.dur)), punti = {}; let zero = null, scale = null; delete misure[nuda(l.url)];
     const mappa = /^#EXT-X-MAP:.*URI="([^"]+)"/im.exec(l.testo), inizio = mappa ? guarda(quale(mappa[1]), null, true).then(q => { if (q.b) scale = P.scale(q.b); }) : Promise.resolve();
     const c = n => r.nomi(n).reduce((q, u) => q.then(a => a.si ? a : guarda(quale(u), scale)), Promise.resolve({ si: false })).then(a => { if (a.si && a.ora != null) punti[n] = a.ora; return a.si; });
     // quanti secondi prima della lista comincia il pezzo n, dal suo orologio. Se dice cose strane (orologio ripartito) non vale
@@ -187,7 +189,7 @@
     };
     const k = T.dentro(Math.ceil(sec / 360), 2, 10), l1 = [qua]; for (let i = 1; i <= k; i++) { const v = Math.round(n * i / k); if (v > l1[l1.length - 1]) l1.push(v); }
     return inizio.then(() => Promise.all([guarda(quale(x.segs[0].u), scale).then(a => { zero = a.ora; })].concat(l1.map(c)))).then(q => {
-      q.shift(); const no = q.indexOf(false); if (no < 0) return precisa(1); if (!no) return qui; let a = l1[no - 1], b = l1[no], giri = 5;
+      q.shift(); const no = q.indexOf(false); if (no < 0) return precisa(1); bucate[nuda(l.url)] = true; if (!no) return qui; let a = l1[no - 1], b = l1[no], giri = 5;
       // chi ha un buco ne ha altri, e magari si e' caduti su un pezzo rimasto isolato: il tratto che si propone si ricontrolla fitto, due volte
       const fine = () => { misure[nuda(l.url)] = fissa(); const v = vera(a); return Math.max(qui, x.durata + (v == null ? a * r.dur : v) - 60); };
       const fitto = volte => { const f = []; for (let i = 1; i <= 14; i++) { const v = Math.round(qua + (a - qua) * i / 14) - volte; if (v > (f.length ? f[f.length - 1] : qua) && punti[v] == null) f.push(v); } if (!volte || !f.length) return fine(); return Promise.all(f.map(c)).then(q => { const j = q.indexOf(false); if (j >= 0) a = j ? f[j - 1] : qua; return fitto(volte - 1); }); };
@@ -201,11 +203,11 @@
   }
   function esplora(p, sec) {
     if (p.e === "dash") return T.prendi(p.url, { ms: 6000 }).then(r => { const m = r.ok && /type="dynamic"/.test(r.testo) && /timeShiftBufferDepth="P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?"/.exec(r.testo); return m ? Math.min(sec, (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) - 30) : 0; });
-    return leggiLista(p.url).then(x => {
+    delete fisse[p.url]; return leggiLista(p.url).then(x => {
       if (!x) return 0; if (!x.madre) return sonda(x, sec); const v = variante(x); if (!v) return 0;
       const r = x.testo.split(/\r?\n/), i = r.findIndex(a => a.trim() && a[0] !== "#" && new URL(a.trim(), x.url).href === v), g = i > 0 && (/AUDIO="([^"]+)"/.exec(r.slice(0, i).reverse().find(a => /^#EXT-X-STREAM-INF/i.test(a)) || "") || [])[1];
       const a = g ? r.filter(q => /^#EXT-X-MEDIA/i.test(q) && /TYPE=AUDIO/.test(q) && q.indexOf('GROUP-ID="' + g + '"') >= 0 && /URI="/.test(q)) : [], s = a.find(q => /DEFAULT=YES/.test(q)) || a[0];
-      return Promise.all([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : []).map(u => leggiLista(u).then(y => { if (!y || y.madre) return 0; return sonda(y, sec).then(q => { const m = misure[nuda(y.url)]; if (m) misure[nuda(u)] = m; return q; }); }))).then(q => { insieme([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : [])); return Math.min.apply(null, q); });
+      return Promise.all([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : []).map(u => leggiLista(u).then(y => { if (!y || y.madre) return 0; return sonda(y, sec).then(q => { const m = misure[nuda(y.url)]; if (m) misure[nuda(u)] = m; if (bucate[nuda(y.url)]) fisse[p.url] = v; return q; }); }))).then(q => { insieme([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : [])); return Math.min.apply(null, q); });
     });
   }
   // quanti secondi indietro si puo' andare su un canale, e con quale fonte: prima quella in onda, poi le altre. Vale qualche minuto
@@ -344,7 +346,8 @@
           manifestLoadingMaxRetry: 1, manifestLoadingTimeOut: 10000, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 4, enableWebVTT: true, enableCEA708Captions: false, renderTextTracksNatively: true
         };
         caricatori(o, dietro); const h = hls = new H(o), E = H.Events; if (L.canale) sposta(h, L.canale); const vivo = () => { if (avanza) avanza(); };
-        h.on(E.MANIFEST_PARSED, () => { vivo(); try { h.startLevel = primo(h.levels); h.autoLevelCapping = tetto(h.levels); } catch (e) {} });
+        h.on(E.MANIFEST_PARSED, () => { vivo(); try { h.startLevel = primo(h.levels); h.autoLevelCapping = tetto(h.levels); } catch (e) {}
+          const v = dietro && fisse[p.url], i = v ? h.levels.findIndex(l => [].concat(l.url, l.uri).some(u => u && nuda(u) === nuda(v))) : -1; if (i >= 0) try { h.startLevel = i; h.loadLevel = i; } catch (e) {} });
         [E.LEVEL_LOADED, E.FRAG_LOADED, E.FRAG_BUFFERED].forEach(e => h.on(e, vivo));
         h.on(E.BUFFER_CODECS, (_, d) => { const a = L.tracceHls || {}; L.tracceHls = { audio: a.audio || !!(d.audio || d.audiovideo), video: a.video || !!(d.video || d.audiovideo) }; });
         h.on(E.LEVEL_SWITCHED, () => { if (hls === h) { segnaBanda(h.bandwidthEstimate); T.di("tracce"); } });

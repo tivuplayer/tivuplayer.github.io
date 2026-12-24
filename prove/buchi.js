@@ -1,7 +1,7 @@
 // Il passato di un canale non e' sempre intero: buchi di minuti, pezzi che spariscono mentre si guarda, qualita' contate in modo diverso.
-// Uso: node buchi.js voragine|sparito|resto|avanti|scala
+// Uso: node buchi.js voragine|sparito|resto|avanti|scala|alta|bassa
 const { avvia, TV, B, dormi } = require('./comune'); const quale = process.argv[2] || 'voragine'; let ok = 0, ko = 0; const vero = (n, c, x) => { c ? ok++ : ko++; if (!c) console.log('  KO', quale, n, x === undefined ? '' : JSON.stringify(x)); };
-const T0 = Math.floor(Date.now() / 1000) - 1200 - ['voragine', 'sparito', 'resto', 'avanti', 'scala'].indexOf(quale) * 7, X = `${B}live/20/x4/master.m3u8`, U = `${B}passato/${T0}/${quale === 'scala' ? 'scala' : 'bucato'}/`;
+const T0 = Math.floor(Date.now() / 1000) - 1200 - ['voragine', 'sparito', 'resto', 'avanti', 'scala', 'alta', 'bassa'].indexOf(quale) * 7, X = `${B}live/20/x4/master.m3u8`, U = `${B}passato/${T0}/${/scala|alta|bassa/.test(quale) ? quale : 'bucato'}/`;
 (async () => {
   const { b, p, errs } = await avvia(TV, { lista: `#EXTM3U\n#EXTINF:-1 group-title="Nazionali",Rai 1\n${X}\n#EXTINF:-1 group-title="Nazionali",Rai 3\n${U}master.m3u8`, mem: { 'v3.chiesto': true, 'v3.dettoCapo': 1, 'v3.dettoBarra': 9 } });
   await p.addInitScript(() => { let V; window.__liste = {}; Object.defineProperty(window, 'Hls', { configurable: true, get: () => V, set(H) { V = class extends H { constructor(o) { super(o); window.__h = this; this.on('hlsLevelUpdated', (e, d) => { if (window.T && T.lettore.dietro()) __liste[d.level] = [d.details.startSN, d.details.edge - d.details.fragmentStart]; }); } }; } }); });
@@ -10,7 +10,13 @@ const T0 = Math.floor(Date.now() / 1000) - 1200 - ['voragine', 'sparito', 'resto
   await p.evaluate(() => { const c = T.dati.giro[1], m = Math.floor(T.adessoMin()), q = [[m - 72, 60, 'Quello di prima'], [m - 12, 50, 'Il film di prova'], [m + 38, 60, 'Quello dopo']]; T.guida.di = (f => x => x === c ? q : f(x))(T.guida.di); window.__c = c; window.__detti = []; const a = T.avviso; T.avviso = (t, ms) => { __detti.push(t); return a(t, ms); }; });
   // che secondo della trasmissione si vede, dai pixel (a giri di 200 s): quanto dista dal secondo s
   const scarto = async s => { const v = await p.evaluate(() => { const v = T.lettore.video, c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.drawImage(v, 0, 0, 2, 2); return (g.getImageData(0, 0, 1, 1).data[0] - 6) / 1.2; }); return Math.round((((v - s) % 200 + 300) % 200 - 100) * 10) / 10; };
-  await p.keyboard.press('ArrowUp'); vero('parte', await parte()); vero('si puo\' tornare indietro', await attendi(() => T.schermo.passatoSec(window.__c) >= 60)); const q = await p.evaluate(() => Math.round(T.schermo.passatoSec(window.__c)));
+  await p.keyboard.press('ArrowUp'); vero('parte', await parte());
+  // resta una qualita' sola: o il comando non c'e', o porta nel punto giusto e ci resta
+  if (quale === 'alta' || quale === 'bassa') {
+    await dormi(5000); const q = await p.evaluate(() => Math.round(T.schermo.passatoSec(window.__c))); console.log('  passato', q, 's'); if (q >= 300) { await p.evaluate(() => T.schermo.daCapo()); vero('ci va', await attendi(() => T.lettore.dietro() && T.lettore.partito && T.lettore.stato === 'ok')); const r = await p.evaluate(() => T.schermo.ritardo); let via = 0; const a = await p.evaluate(() => T.lettore.video.currentTime); for (let i = 0; i < 25; i++) { await dormi(1000); if (await p.evaluate(() => !T.lettore.dietro() || T.lettore.stato !== 'ok')) via++; } const z = await p.evaluate(() => [T.lettore.video.currentTime, T.schermo.ritardo]); vero('ci resta', !via && z[0] - a > 22 && z[0] - a < 28 && Math.abs(z[1] - r) < 12, [via, a, z, r]); } else vero('niente passato', q < 100, q);
+    vero('niente errori', !errs.length, errs); console.log(quale, ok + ' ok', ko + ' ko', errs); return b.close();
+  }
+  vero('si puo\' tornare indietro', await attendi(() => T.schermo.passatoSec(window.__c) >= 60)); const q = await p.evaluate(() => Math.round(T.schermo.passatoSec(window.__c)));
   const scorre = async n => { const a = await p.evaluate(() => T.lettore.video.currentTime); await dormi(2500); const z = await p.evaluate(() => T.lettore.video.currentTime); vero('scorre ' + n, z - a > 1.8 && z - a < 4, [a, z]); };
   if (quale === 'voragine') {
     vero('il passato si ferma al buco', q >= 300 && q <= 440, q); await p.evaluate(() => T.schermo.daCapo()); vero('ci va', await attendi(() => T.lettore.dietro() && T.lettore.partito && T.lettore.stato === 'ok')); await dormi(1500);

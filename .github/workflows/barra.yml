@@ -19,3 +19,4 @@ jobs:
       - run: |
           node prove/https.js & sleep 3
           STORIA=1 PARTE=${{ matrix.parte }}/6 node prove/barra-veri.js
+# giro finale prima della 3.4.0
