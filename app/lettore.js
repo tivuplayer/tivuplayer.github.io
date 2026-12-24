@@ -180,6 +180,8 @@
     bucate[nuda(l.url)] = false; const r = P.regola(x); if (!r) return Promise.resolve(qui); const quale = u => new URL(u, l.url).href, t0 = Date.now(), giu = sec + ANTICIPO - x.durata, n = Math.ceil(giu / r.dur) + 1, qua = Math.min(n, Math.ceil(60 / r.dur)), punti = {}; let zero = null, scale = null; delete misure[nuda(l.url)];
     const mappa = /^#EXT-X-MAP:.*URI="([^"]+)"/im.exec(l.testo), inizio = mappa ? guarda(quale(mappa[1]), null, true).then(q => { if (q.b) scale = P.scale(q.b); }) : Promise.resolve();
     const c = n => r.nomi(n).reduce((q, u) => q.then(a => a.si ? a : guarda(quale(u), scale)), Promise.resolve({ si: false })).then(a => { if (a.si && a.ora != null) punti[n] = a.ora; return a.si; });
+    // un buco di pochi secondi non conta, si scavalca guardando: basta che ci siano i pezzi poco prima e poco dopo
+    const lato = Math.ceil(40 / r.dur), cc = n => c(n).then(si => si || (n > lato + 1 && Promise.all([c(n - lato), c(n + lato)]).then(q => q[0] && q[1])));
     // quanti secondi prima della lista comincia il pezzo n, dal suo orologio. Se dice cose strane (orologio ripartito) non vale
     const vera = n => { if (zero == null || punti[n] == null) return null; const d = P.prima(zero, punti[n]), a = n * r.dur; return Math.abs(d - a) <= Math.max(20, a * 0.4) ? d : null; };
     const fissa = () => { const p = Object.keys(punti).map(Number).filter(n => n > 0 && vera(n) != null).map(n => [x.seq - n, vera(n)]).sort((a, b) => a[0] - b[0]); return p.length && p.every((a, i) => !i || a[1] < p[i - 1][1]) ? Object.assign(P.tempi(x.seq, r.dur, p), { t: t0 }) : { base: x.seq, dur: r.dur, t: t0 }; };
@@ -188,11 +190,11 @@
       return Promise.all(altri.map(c)).then(q => { const t = fissa(); if (m > n && !q[altri.indexOf(m)] && punti[m] == null) { misure[nuda(l.url)] = t; return Math.min(sec, x.durata + (vera(n) || 0) - ANTICIPO); } const w = vera(m); if (giri && w != null && Math.abs(w - giu) > 8) { const z = m + Math.round((giu - w) / r.dur); return c(z).then(() => { misure[nuda(l.url)] = fissa(); return sec; }); } misure[nuda(l.url)] = t; return sec; });
     };
     const k = T.dentro(Math.ceil(sec / 360), 2, 10), l1 = [qua]; for (let i = 1; i <= k; i++) { const v = Math.round(n * i / k); if (v > l1[l1.length - 1]) l1.push(v); }
-    return inizio.then(() => Promise.all([guarda(quale(x.segs[0].u), scale).then(a => { zero = a.ora; })].concat(l1.map(c)))).then(q => {
+    return inizio.then(() => Promise.all([guarda(quale(x.segs[0].u), scale).then(a => { zero = a.ora; })].concat(l1.map(cc)))).then(q => {
       q.shift(); const no = q.indexOf(false); if (no < 0) return precisa(1); bucate[nuda(l.url)] = true; if (!no) return qui; let a = l1[no - 1], b = l1[no], giri = 5;
       // chi ha un buco ne ha altri, e magari si e' caduti su un pezzo rimasto isolato: il tratto che si propone si ricontrolla fitto, due volte
       const fine = () => { misure[nuda(l.url)] = fissa(); const v = vera(a); return Math.max(qui, x.durata + (v == null ? a * r.dur : v) - 60); };
-      const fitto = volte => { const f = []; for (let i = 1; i <= 14; i++) { const v = Math.round(qua + (a - qua) * i / 14) - volte; if (v > (f.length ? f[f.length - 1] : qua) && punti[v] == null) f.push(v); } if (!volte || !f.length) return fine(); return Promise.all(f.map(c)).then(q => { const j = q.indexOf(false); if (j >= 0) a = j ? f[j - 1] : qua; return fitto(volte - 1); }); };
+      const fitto = volte => { const f = []; for (let i = 1; i <= 14; i++) { const v = Math.round(qua + (a - qua) * i / 14) - volte; if (v > (f.length ? f[f.length - 1] : qua) && punti[v] == null) f.push(v); } if (!volte || !f.length) return fine(); return Promise.all(f.map(cc)).then(q => { const j = q.indexOf(false); if (j >= 0) a = j ? f[j - 1] : qua; return fitto(volte - 1); }); };
       const meta = () => { if (!giri-- || b - a < 2) return fitto(2); const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta();
     });
   }
