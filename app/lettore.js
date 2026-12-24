@@ -227,7 +227,7 @@
         t2.on(M.Events.ERROR, (a, b, i) => { if (ts !== t2) return; const x = { det: "ts " + b, tipo: a === M.ErrorTypes.NETWORK_ERROR ? (i && i.code >= 400 ? "stato" : p.misto ? "misto" : "rete") : "formato", codice: i && i.code }; if (!L.partito) ko(x); else perso(x); });
         t2.on(M.Events.STATISTICS_INFO, () => { if (avanza) avanza(); }); t2.attachMediaElement(video); t2.load();
       }).catch(() => ko({ tipo: "rete" }));
-      else if (p.e === "app") { L.daApp = (ev, x) => { if (vecchio()) return; if (ev === "parte") { L.partito ? stato("ok") : ok(); } else if (ev === "attesa") { if (avanza) avanza(); if (L.partito) stato("attesa"); } else if (ev === "vivo") { if (avanza) avanza(); } else if (ev === "errore") { const er = { tipo: x && x.tipo || "rete", det: x && x.det, codice: x && x.codice }; if (L.partito) perso(er); else ko(er); } }; T.app.apri(p.url); }
+      else if (p.e === "app") { L.daApp = (ev, x) => { if (vecchio()) return; if (ev === "parte") { L.partito ? stato("ok") : ok(); } else if (ev === "attesa") { if (avanza) avanza(); if (L.partito) stato("attesa"); } else if (ev === "vivo") { if (avanza) avanza(); } else if (ev === "errore") { const er = { tipo: x && x.tipo || "rete", det: x && x.det, codice: x && x.codice }; if (L.partito) perso(er); else ko(er); } }; L.nApp = T.app.apri(p.url); }
       else { video.src = p.url; video.load(); }
     });
   }
@@ -348,6 +348,6 @@
     const lungo = Date.now() - via > 60000; if (L.partito && lungo) L.diretta();
     if (!L.partito) L.apri(L.canale, { dasolo: true }); else if (video.paused) { const q = video.play(); if (q && q.catch) q.catch(() => T.di("tocca", true)); }
   });
-  window.__tivuApp = (ev, dati) => { let x = null; try { x = dati ? (typeof dati === "string" ? JSON.parse(dati) : dati) : null; } catch (e) {} if (ev === "tracce") return T.di("tracce"); if (L.daApp) L.daApp(ev, x); };
+  window.__tivuApp = (ev, dati) => { let x = null; try { x = dati ? (typeof dati === "string" ? JSON.parse(dati) : dati) : null; } catch (e) {} if (x && x.n && x.n !== L.nApp) return; if (ev === "tracce") return T.di("tracce"); if (L.daApp) L.daApp(ev, x); };
   L.avvia = () => { if (!video) nuovoVideo(); video.volume = T.dentro(+T.cfg.volume || 1, 0.05, 1); if (!T.app) T.copione(LIB.hls).catch(() => {}); };
 })();

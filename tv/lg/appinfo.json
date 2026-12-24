@@ -1,0 +1,18 @@
+{
+  "id": "io.github.tivuplayer.tv",
+  "version": "3.0.0",
+  "vendor": "Tivù Player",
+  "type": "web",
+  "main": "index.html",
+  "title": "Tivù",
+  "appDescription": "I canali italiani in chiaro, con la guida TV",
+  "icon": "icona-80.png",
+  "largeIcon": "icona-130.png",
+  "splashBackground": "avvio-1920x1080.png",
+  "bgColor": "#000000",
+  "iconColor": "#EF5F48",
+  "resolution": "1920x1080",
+  "disableBackHistoryAPI": true,
+  "supportQuickStart": true,
+  "requiredACG": []
+}

@@ -1,0 +1,7 @@
+dist/
+node_modules/
+android/.gradle/
+android/build/
+android/app/build/
+*.jks
+prove/lavoro/

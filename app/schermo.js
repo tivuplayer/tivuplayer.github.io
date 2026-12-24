@@ -30,6 +30,7 @@
     if (tv) b = Math.min(w / 96, h / 54) * T.cfg.testo; else if (tel) b = T.dentro(Math.min(w, h) / 25, 13, 18) * T.cfg.testo; else b = T.dentro(Math.min(w / 90, h / 50), 11, 26) * T.cfg.testo;
     H.style.fontSize = b.toFixed(2) + "px"; H.className = (tv ? "tv" : tel ? "tel" : "pc") + (vert ? " verticale" : "") + (T.app ? " nativa" : "") + (S.mouse && !tv ? " con-mouse" : "") + (S.guida ? " con-guida" : "");
     S.vert = vert; S.tel = tel; H.style.setProperty("--bx", ""); if (tv && !T.cfg.bordo) { H.style.setProperty("--bx", "1.2rem"); H.style.setProperty("--by", ".8rem"); } else H.style.setProperty("--by", "");
+    if (T.app && T.app.riquadro) { const r = $("schermo").getBoundingClientRect(), g = !!S.guida; if (g !== S._riq) { S._riq = g; T.app.riquadro(g ? r.left / w : 0, g ? r.top / h : 0, g ? r.width / w : 1, g ? r.height / h : 1); } }
     T.di("misura");
   };
   let mT = 0; window.addEventListener("resize", () => { clearTimeout(mT); mT = setTimeout(S.misura, 60); });
@@ -170,7 +171,7 @@
     $("sTitolo").textContent = m[0]; $("sTesto").textContent = m[1]; $("segnale").hidden = false;
     const b = $("sAzioni"); T.svuota(b); const t = (n, f) => { const y = T.el("button", "tasto", n); y.type = "button"; y.addEventListener("click", ev => { ev.stopPropagation(); f(); }); b.appendChild(y); return y; };
     if (T.inTv()) $("sTesto").textContent = m[1] + " Su e giù cambiano canale.";
-    else { t("Riprova", () => L.apri(L.canale, { dasolo: true })); t("Canale successivo", () => S.passo(1)); if (e.tipo === "formato") t("Versione classica", () => { location.href = "classica.html"; }); }
+    else { t("Riprova", () => L.apri(L.canale, { dasolo: true })); t("Canale successivo", () => S.passo(1)); if (e.tipo === "formato" && !T.app && !T.sede) t("Versione classica", () => { location.href = "classica.html"; }); }
     if (!pila.length) mostra(8000);
   });
   T.su("muto", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per l'audio" : S.tel ? "Tocca per l'audio" : "Clicca per l'audio"; azioni(); });

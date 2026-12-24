@@ -15,19 +15,27 @@
   if (window.TivuAndroid) tv = true;
   const ios = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   T.param = param;
+  // nei pacchetti per LG e Samsung l'app sta dentro il televisore: lista e consigli freschi si prendono dal sito
+  T.sede = /^https?:$/.test(location.protocol) ? "" : "https://tivuplayer.github.io/";
   T.app = window.TivuAndroid || null;   // dentro l'app per Android TV: il video lo fa il lettore del televisore
   T.piatta = { tv: tv, ios: ios, android: android, tizen: /tizen/i.test(UA), webos: /web0s|webos/i.test(UA), tel: !tv && (ios || (android && tocco) || (media("(pointer: coarse)") && !media("(pointer: fine)"))) };
 
   // ---------- memoria (stesso prefisso della versione classica, cosi' le impostazioni si ritrovano) ----------
   const ram = {};
   T.mem = {
-    leggi(k, d) { if (k in ram) return ram[k]; try { const v = localStorage.getItem("tivu." + k); if (v != null) return ram[k] = JSON.parse(v); } catch (e) {} return d; },
+    leggi(k, d) {   // un valore rovinato (tipo diverso da quello atteso) vale come assente
+      if (k in ram) return ram[k];
+      try { const v = localStorage.getItem("tivu." + k); if (v != null) { const x = JSON.parse(v); if (d == null || (typeof x === typeof d && x !== null && Array.isArray(x) === Array.isArray(d))) return ram[k] = x; } } catch (e) {}
+      return d;
+    },
     scrivi(k, v) { ram[k] = v; try { localStorage.setItem("tivu." + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
     togli(k) { delete ram[k]; try { localStorage.removeItem("tivu." + k); } catch (e) {} }
   };
   // impostazioni della versione 3
   const DEF = { regione: "", modo: "auto", testo: 1, bordo: true, formato: "adatta", qualita: "auto", volume: 1, inverti: false, orologio: false, sottotitoli: false };
   T.cfg = Object.assign({}, DEF, T.mem.leggi("v3", {}));
+  for (const k in DEF) if (k !== "qualita" && k !== "testo" && typeof T.cfg[k] !== typeof DEF[k]) T.cfg[k] = DEF[k];
+  T.cfg.volume = Math.max(0, Math.min(1, T.cfg.volume)) || 0;
   T.salvaCfg = () => T.mem.scrivi("v3", T.cfg);
   if (param.tv === "1") T.cfg.modo = "tv";
   T.inTv = () => T.cfg.modo === "tv" || (T.cfg.modo === "auto" && T.piatta.tv);

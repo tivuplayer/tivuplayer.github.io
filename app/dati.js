@@ -64,7 +64,7 @@
     out.forEach(c => {
       if (c.num) return;
       if (mia && c.gruppi.indexOf(mia) >= 0) { while (slot.length && usati[slot[0]]) slot.shift(); if (slot.length) { usati[slot[0]] = c; c.num = slot.shift(); return; } }
-      const b = TAB.regioni[c.gruppo] || (c.gruppo === "Web TV" ? 160 : 101);
+      const b = !propria ? 1 : TAB.regioni[c.gruppo] || (c.gruppo === "Web TV" ? 160 : 101);   // una lista personale si conta da 1
       prendi(c, Math.max(b, resto[b] || 0)); resto[b] = c.num + 1;
     });
     out.sort((a, b) => a.num - b.num);
@@ -231,7 +231,7 @@
       if (r && r.text) { D.lista = r; D.imposta(D.leggiM3U(r.text, r.url || location.href).righe, false); if (r.url && Date.now() - (r.updated || 0) > 12 * 36e5) rinfresca(r); return; }
       D.lista = null;
       const s = mem.leggi("v3.righe", null);
-      const rete = () => T.prendi("lista.m3u", { ms: 15000 }).then(x => {
+      const rete = () => T.prendi(T.sede + "lista.m3u", { ms: T.sede ? 5000 : 15000 }).then(x => x.ok || !T.sede ? x : T.prendi("lista.m3u")).then(x => {
         const righe = x.ok ? D.leggiM3U(x.testo, location.href).righe : [];
         if (!righe.length) return false;
         if (JSON.stringify(righe) !== JSON.stringify(D.righe)) { D.imposta(righe, true); mem.scrivi("v3.righe", righe); }
@@ -251,7 +251,7 @@
   mettiConsigli(mem.leggi("v3.fonti", {}));
   D.caricaConsigli = ms => {
     const metti = mettiConsigli;
-    return T.prendi("fonti.json", { ms: ms || 15000 }).then(r => { if (r.ok) try { const f = JSON.parse(r.testo); metti(f); mem.scrivi("v3.fonti", f); } catch (e) {} });
+    return T.prendi(T.sede + "fonti.json", { ms: ms || 15000 }).then(r => { if (r.ok) try { const f = JSON.parse(r.testo); metti(f); mem.scrivi("v3.fonti", f); } catch (e) {} });
   };
   D.consiglio = c => { for (let i = 0; i < c.vecchie.length; i++) if (D.consigli[c.vecchie[i]]) return D.consigli[c.vecchie[i]]; return D.consigli[T.chiave(c.lista)] || null; };
 })();

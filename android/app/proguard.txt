@@ -1,0 +1,2 @@
+# i metodi che la pagina chiama per nome
+-keepclassmembers class io.github.tivuplayer.tv.** { @android.webkit.JavascriptInterface <methods>; }

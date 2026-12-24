@@ -1,0 +1,34 @@
+plugins { id "com.android.application" }
+
+// Firma: la chiave vera sta nei segreti di GitHub (TIVU_KS_B64, TIVU_KS_PASS), mai nel repository, che e' pubblico.
+// Senza segreti l'APK esce firmato con una chiave di prova: va bene per provarlo, non per distribuirlo.
+def ks = System.getenv("TIVU_KS_FILE")
+def giro = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace "io.github.tivuplayer.tv"
+    compileSdk 35
+    defaultConfig {
+        applicationId "io.github.tivuplayer.tv"
+        minSdk 21
+        targetSdk 35
+        versionCode giro
+        versionName "3.0." + giro
+        buildConfigField "String", "SITO", "\"https://tivuplayer.github.io/\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs { if (ks) vera { storeFile file(ks); storePassword System.getenv("TIVU_KS_PASS"); keyAlias System.getenv("TIVU_KS_ALIAS") ?: "tivu"; keyPassword System.getenv("TIVU_KS_PASS") } }
+    buildTypes {
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.txt"; signingConfig ks ? signingConfigs.vera : signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17; coreLibraryDesugaringEnabled false }
+    lint { checkReleaseBuilds false }
+}
+
+dependencies {
+    def media3 = "1.4.1"
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-exoplayer-hls:$media3"
+    implementation "androidx.media3:media3-exoplayer-dash:$media3"
+    implementation "androidx.media3:media3-ui:$media3"
+}
