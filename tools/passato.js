@@ -12,8 +12,8 @@ const pw = { window: { T: {} } }; vm.runInNewContext(fs.readFileSync(path.join(_
 const cerca = async (g, u, sec) => { let st = 0; for (const [i, x] of g.nomi(Math.round(sec / g.dur)).entries()) { const r = await fetch(new URL(x, u).href, { headers: H, signal: AbortSignal.timeout(12000) }); if (r.body) r.body.cancel().catch(() => {}); st = r.status; if (st === 200) return { st, i }; } return { st, i: -1 }; };
 async function vecchi(c, m) {
   const x = P.leggi(m.t); c.nome = x.segs.length ? x.segs[0].u.slice(-70) : ''; if (process.env.LISTE && new RegExp(process.env.LISTE, 'i').test(c.n)) console.log('LISTA ' + c.n + ' ' + m.u + '\n' + m.t.split(/\r?\n/).slice(0, 40).map(r => '   ' + r.slice(0, 200)).join('\n'));
-  const g = P.regola(x); if (!g) return; c.passo = g.dur.toFixed(3) + (g.incerta ? '~' : ''); c.ind = []; c.alt = 0;
-  for (const min of [2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360]) { const r = await cerca(g, m.u, min * 60); if (r.i < 0) { c.stop = min + 'm:' + r.st; break; } if (r.i > 0) c.alt++; c.ind.push(min); }
+  const g = P.regola(x); if (!g) return; c.passo = g.dur.toFixed(3) + (g.incerta ? '~' : ''); c.ind = []; c.alt = 0; const PASSI = process.env.SOLO ? [1, 1.5, 2, 2.5, 3, 4, 5, 7, 10, 20, 30, 60, 120, 180, 240] : [2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360];
+  for (const min of PASSI) { const r = await cerca(g, m.u, min * 60); if (r.i < 0) { c.stop = min + 'm:' + r.st; if (process.env.SOLO) { (c.buchi = c.buchi || []).push(min + ':' + r.st); continue; } break; } if (r.i > 0) c.alt++; c.ind.push(min); }
 }
 async function guarda(c) {
   let m = await prendi(c.u); if (m.st !== 200) { c.no = m.st; return; }
@@ -23,8 +23,9 @@ async function guarda(c) {
 }
 (async () => {
   const giro = async (a, f) => { const q = a.slice(); await Promise.all(Array.from({ length: 24 }, async () => { for (let c; (c = q.shift());) await f(c).catch(e => { c.err = (e.cause && e.cause.code) || e.name; }); })); };
+  if (process.env.SOLO) l.splice(0, l.length, ...l.filter(c => new RegExp(process.env.SOLO, 'i').test(c.n)));
   await giro(l, guarda); await new Promise(r => setTimeout(r, MIN * 6e4)); await giro(l.filter(c => c.pezzo && c.tipo === 'hls'), async c => { const r = await fetch(c.pezzo, { headers: { ...H, Range: 'bytes=0-999' }, signal: AbortSignal.timeout(15000) }); c.resta = r.status; if (r.body) r.body.cancel().catch(() => {}); });
-  const v = l.filter(c => c.sec != null).sort((a, b) => b.sec - a.sec); for (const c of v) console.log(`PASSATO ${Math.round(c.sec)} s | ${c.tipo}${c.data ? ' con data' : ''} | dopo ${MIN} min: ${c.resta || c.err || '-'} | indietro ${c.ind ? (c.ind[c.ind.length - 1] || 0) + ' min' : 'no'}${c.stop ? ' (' + c.stop + ')' : ''} pezzi da ${c.passo || '-'} s${c.alt ? ', secondo nome ' + c.alt : ''} | ${c.n} | ${c.u.split('/')[2]} | ${c.nome || ''}`);
+  const v = l.filter(c => c.sec != null).sort((a, b) => b.sec - a.sec); for (const c of v) console.log(`PASSATO ${Math.round(c.sec)} s | ${c.tipo}${c.data ? ' con data' : ''} | dopo ${MIN} min: ${c.resta || c.err || '-'} | indietro ${c.ind ? (c.ind[c.ind.length - 1] || 0) + ' min' : 'no'}${c.stop ? ' (' + c.stop + ')' : ''} pezzi da ${c.passo || '-'} s${c.alt ? ', secondo nome ' + c.alt : ''} ${c.buchi ? ' | mancano ' + c.buchi.join(' ') : ''} | ${c.n} | ${c.u.split('/')[2]} | ${c.nome || ''}`);
   const q = f => v.filter(f).length; console.log(`RIASSUNTO letti ${v.length} su ${l.length}; finestra oltre 5 min ${q(c => c.sec > 300 && c.tipo !== 'registrato')}, oltre 30 min ${q(c => c.sec > 1800 && c.tipo !== 'registrato')}, oltre 2 ore ${q(c => c.sec > 7200 && c.tipo !== 'registrato')}; indietro almeno 30 min ${q(c => c.ind && c.ind.includes(30))}, almeno 2 ore ${q(c => c.ind && c.ind.includes(120))}; pezzi che restano ${q(c => c.resta === 200 || c.resta === 206)} su ${q(c => c.pezzo && c.tipo === 'hls')}`);
   console.log('NON LETTI ' + l.filter(c => c.sec == null).map(c => c.n + ' ' + (c.no || c.err)).join(', '));
 })();

@@ -16,5 +16,6 @@ jobs:
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
+          date -u; SOLO='^Rai |radio 105|^nove' node tools/passato.js 0.05 lista.m3u
           node prove/https.js & sleep 3
-          node prove/dacapo-veri.js
+          DIAGNOSI=1 INSIEME=3 SOLO='^(NOVE|Real Time|Boing|DMAX|Radio 105 TV|Virgin Radio TV|R101 TV|La Nuova TV|Sony One Azione|Giallo)$' node prove/dacapo-veri.js
