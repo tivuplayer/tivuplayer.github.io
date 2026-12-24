@@ -218,7 +218,7 @@
   G.carica = forza => {
     if (D.lista) return caricaPropria(D.lista);
     if (!G.dati) { const s = mem.leggi("v3.guida", null); if (s && s.d && Date.now() - s.t < 48 * 36e5) metti(s.d, s.t); }
-    if (!forza && G.dati && Date.now() - G.quando < 2 * 36e5) return Promise.resolve();
+    if (!forza && G.dati && Date.now() - G.quando < 25 * 6e4) return Promise.resolve();   // pesa 55 kB: una correzione deve vedersi presto
     return T.prendi(RAMO + "guida.json", { ms: 20000 }).then(r => {
       let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {}
       if (d && d.c) { metti(d, Date.now()); mem.scrivi("v3.guida", { t: Date.now(), d: d }); G.stato = ""; }
