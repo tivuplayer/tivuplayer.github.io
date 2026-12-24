@@ -125,11 +125,13 @@
   // il «giro» e' l'elenco in cui si muovono i tasti canale su e giu'
   D.rifaGiro = () => { D.giro = D.della(D.cat); if (!D.giro.length) { D.cat = "tutti"; D.giro = D.della("tutti"); } };
   D.scegliCat = id => { D.cat = id; mem.scrivi("v3.cat", id); D.rifaGiro(); };
+  // i canali dall'1 al 9 ci sono sempre, anche se qui non partono: su un televisore Rai 2 non sparisce
+  const saldo = c => D.propria && c.num < 10;
   D.vicino = (c, passo) => {
     const g = D.giro; if (!g.length) return null; let i = g.indexOf(c);
     if (i < 0) { i = 0; while (i < g.length && c && g[i].num < c.num) i++; if (passo > 0) i--; }
     const n = g.length, a = k => g[((i + passo * k) % n + n) % n];
-    for (let k = 1; k < n; k++) if (!D.spento(a(k))) return a(k);   // i canali spenti si saltano, come dopo la sintonia di un televisore
+    for (let k = 1; k < n; k++) if (!D.spento(a(k)) || saldo(a(k))) return a(k);   // i canali spenti si saltano, come dopo la sintonia di un televisore
     return a(1);
   };
 
@@ -137,6 +139,8 @@
   // Lo dicono un controllo fatto ogni 4 ore (stato.json) e l'esperienza di questo apparecchio, che ha sempre l'ultima parola:
   // se qui un canale e' partito vale tre giorni, se non parte tre volte di fila lo si salta per sei ore.
   const TRE = 3 * 864e5, qui = mem.leggi("v3.provati", {}), leggeDaSolo = !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl"); let fuori = {};
+  // una versione nuova puo' aver corretto proprio i canali che qui non partivano: si riprovano tutti
+  if (mem.leggi("v3.provatiDi", "") !== T.versione) { for (const k in qui) if (qui[k].n) delete qui[k]; mem.scrivi("v3.provati", qui); mem.togli("v3.natNo"); mem.scrivi("v3.provatiDi", T.versione); }
   const mettiStato = d => { fuori = {}; if (!d || Date.now() - d.t * 1000 > TRE) return; (d.spenti || []).forEach(u => { fuori[u] = 1; }); if (!T.app) (d.chiusi || []).forEach(u => { fuori[u] = 2; }); };
   mettiStato(mem.leggi("v3.stato", null));
   D.spento = c => {   // 0 acceso, 1 spento, 2 chiuso ai siti (se il browser ha un lettore suo si prova almeno una volta)

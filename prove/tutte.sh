@@ -17,6 +17,6 @@ gruppo "rai.js buono" "rai.js lento" "rai.js tipo"
 gruppo "rai.js rifiuta" "rai.js sordo"
 gruppo "barre.js tasti" "barre.js clic" "barre.js subito"
 gruppo "barre.js senza" "barre.js muto" "barre.js altri"
-gruppo "aggiorna.js"
+gruppo "aggiorna.js" "ritorno.js"
 gruppo "lentezza.js 4"
 [ $esito = 0 ] && echo "TUTTO A POSTO" || echo "QUALCOSA NON VA"; exit $esito
