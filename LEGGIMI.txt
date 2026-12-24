@@ -7,32 +7,41 @@ COSA C'È IN QUESTA CARTELLA
   index.html, app/       l'app
     app/canali.js        numeri, nomi, categorie e codici della guida: qui si corregge un canale
   lista.m3u              i canali (indirizzi). Sostituiscila per aggiornarla a tutti
+  altri.m3u              altri canali: radio da vedere, film e serie, TV locali. Stesso formato
+  scarica.html           la pagina con le app per ogni televisore (tivuplayer.github.io/scarica)
   fonti.json             indirizzi di riserva e ritardi audio consigliati
   epg-sources.txt        altre guide TV, oltre a quella scritta in lista.m3u
   sw.js                  tiene l'app in memoria: si accende subito. Gli aggiornamenti arrivano alla riapertura successiva
   lib/                   hls.js, mpegts.js, dash.js
   classica.html          la versione di prima, per chi la preferisce (stessi preferiti di allora)
   tools/                 guida.py, logos.py e stato.js preparano guida, loghi e canali spenti; pacchetti.sh le app per LG e Samsung
+                         (pacchetto.js sceglie i file da metterci)
   android/               app per Google TV, Android TV e Fire TV
-  tv/                    descrizioni e icone per LG (webOS) e Samsung (Tizen)
+  tv/                    descrizioni e icone per LG (webOS) e Samsung (Tizen); accendi.js le tiene aggiornate da sole
   prove/                 prove automatiche (prove/tutte.sh)
 
 COSA SI AGGIORNA DA SOLO
   Ogni 4 ore GitHub scarica le guide TV, prepara guida.json, trame.json e i loghi, e li mette nel ramo «epg».
   Se una fonte non risponde si usa l'altra.
-  Nello stesso giro controlla gli indirizzi (tools/stato.js): i canali con il server spento finiscono in stato.json e lo
-  zapping li salta. Restano nell'elenco, segnati, e col loro numero si aprono lo stesso: se ripartono tornano nel giro.
+  Nello stesso giro controlla gli indirizzi (tools/stato.js): i canali con il server spento finiscono in stato.json,
+  escono dallo zapping e vanno in fondo all'elenco, fra i "Senza segnale". Col loro numero si aprono lo stesso: se
+  ripartono tornano nel giro.
+  Ogni apparecchio fa anche la sua sintonia (Menu, Sintonizza i canali) e la ripassa da solo una volta al giorno.
   Per sapere quali canali partono davvero e in quanto tempo: Actions > Canali veri > Run workflow (gira all'estero).
 
-APP PER I TELEVISORI (GitHub > Actions > App TV: i file sono in fondo alla pagina di ogni lavoro)
+APP PER I TELEVISORI (tivuplayer.github.io/scarica)
+  A ogni pubblicazione su main GitHub prepara i file e li mette in Releases, "App per i televisori".
+  Le app per LG e Samsung contengono una copia di Tivù e prendono da sole le versioni nuove dal sito: non si reinstallano.
+  Quella per Google TV e Fire TV apre il sito, quindi e' sempre aggiornata.
   Google TV, TCL, Sony, Philips, Fire TV   Tivu-GoogleTV.apk. Il video lo apre il lettore del televisore, quindi partono
                                            anche i canali che un sito web non puo' aprire.
      Per distribuirla serve una chiave di firma tua, da creare una volta e NON mettere nel repository (e' pubblico):
        keytool -genkeypair -v -keystore tivu.jks -alias tivu -keyalg RSA -keysize 3072 -validity 10000
      poi Settings > Secrets and variables > Actions: TIVU_KS_B64 (il file in base64) e TIVU_KS_PASS (la password).
      Conserva file e password: senza, chi ha gia' l'app non puo' piu' aggiornarla.
-  LG (webOS)       file .ipk: prova con la modalita' sviluppatore, pubblicazione dal LG Seller Lounge.
-  Samsung (Tizen)  file .wgt da firmare col proprio certificato in Tizen Studio, pubblicazione dal Samsung Seller Office.
+     Finche' la chiave non c'e' il file ha una firma provvisoria: se un domani cambia, va disinstallata la vecchia app.
+  LG (webOS)       Tivu-LG.ipk: si installa in modalita' sviluppatore, si pubblica dal LG Seller Lounge.
+  Samsung (Tizen)  Tivu-Samsung.wgt: lo firma e lo installa Apps2Samsung; si pubblica dal Samsung Seller Office.
   Philips e altre con Titan OS, Hisense (VIDAA), Vestel   accettano un'app web: si registra https://tivuplayer.github.io/?tv=1
   Senza app        si apre tivuplayer.github.io nel browser del televisore: riconosce la TV da solo.
 

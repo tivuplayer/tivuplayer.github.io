@@ -3,7 +3,7 @@
    anche sui televisori di qualche anno fa, che hanno un motore web vecchio e non si aggiornano. */
 (function () {
   "use strict";
-  const T = window.T = { versione: "3.0.2" };
+  const T = window.T = { versione: "3.1.0" };
 
   // ---------- apparecchio ----------
   const UA = navigator.userAgent || "";
@@ -80,10 +80,16 @@
     x.send();
     if (o.ferma) o.ferma(() => { fine({ ok: false, stato: 0, fermata: true }); try { x.abort(); } catch (e) {} });
   });
+  // bussa soltanto: arrivata la risposta chiude, senza scaricare il pezzo di video
+  T.bussa = (url, ms) => new Promise(res => {
+    const x = new XMLHttpRequest(); let finito = false; const fine = r => { if (finito) return; finito = true; res(r); try { x.abort(); } catch (e) {} };
+    try { x.open("GET", url, true); } catch (e) { return fine({ ok: false, stato: 0 }); } x.timeout = ms || 8000;
+    x.onreadystatechange = () => { if (x.readyState >= 2 && x.status) fine({ ok: x.status < 300, stato: x.status }); }; x.onerror = () => fine({ ok: false, stato: 0 }); x.ontimeout = () => fine({ ok: false, stato: 0, tardi: true }); x.send();
+  });
   const copioni = {};
   T.copione = src => copioni[src] || (copioni[src] = new Promise((si, no) => {
     const s = document.createElement("script"); s.src = src; s.async = true;
-    s.onload = si; s.onerror = () => { delete copioni[src]; no(new Error("non caricato: " + src)); };
+    s.onload = si; s.onerror = () => { if (T.sede && s.src.indexOf(T.sede)) { s.parentNode.removeChild(s); return T.copione(T.sede + src).then(si, no); } delete copioni[src]; no(new Error("non caricato: " + src)); };
     document.head.appendChild(s);
   }));
 

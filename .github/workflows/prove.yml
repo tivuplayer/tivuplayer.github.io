@@ -2,7 +2,7 @@
 name: Prove
 on:
   push:
-    paths: ["app/**", "index.html", "classica.html", "sw.js", "lista.m3u", "tools/guida.py", "prove/**", ".github/workflows/prove.yml"]
+    paths: ["app/**", "index.html", "classica.html", "scarica.html", "sw.js", "lista.m3u", "altri.m3u", "tv/**", "tools/pacchetto.js", "tools/guida.py", "prove/**", ".github/workflows/prove.yml"]
   workflow_dispatch:
 permissions:
   contents: read

@@ -2,7 +2,7 @@
 // La copia salvata parte per prima; intanto si scarica la versione nuova, che vale dalla volta dopo: come un televisore,
 // che non chiede mai di aggiornare una pagina.
 const C = "tivu-v30", LOGHI = "tivu-loghi";
-const APP = ["./", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./lista.m3u", "./fonti.json", "./lib/hls-1.7.3.min.js", "./app/stile.css", "./app/base.js", "./app/canali.js", "./app/dati.js", "./app/lettore.js", "./app/schermo.js", "./app/pannelli.js", "./app/avvio.js", "./app/xmltv.js", "./app/trasmetti.js"];
+const APP = ["./", "./manifest.webmanifest", "./icon.svg", "./icon-192.png", "./lista.m3u", "./altri.m3u", "./fonti.json", "./lib/hls-1.7.3.min.js", "./app/stile.css", "./app/base.js", "./app/canali.js", "./app/dati.js", "./app/lettore.js", "./app/schermo.js", "./app/pannelli.js", "./app/sintonia.js", "./app/avvio.js", "./app/xmltv.js", "./app/trasmetti.js"];
 const RAMO = "https://raw.githubusercontent.com/tivuplayer/tivuplayer.github.io/epg/";
 self.addEventListener("message", e => { if (e.data && e.data.t === "skipWaiting") self.skipWaiting(); });
 // GitHub dichiara i file validi 10 minuti: senza togliere quel permesso il browser riuserebbe pezzi vecchi senza passare di qui
@@ -23,7 +23,7 @@ self.addEventListener("fetch", e => {
   if (u.origin !== location.origin) return;
   const dir = new URL("./", location.href).pathname, nome = "./" + u.pathname.slice(dir.length);
   if (nome === "./index.html" || nome === "./") { e.respondWith(caches.open(C).then(c => c.match("./")).then(x => x || fetch(r))); e.waitUntil(piuTardi()); return; }
-  if (nome === "./lista.m3u" || nome === "./fonti.json") { e.respondWith(fetch(r).then(x => { if (x.ok) { const y = x.clone(); caches.open(C).then(c => c.put(nome, y)); } return x; }).catch(() => caches.match(nome).then(x => x || Response.error()))); return; }
+  if (nome === "./lista.m3u" || nome === "./altri.m3u" || nome === "./fonti.json") { e.respondWith(fetch(r).then(x => { if (x.ok) { const y = x.clone(); caches.open(C).then(c => c.put(nome, y)); } return x; }).catch(() => caches.match(nome).then(x => x || Response.error()))); return; }
   if (APP.indexOf(nome) >= 0 && !u.search) { e.respondWith(caches.open(C).then(c => c.match(nome)).then(x => x || fetch(r))); return; }
   if (/^\.\/lib\//.test(nome)) e.respondWith(caches.open(C).then(c => c.match(nome).then(x => x || fetch(r).then(y => { if (y.ok) c.put(nome, y.clone()); return y; }))));
 });

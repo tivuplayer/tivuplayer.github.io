@@ -1,14 +1,14 @@
-# Copia i loghi dei canali di lista.m3u nel ramo «epg», pronti per l'app:
+# Copia i loghi dei canali di lista.m3u e altri.m3u nel ramo «epg», pronti per l'app:
 #  - margini trasparenti tolti (il logo riempie il riquadro), lato massimo 192 px, formato WebP (file piccoli)
 #  - per l'app nuova, una tessera 16:9 uguale per tutti (cartella tessere/, elenco tessere.json)
 #  - per ogni logo si decide il fondo: i loghi chiari su sfondo trasparente (es. il «5» bianco di Canale 5) vanno su fondo scuro
-# Uso: python3 tools/logos.py lista.m3u out/   ->  out/logos/<nome>.webp  e  out/logos.json {url: [file, fondo_scuro]}
+# Uso: python3 tools/logos.py lista.m3u,altri.m3u out/   ->  out/logos/<nome>.webp  e  out/logos.json {url: [file, fondo_scuro]}
 import io, json, re, sys, os, urllib.request, concurrent.futures as cf
 from PIL import Image, ImageChops
 
 src, out = sys.argv[1], sys.argv[2]
 for d in ("logos", "tessere"): os.makedirs(os.path.join(out, d), exist_ok=True)
-urls = sorted(set(re.findall(r'tvg-logo="(https?://[^"]+)"', open(src, encoding="utf-8").read())))
+urls = sorted(set(re.findall(r'tvg-logo="(https?://[^"]+)"', "\n".join(open(f, encoding="utf-8").read() for f in src.split(",")))))
 
 def name_of(u):
     n = re.sub(r"^https?://", "", u, flags=re.I)

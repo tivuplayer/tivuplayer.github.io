@@ -23,6 +23,7 @@
 <script defer src="app/lettore.js"></script>
 <script defer src="app/schermo.js"></script>
 <script defer src="app/pannelli.js"></script>
+<script defer src="app/sintonia.js"></script>
 <script defer src="app/avvio.js"></script>
 </head>
 <body>
@@ -68,6 +69,7 @@
   <div class="c-sin"><input id="cTesto" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Canale o programma" aria-label="Cerca un canale o un programma"><div id="cTasti"></div></div>
   <div class="c-des"><div id="cRighe" class="righe"><div class="righe-dentro"></div></div></div>
 </section>
+<section id="sintonia" hidden role="dialog" aria-modal="true" aria-label="Sintonia dei canali"><div class="z-riq"><b id="zTitolo"></b><p id="zTesto"></p><div class="z-barra"><i id="zBarra"></i></div><div id="zConta"><span><b id="zSi">0</b> <u id="zSiN"></u></span><span id="zResta"></span></div><div id="zUltimi" aria-hidden="true"></div><div id="zAzioni"></div></div></section>
 <section id="foglio" hidden role="dialog" aria-modal="true"><div class="o-testa"><b id="oTitolo"></b><p id="oSotto"></p></div><div id="oVoci" class="righe"></div></section>
 <div id="avviso" hidden role="status"></div>
 <noscript>Per guardare i canali serve JavaScript.</noscript>

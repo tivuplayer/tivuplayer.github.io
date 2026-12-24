@@ -4,10 +4,11 @@ exports.PC = { viewport: { width: 1440, height: 900 } };
 exports.TEL = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36' };
 exports.dormi = ms => new Promise(r => setTimeout(r, ms));
 exports.avvia = async (ctx, o = {}) => {
-  const b = await chromium.launch({ args: ['--autoplay-policy=' + (o.autoplay === false ? 'document-user-activation-required' : 'no-user-gesture-required')] });
+  const b = await chromium.launch({ args: ['--autoplay-policy=' + (o.autoplay === false ? 'document-user-activation-required' : 'no-user-gesture-required')].concat(o.args || []) });
   const c = await b.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block', ...ctx }); const errs = [], fuori = [];
   await c.route(u => !/(^|\.)localhost$|^127\./.test(u.hostname) && u.protocol !== 'file:', r => { const u = r.request().url(); if (u.startsWith(RAMO) && !o.senzaGuida) { const f = SP + 'epg/' + u.slice(RAMO.length); if (fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'Access-Control-Allow-Origin': '*' } }).catch(() => {}); } fuori.push(u); return r.abort(); });
   if (o.lista) await c.route('**/lista.m3u', r => r.fulfill({ body: o.lista, contentType: 'text/plain' }));
+  if (o.mem && o.mem['v3.chiesto'] && !o.sintonia) o.mem = Object.assign({ 'v3.sintoniaChiesta': true, 'v3.sintonia': Date.now() }, o.mem);   // la sintonia ha le sue prove
   if (o.mem) await c.addInitScript(m => { try { if (!localStorage.getItem('tivu.__prova')) { localStorage.setItem('tivu.__prova', '1'); for (const k in m) localStorage.setItem('tivu.' + k, JSON.stringify(m[k])); } } catch (e) {} }, o.mem);
   if (o.init) await c.addInitScript(o.init);
   const p = await c.newPage(); p.on('pageerror', e => errs.push(String(e.stack || e).slice(0, 300))); p.on('console', m => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text().slice(0, 200)); });

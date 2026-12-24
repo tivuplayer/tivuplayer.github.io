@@ -13,7 +13,7 @@
     // il resto non deve rubare tempo al primo canale
     let fatto = false; const resto = () => {
       if (fatto) return; fatto = true; G.carica(); D.caricaLoghi(); D.caricaStato(); D.caricaConsigli();
-      if (D.propria && !mem.leggi("v3.chiesto", false)) setTimeout(() => { if (!S.pila.length) T.menu.regione(true); }, 2500);
+      if (D.propria && !mem.leggi("v3.chiesto", false)) setTimeout(() => { if (!S.pila.length) T.menu.regione(true); }, 2500); else if (D.propria && !mem.leggi("v3.sintoniaChiesta", false)) setTimeout(T.sintonia.chiedi, 6000);
       if (!T.inTv() && !T.app) T.copione("app/trasmetti.js").catch(() => {});
       try { if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js"); } catch (e) {}
     };

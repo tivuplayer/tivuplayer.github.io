@@ -1,0 +1,28 @@
+// il pacchetto per LG aperto dal disco, come fa il televisore: legge anche cio' che ai siti e' vietato, e si aggiorna da solo dal sito
+const { avvia, TV, B, dormi } = require('./comune'), path = require('path'), fs = require('fs'), { execFileSync } = require('child_process'); const quale = process.argv[2] || 'locale'; let ok = 0, ko = 0; const vero = (n, c, x) => { c ? ok++ : ko++; if (!c) console.log('  KO', quale, n, x === undefined ? '' : JSON.stringify(x)); };
+const SITO = 'https://tivuplayer.github.io/', R = path.join(__dirname, '..'), QUI = path.join(__dirname, 'lavoro', 'pacco-' + quale), U = c => `${B}live/20/${c}/master.m3u8`, REL = k => `http://smista.localhost:8100/relinker/relinkerServlet.htm?cont=${k}&output=7`;
+const LISTA = '#EXTM3U\n' + [['Rai 1', REL('a1')], ['Rai 2', REL('a2')], ['Rai 3', U('x3')], ['La 7', U('cors')], ['Nove', U('x9')]].map(x => `#EXTINF:-1 tvg-id="" group-title="Nazionali",${x[0]}\n${x[1]}`).join('\n');
+(async () => {
+  execFileSync('node', [path.join(R, 'tools/pacchetto.js'), quale === 'samsung' ? 'samsung' : 'lg', QUI]); const PAG = 'file://' + QUI + '/index.html';
+  const UA = quale === 'samsung' ? TV.userAgent : 'Mozilla/5.0 (Web0S; Linux/SmartTV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36 WebAppManager';
+  const { b, c, p, errs } = await avvia({ ...TV, userAgent: UA }, { mem: { 'v3.chiesto': true }, args: ['--disable-web-security', '--allow-file-access-from-files'], init: () => { window.TIVU_CERCA_DOPO = 1500; } }); let nuova = '', rotta = false, chieste = 0;
+  await c.route(SITO + '**', r => {   // il sito finto: gli stessi file del progetto, con una versione piu' nuova quando serve
+    const f = new URL(r.request().url()).pathname.slice(1); if (f === 'lista.m3u') return r.fulfill({ body: LISTA }); if (f === 'altri.m3u') return r.fulfill({ body: '#EXTM3U\n' }); if (!nuova) return r.abort(); chieste++;
+    let t = fs.readFileSync(path.join(R, f), 'utf8'); if (f === 'app/base.js') t = t.replace(/versione: "[\d.]+"/, 'versione: "' + nuova + '"'); if (rotta && f === 'app/dati.js') t = 'throw new Error("rotta");'; if (f === 'index.html') t = t.replace('<div id="avviso"', '<i id="segno"></i><div id="avviso"'); return r.fulfill({ body: t });
+  });
+  const parte = () => p.waitForFunction(() => window.T && T.lettore && T.lettore.partito && T.lettore.video.currentTime > 0, null, { timeout: 12000 }).then(() => true, () => false), ver = () => p.evaluate(() => T.versione), V = () => p.vista(); const QV = /versione: "([\d.]+)"/.exec(fs.readFileSync(path.join(R, 'app/base.js'), 'utf8'))[1];
+  await p.goto(PAG); vero('parte dal disco con la lista del sito', await parte() && await p.evaluate(() => T.dati.canali.length) === 5, await V());
+  if (quale === 'locale' || quale === 'samsung') {
+    let v = await V(); vero('Rai 1 si legge senza permessi', v.canale === '1 Rai 1' && /^hls ok/.test(v.diario[0]), v); console.log('  ' + v.diario.join(' | ')); await p.keyboard.press('ArrowUp'); await dormi(900); v = await V(); vero('Rai 2 anche', v.canale === '2 Rai 2' && v.partito && /^hls ok/.test(v.diario[0]), v);
+    await p.evaluate(() => T.schermo.vai(T.dati.numero(7), { subito: true })); await dormi(900); v = await V(); vero('La7 anche', v.partito && /^hls ok/.test(v.diario[0]), v); vero('niente invito allo schermo intero', !/schermo intero/.test(await p.evaluate(() => document.body.innerText))); vero('guida', await p.waitForFunction(() => T.guida.dati, null, { timeout: 8000 }).then(() => true, () => false));
+    await p.evaluate(() => T.sintonia.apri()); vero('sintonia: li trova tutti senza passare dal video', await p.waitForFunction(() => /^5 canali si vedono/.test(document.getElementById('zTitolo').textContent), null, { timeout: 15000 }).then(() => true, () => false), await p.textContent('#zTitolo')); vero('senza sito resta la versione del pacchetto', (await ver()) === QV && !(await p.evaluate(() => localStorage['tivu.pacco'])));
+  } else if (quale === 'aggiorna') {
+    nuova = '9.0.0'; await p.reload(); await parte(); vero('la prima volta e\' ancora quella del pacchetto', (await ver()) === QV); vero('intanto scarica la nuova', await p.waitForFunction(() => /9\.0\.0/.test((localStorage['tivu.pacco'] || '').slice(0, 40)), null, { timeout: 9000 }).then(() => true, () => false));
+    await p.reload(); vero('la volta dopo parte la nuova', await parte() && (await ver()) === '9.0.0' && await p.evaluate(() => !!document.getElementById('segno')), await V()); vero('con il suo aspetto', await p.evaluate(() => getComputedStyle(document.getElementById('sintonia')).position === 'fixed')); await p.keyboard.press('ArrowUp'); await dormi(900); vero('e i tasti vanno', (await V()).canale === '2 Rai 2' && (await V()).partito, await V());
+    chieste = 0; await dormi(5500); vero('non riscarica quello che ha', chieste <= 1, chieste); vero('promossa', await p.evaluate(() => !localStorage['tivu.paccoProve']));
+  } else if (quale === 'guasta') {
+    nuova = '9.9.9'; rotta = true; await p.reload(); await p.waitForFunction(() => localStorage['tivu.pacco'], null, { timeout: 9000 }); for (let i = 0; i < 3; i++) { await p.reload(); await dormi(500); } vero('la versione rotta non parte', !(await p.evaluate(() => !!(window.T && T.lettore && T.lettore.partito))));
+    await p.reload(); vero('alla quarta torna quella del pacchetto', await parte() && (await ver()) === QV, await V()); await dormi(2500); vero('e la rotta non si riscarica', !(await p.evaluate(() => localStorage['tivu.pacco']))); errs.length = 0;
+  }
+  console.log(quale, ok + ' ok', ko + ' ko', errs); await b.close(); fs.rmSync(QUI, { recursive: true, force: true });
+})().catch(e => { console.log(quale, 'ERRORE', e.message.slice(0, 300)); process.exit(1); });

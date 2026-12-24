@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [lista.m3u, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py, tools/stato.js]
+    paths: [lista.m3u, altri.m3u, app/canali.js, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py, tools/stato.js]
 permissions:
   contents: write
 concurrency: epg
@@ -38,7 +38,7 @@ jobs:
         continue-on-error: true
         run: |
           pip install --quiet pillow
-          python3 tools/logos.py lista.m3u out
+          python3 tools/logos.py lista.m3u,altri.m3u out
       - name: Prepara la guida leggera per l'app
         run: |
           # la guida indicata nella lista ha la precedenza, le altre riempiono i canali che mancano
@@ -48,7 +48,7 @@ jobs:
       - name: Cerca i canali spenti
         continue-on-error: true
         timeout-minutes: 4
-        run: node tools/stato.js lista.m3u out
+        run: node tools/stato.js lista.m3u,altri.m3u out
       - name: Pubblica nel ramo epg
         run: |
           cd out

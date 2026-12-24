@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scarica Tivù per il tuo televisore</title>
+<meta name="description" content="L'app Tivù per LG, Samsung, Google TV, Android TV, Fire TV, telefono e computer: il file giusto e i passi per installarlo.">
+<meta name="theme-color" content="#14110f">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root { --fondo: #14110f; --piano: #1e1a17; --piano2: #2c2621; --testo: #f6f0e6; --quieto: #c4b9a9; --acceso: #f0624b; --riga: rgba(246,240,230,.12); }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { font-size: 17px; } @media (min-width: 1700px) { html { font-size: 24px; } }
+body { background: var(--fondo); color: var(--testo); font: 400 1rem/1.55 "Segoe UI", Roboto, "Helvetica Neue", "LG Smart UI", "SamsungOne", Arial, sans-serif; }
+.pagina { max-width: 62rem; margin: 0 auto; padding: 2.4rem 1.2rem 4rem; }
+header { display: flex; align-items: center; } header img { width: 3.4rem; height: 3.4rem; border-radius: .8rem; margin-right: 1rem; }
+h1 { font-size: 1.9rem; line-height: 1.2; } .capo { color: var(--quieto); margin-top: .2rem; }
+.corpo { margin-top: 2rem; } #marche { list-style: none; margin-bottom: 1.4rem; }
+#marche li { display: inline-block; margin: 0 .5rem .6rem 0; }
+#marche button { font: inherit; font-weight: 600; color: var(--testo); background: var(--piano); border: 2px solid transparent; border-radius: .6rem; padding: .6rem 1rem; cursor: pointer; }
+#marche button[aria-pressed="true"] { background: var(--testo); color: #17130f; }
+a:focus, button:focus { outline: 3px solid var(--acceso); outline-offset: 2px; } button:hover, .file:hover { filter: brightness(1.12); }
+section { background: var(--piano); border-radius: 1rem; padding: 1.6rem 1.6rem 1.8rem; margin-bottom: 1.2rem; }
+h2 { font-size: 1.45rem; line-height: 1.25; } h2 + p { color: var(--quieto); margin-top: .3rem; max-width: 46rem; }
+.file { display: inline-block; font: inherit; font-size: 1.1rem; font-weight: 700; text-decoration: none; color: #17130f; background: var(--acceso); border: 0; border-radius: .6rem; padding: .75rem 1.3rem; margin: 1.2rem 0 .2rem; cursor: pointer; }
+.nome { color: var(--quieto); font-size: .92rem; }
+ol { margin: 1.2rem 0 0 1.5rem; max-width: 46rem; } li { margin-bottom: .7rem; padding-left: .3rem; } ol li::marker { color: var(--acceso); font-weight: 700; }
+section a:not(.file) { color: var(--testo); } b { font-weight: 700; } kbd { font: inherit; font-weight: 700; background: var(--piano2); border-radius: .3rem; padding: .05rem .4rem; }
+.nota { border-top: 1px solid var(--riga); margin-top: 1.2rem; padding-top: 1rem; color: var(--quieto); max-width: 46rem; } .nota + .nota { border-top: 0; margin-top: 0; padding-top: .7rem; }
+footer { color: var(--quieto); margin-top: 1.6rem; } footer a { color: var(--testo); } .js section { display: none; } .js section.qui { display: block; }
+@media (max-width: 600px) { h1 { font-size: 1.5rem; } section { padding: 1.2rem 1.1rem 1.4rem; } .pagina { padding-top: 1.4rem; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+<header><img src="icon.svg" alt=""><div><h1>Scarica Tivù</h1><p class="capo" id="capo">Ogni televisore vuole la sua app: scegli la marca.</p></div></header>
+<div class="corpo">
+<ul id="marche" hidden></ul>
+
+<section id="lg" data-nome="LG">
+  <h2>Televisori LG (webOS)</h2>
+  <p>Con l'app installata si aprono anche i canali che il browser del televisore rifiuta, e la barra degli indirizzi non c'è più. LG non accetta app da una chiavetta: serve un computer, una volta sola. Poi Tivù si aggiorna da sola.</p>
+  <a class="file" href="https://github.com/tivuplayer/tivuplayer.github.io/releases/download/app/Tivu-LG.ipk">Scarica per LG</a>
+  <p class="nome">Tivu-LG.ipk, da scaricare sul computer</p>
+  <ol>
+    <li><b>Account.</b> Crea un account gratuito da sviluppatore LG su <a href="https://webostv.developer.lge.com/">webostv.developer.lge.com</a>.</li>
+    <li><b>Sul televisore.</b> Apri il negozio delle app LG, installa <b>Developer Mode</b> ed entra con quell'account.</li>
+    <li>Accendi <b>Dev Mode Status</b>: il televisore si riavvia. Riapri Developer Mode e accendi <b>Key Server</b>. Lascia aperta quella pagina: ti servono l'indirizzo IP e la <b>Passphrase</b>.</li>
+    <li><b>Sul computer</b>, collegato alla stessa rete, installa <a href="https://github.com/webosbrew/dev-manager-desktop/releases/latest">webOS Dev Manager</a> (dalla 1.99.20 in poi) e aggiungi il televisore con indirizzo IP e Passphrase.</li>
+    <li>Nella pagina delle app di webOS Dev Manager scegli di installare un file e indica <b>Tivu-LG.ipk</b>. L'icona di Tivù compare fra le app del televisore.</li>
+  </ol>
+  <p class="nota"><b>Da ricordare:</b> la modalità sviluppatore di LG ha una scadenza, e quando scade il televisore toglie le app installate così. Prima che finisca apri Developer Mode sul televisore e premi <b>Extend</b>.</p>
+  <p class="nota"><b>Non trova il televisore?</b> Togli Developer Mode dal televisore, reinstallala dal negozio e riaccendi Key Server: dopo un aggiornamento di webOS spesso basta questo.</p>
+  <p class="nota"><b>Senza installare niente:</b> apri <b>tivuplayer.github.io</b> nel browser del televisore e premi OK: va a schermo intero.</p>
+</section>
+
+<section id="samsung" data-nome="Samsung">
+  <h2>Televisori Samsung (Tizen)</h2>
+  <p>Per televisori dal 2019 in poi. Anche qui serve un computer, una volta sola; poi Tivù si aggiorna da sola.</p>
+  <a class="file" href="https://github.com/tivuplayer/tivuplayer.github.io/releases/download/app/Tivu-Samsung.wgt">Scarica per Samsung</a>
+  <p class="nome">Tivu-Samsung.wgt, da scaricare sul computer</p>
+  <ol>
+    <li><b>Sul televisore.</b> Apri la pagina App e premi <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> sul telecomando (sui modelli più nuovi il codice si scrive nelle impostazioni delle app).</li>
+    <li>Accendi <b>Developer Mode</b>, scrivi in <b>Host PC IP</b> l'indirizzo IP del tuo computer e riavvia il televisore.</li>
+    <li><b>Sul computer</b>, collegato alla stessa rete, installa <a href="https://github.com/Apps2Samsung/Apps2Samsung/releases/latest">Apps2Samsung</a>: è gratuito, per Windows, Mac e Linux.</li>
+    <li>Scegli il tuo televisore, poi <b>Install a file…</b> e indica <b>Tivu-Samsung.wgt</b>. La prima volta chiede di entrare con un account Samsung: serve a firmare l'app per il tuo televisore.</li>
+  </ol>
+  <p class="nota"><b>Senza installare niente:</b> apri <b>tivuplayer.github.io</b> nell'app Internet del televisore e premi OK: va a schermo intero.</p>
+</section>
+
+<section id="google" data-nome="Google TV e Android TV">
+  <h2>Google TV e Android TV</h2>
+  <p>Sony, TCL, Philips, Xiaomi, Hisense con Google TV, Chromecast, Mi Box, decoder Android. Si fa tutto dal televisore.</p>
+  <a class="file" href="https://github.com/tivuplayer/tivuplayer.github.io/releases/download/app/Tivu-GoogleTV.apk">Scarica per Google TV</a>
+  <p class="nome">Tivu-GoogleTV.apk</p>
+  <ol>
+    <li>Sul televisore apri il Play Store e installa <b>Downloader</b> (di AFTVnews).</li>
+    <li>Nelle impostazioni del televisore cerca <b>Installa app sconosciute</b> e permettilo a Downloader.</li>
+    <li>Apri Downloader, scrivi <b>tivuplayer.github.io/scarica</b> e premi il pulsante qui sopra.</li>
+    <li>Quando il file è arrivato scegli <b>Installa</b>. Se il televisore avvisa che non conosce chi ha fatto l'app, è normale: non arriva dal Play Store.</li>
+  </ol>
+</section>
+
+<section id="fire" data-nome="Fire TV">
+  <h2>Amazon Fire TV</h2>
+  <p>È lo stesso file di Google TV.</p>
+  <a class="file" href="https://github.com/tivuplayer/tivuplayer.github.io/releases/download/app/Tivu-GoogleTV.apk">Scarica per Fire TV</a>
+  <p class="nome">Tivu-GoogleTV.apk</p>
+  <ol>
+    <li>Installa <b>Downloader</b> dal negozio Amazon.</li>
+    <li>In <b>Impostazioni, La mia Fire TV, Opzioni sviluppatore</b> permetti a Downloader di installare app sconosciute.</li>
+    <li>Apri Downloader, scrivi <b>tivuplayer.github.io/scarica</b>, premi il pulsante qui sopra e poi <b>Installa</b>.</li>
+  </ol>
+  <p class="nota">I modelli Fire TV con il sistema Vega OS non accettano app da fuori dal negozio.</p>
+</section>
+
+<section id="hisense" data-nome="Hisense e altre marche">
+  <h2>Hisense (VIDAA), Philips (Titan OS), Panasonic e altri</h2>
+  <p>Questi sistemi non permettono di installare app che non siano nel loro negozio. Tivù si usa dal browser, a schermo intero.</p>
+  <ol>
+    <li>Apri il browser del televisore e scrivi <b>tivuplayer.github.io</b>.</li>
+    <li>Premi <b>OK</b>: la barra degli indirizzi sparisce.</li>
+    <li>Salva la pagina nei preferiti del browser, così la volta dopo la ritrovi subito.</li>
+  </ol>
+  <p class="nota">Se il tuo Hisense, TCL o Philips ha <b>Google TV</b> o <b>Android TV</b>, scegli quella voce: lì l'app c'è.</p>
+</section>
+
+<section id="telefono" data-nome="Telefono">
+  <h2>Telefono e tablet</h2>
+  <p>Niente file: Tivù si installa dal browser e diventa un'icona come le altre.</p>
+  <button class="file" type="button" id="installa" hidden>Installa Tivù</button>
+  <ol>
+    <li><b>Android:</b> apri <a href="./">tivuplayer.github.io</a> con Chrome, tocca <b>⋮</b> e scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b>.</li>
+    <li><b>iPhone e iPad:</b> apri <a href="./">tivuplayer.github.io</a> con Safari, tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</li>
+  </ol>
+</section>
+
+<section id="computer" data-nome="Computer">
+  <h2>Computer</h2>
+  <p>Con Chrome o Edge apri <a href="./">tivuplayer.github.io</a> e premi l'icona di installazione nella barra degli indirizzi: Tivù si apre in una finestra sua.</p>
+</section>
+</div>
+<footer><a href="./">Guarda Tivù nel browser</a></footer>
+</div>
+<script>
+(function () {
+  "use strict";
+  var UA = navigator.userAgent, chi = /web0s|webos/i.test(UA) ? "lg" : /tizen/i.test(UA) && /tv/i.test(UA) ? "samsung" : /\bAFT[A-Z0-9]+\b/.test(UA) ? "fire" : /vidaa|hisense|titanos|philipstv|nettv|viera/i.test(UA) && !/android/i.test(UA) ? "hisense" : /android/i.test(UA) && (/tv|bravia|chromecast|mibox/i.test(UA) || (!/mobile/i.test(UA) && !navigator.maxTouchPoints)) ? "google" : "";
+  var tel = !chi && (/android|iphone|ipad/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)), chiesto = location.hash.slice(1), box = document.getElementById("marche"), sez = [].slice.call(document.querySelectorAll("section")), bott = {};
+  document.documentElement.className = "js"; box.hidden = false;
+  function mostra(id, vai) { sez.forEach(function (s) { s.className = s.id === id ? "qui" : ""; bott[s.id].setAttribute("aria-pressed", s.id === id); }); if (vai) try { history.replaceState(null, "", "#" + id); } catch (e) {} }
+  sez.forEach(function (s) { var l = document.createElement("li"), b = bott[s.id] = document.createElement("button"); b.type = "button"; b.textContent = s.getAttribute("data-nome"); b.addEventListener("click", function () { mostra(s.id, true); }); l.appendChild(b); box.appendChild(l); });
+  var primo = bott[chiesto] ? chiesto : chi || (tel ? "telefono" : "lg"); mostra(primo);
+  if (chi && !chiesto) document.getElementById("capo").textContent = "Ho riconosciuto il tuo televisore: " + { lg: "è un LG.", samsung: "è un Samsung.", google: "ha Google TV o Android TV.", fire: "è una Fire TV.", hisense: "si usa dal browser." }[chi];
+  window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (bott[h]) mostra(h); });
+  // telecomando: su e giu' passano da un pulsante all'altro
+  if (chi) { bott[primo].focus(); document.addEventListener("keydown", function (e) { var d = { 38: -1, 37: -1, 40: 1, 39: 1 }[e.keyCode]; if (!d) return; var l = [].slice.call(document.querySelectorAll("a, button")).filter(function (x) { return x.offsetParent && !x.hidden; }), i = l.indexOf(document.activeElement), n = l[Math.max(0, Math.min(l.length - 1, i + d))]; if (n) { n.focus(); e.preventDefault(); } }); }
+  var invito = null, inst = document.getElementById("installa"); window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); invito = e; inst.hidden = false; }); inst.addEventListener("click", function () { if (invito) invito.prompt(); });
+})();
+</script>
+</body>
+</html>

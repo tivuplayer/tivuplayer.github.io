@@ -1,11 +1,12 @@
 // Controlla gli indirizzi della lista e scrive stato.json: l'app, facendo zapping, salta i canali spenti.
-// Uso: node tools/stato.js lista.m3u cartella   (gira ogni 4 ore insieme alla guida)
+// Uso: node tools/stato.js lista.m3u,altri.m3u cartella   (gira ogni 4 ore insieme alla guida; guarda anche le riserve di app/canali.js)
 //   spenti  il server non c'e' piu' o dice «non esiste» (due volte, a distanza): 404, 410, 5xx, nome o connessione inesistente, certificato scaduto
 //   chiusi  il canale trasmette ma non si lascia leggere dai siti web: parte nell'app o col lettore del televisore
 // Un 403 NON conta: di solito e' il blocco fuori dall'Italia, e questo controllo gira all'estero.
 const fs = require('fs'), path = require('path'), [, , LISTA = 'lista.m3u', DOVE = 'out'] = process.argv, ATTESA = +(process.env.ATTESA || 20) * 1000;
 const O = process.env.SITO || 'https://tivuplayer.github.io', H = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36', Origin: O, Referer: O + '/' };
-const l = []; let nome = ''; fs.readFileSync(LISTA, 'utf8').split(/\r?\n/).forEach(r => { if (/^#EXTINF/.test(r)) nome = r.slice(r.lastIndexOf(',') + 1).trim(); else if (/^https?:/.test(r)) l.push({ nome, u: r.trim() }); });
+const l = []; let nome = ''; LISTA.split(',').forEach(f => fs.readFileSync(f, 'utf8').split(/\r?\n/).forEach(r => { if (/^#EXTINF/.test(r)) nome = r.slice(r.lastIndexOf(',') + 1).trim(); else if (/^https?:/.test(r)) l.push({ nome, u: r.trim() }); }));
+const ctx = { window: {} }; require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, '../app/canali.js'), 'utf8'), ctx); const TAB = ctx.window.TIVU_CANALI.nomi; for (const k in TAB) (TAB[k].u ? [TAB[k].u] : []).concat(TAB[k].f || []).forEach(u => { if (!l.some(c => c.u === u)) l.push({ nome: (TAB[k].m || k) + ' (riserva)', u }); });
 const MORTI = /ENOTFOUND|ECONNREFUSED|EHOSTUNREACH|CERT_|ERR_TLS|SELF_SIGNED|UNABLE_TO_VERIFY/, morto = st => st === 404 || st === 410 || st >= 500;
 async function prendi(u) {   // un passaggio alla volta: il permesso serve anche a chi rimanda altrove
   let web = true; for (let i = 0; i < 6; i++) {

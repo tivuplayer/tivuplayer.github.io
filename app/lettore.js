@@ -29,8 +29,9 @@
   const segnaSordo = (u, no) => { const k = sito(u); if (no === (Date.now() - (sordi[k] || 0) < 864e5)) return; if (no) sordi[k] = Date.now(); else if (sordi[k]) delete sordi[k]; else return; mem.scrivi("v3.sordi", sordi); };
   const natNo = {}; let natFalliti = mem.leggi("v3.natNo", 0);
   const nativo = u => !!video.canPlayType("application/vnd.apple.mpegurl") && natFalliti < 3 && !natNo[u];
-  // lo smistatore della Rai non da' mai ai siti il permesso di leggere: inutile bussare con hls.js, lo apre il lettore dell'apparecchio
-  const chiuso = u => esiti[u] === "chiuso" || /\/relinker\/relinkerServlet/i.test(u);
+  // lo smistatore della Rai non da' mai ai siti il permesso di leggere: inutile bussare con hls.js, lo apre il lettore dell'apparecchio.
+  // Le app installate su LG e Samsung quel permesso non devono chiederlo: li' hls.js legge tutto.
+  const chiuso = u => !T.sede && (esiti[u] === "chiuso" || /\/relinker\/relinkerServlet/i.test(u));
   function passiDi(u0) {
     const u = misto(u0) ? u0.replace(/^http:/i, "https:").replace(/^(https:\/\/[^/]+):80(?=[/?#]|$)/i, "$1") : u0;
     if (T.app) return [{ e: "app", url: u0, fonte: u0 }];   // il lettore del televisore apre tutto, senza i limiti dei siti web
@@ -52,7 +53,7 @@
     if (mia) { const su = l.filter(s => s.fonte === mia); if (su.length) l = su.concat(l.filter(s => s.fonte !== mia)); }
     return l;
   }
-  L.scaletta = c => scaletta(c);
+  L.scaletta = c => scaletta(c); L.tipo = tipo; L.passiDi = passiDi;
 
   // ---------- velocita' della linea ----------
   const banda = () => { const v = +mem.leggi("bw", 0); return v > 250000 && v < 8e7 ? v : 0; };
@@ -257,24 +258,24 @@
     o = o || {}; const mio = ++giro; clearTimeout(riprova); clearInterval(preparo);
     if (!video) nuovoVideo();
     if (!o.dasolo) { ultimoCambio = Date.now(); tentativi = 0; }
-    inPausa = false; smonta(); L.canale = c; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
+    inPausa = false; smonta(); L.canale = c; inProva = !!o.prova; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
     stato("cerco");
-    const l = scaletta(c); let peggio = null, i = 0, negato = ""; const diario = L.diario = [], natDubbio = {};
+    const l = o.prova || scaletta(c); let peggio = null, i = 0, negato = ""; const diario = L.diario = [], natDubbio = {};
     const avanti = () => {
       if (mio !== giro) return;
       if (i >= l.length) return finita(peggio || { tipo: "formato" });
       const p = l[i++]; if (p.e === "nativo" && (aud || (usato && T.piatta.tv))) nuovoVideo(); else if (i > 1) vuota();   // sui televisori il lettore di casa vuole un video mai usato da altri
       if (p.e !== "nativo" && p.e !== "app") usato = true;
       const t1 = Date.now(), ultimo = i >= l.length, sola = !l.slice(i).some(x => x.url !== p.url);
-      prova(p, mio, p.e === "nativo" && sola ? 22000 : ultimo ? 15000 : 5000).then(() => {
+      prova(p, mio, o.prova ? 7000 : p.e === "nativo" && sola ? 22000 : ultimo ? 15000 : 5000).then(() => {
         if (mio !== giro) return;
         L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms" + da(p));
         const s = mem.leggi("v3.strade", {}); if (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
         if (p.e === "nativo") segnaSordo(p.url, false); else if (negato && negato !== p.url) segnaSordo(negato, true);
         if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
         else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
-        segnaGuasto(c, false); ultimoBuono = Date.now(); T.dati.esito(c, true); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
+        segnaGuasto(c, false); ultimoBuono = Date.now(); if (inProva) { L.stato = ""; return stato("ok"); } T.dati.esito(c, true); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
         // immagine senza audio: spesso e' un audio che il browser non sa decodificare ma il televisore si'
         if (p.e === "hls") setTimeout(() => { if (mio === giro && L.tracceHls && L.tracceHls.video && !L.tracceHls.audio && nativo(p.url) && !p.sordo) { p.sordo = true; const st = mem.leggi("v3.strade", {}); st[c.k] = { e: "nativo", u: p.fonte }; mem.scrivi("v3.strade", st); L.apri(c, { dasolo: true }); } }, 4000);
       }, e => {
@@ -293,7 +294,9 @@
   const guasti = L.guasti = {};
   let ultimoBuono = 0;
   function segnaGuasto(c, si) { const era = !!guasti[c.k]; if (si) guasti[c.k] = Date.now(); else delete guasti[c.k]; if (era !== si) T.di("guasto", c); }
+  let inProva = false;
   function finita(e) {   // nessuna strada: come un televisore, «nessun segnale», e intanto si riprova da soli
+    if (inProva) { smonta(); vuota(); return stato("errore", e); }   // sintonia: si passa al prossimo
     smonta(); vuota(); segnaGuasto(L.canale, true);
     // conta contro il canale solo se la rete e' buona: un altro canale e' partito da poco, e non e' un nuovo tentativo dello stesso
     if (!tentativi && navigator.onLine !== false && Date.now() - ultimoBuono < 6e5) T.dati.esito(L.canale, false);

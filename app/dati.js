@@ -40,7 +40,7 @@
     const out = [], per = {}, perUrl = {};
     righe.forEach(r => {
       const base = T.chiave(r.nome); if (!base) return;
-      const t = TAB.nomi[base] || {}; const vecchia = hash(r.nome + "\n" + r.url);
+      const t = TAB.nomi[base] || {}; const vecchia = hash(r.nome + "\n" + r.url); if (propria && t.u) r = Object.assign({}, r, { url: t.u });
       if (t.via && propria) return;
       let g = (propria && (t.g || TAB.gruppi[T.chiave(r.gruppo)])) || r.gruppo || "Altri";
       const gia = perUrl[r.url] || (per[base] && per[base].gruppo === g ? per[base] : null);
@@ -97,9 +97,9 @@
 
   // ---------- categorie ----------
   const TIPI = [["film", "Cinema e serie"], ["sport", "Sport"], ["bimbi", "Bambini"], ["notizie", "Notizie"], ["cultura", "Cultura"], ["musica", "Musica"]];
-  const visibile = c => D.nascosti.indexOf(c.k) < 0;
+  const visibile = c => D.nascosti.indexOf(c.k) < 0, buono = c => visibile(c) && !D.spento(c);   // cio' che non si apre sta fuori dagli elenchi, in fondo, fra i «senza segnale»
   D.categorie = () => {
-    const l = [{ id: "tutti", nome: "Tutti i canali" }], ha = f => D.canali.some(c => visibile(c) && f(c));
+    const l = [{ id: "tutti", nome: "Tutti i canali" }], ha = f => D.canali.some(c => buono(c) && f(c));
     if (D.pref.some(k => D.perChiave[k])) l.push({ id: "pref", nome: "Preferiti" });
     if (D.recenti.length > 2) l.push({ id: "recenti", nome: "Ultimi visti" });
     if (D.propria) {
@@ -109,18 +109,19 @@
       if (ha(c => c.gruppo === "Web TV")) l.push({ id: "g:Web TV", nome: "Web TV" });
     }
     const fatti = { Nazionali: 1, "Web TV": 1 }; if (D.propria) fatti.Sport = 1; if (T.cfg.regione) fatti[T.cfg.regione] = 1;
-    const altri = []; D.canali.forEach(c => c.gruppi.forEach(g => { if (visibile(c) && !(D.propria && fatti[g]) && altri.indexOf(g) < 0) altri.push(g); }));
+    const altri = []; D.canali.forEach(c => c.gruppi.forEach(g => { if (buono(c) && !(D.propria && fatti[g]) && altri.indexOf(g) < 0) altri.push(g); }));
     if (D.propria) altri.sort(); altri.forEach(g => l.push({ id: "g:" + g, nome: g }));
+    if (D.canali.some(c => visibile(c) && D.spento(c))) l.push({ id: "spenti", nome: "Senza segnale" });
     if (D.nascosti.some(k => D.perChiave[k])) l.push({ id: "nascosti", nome: "Nascosti" });
     return l;
   };
   D.nomeCat = id => { const x = D.categorie().filter(c => c.id === id)[0]; return x ? x.nome : ""; };
   D.della = id => {
-    if (id === "nascosti") return D.canali.filter(c => !visibile(c));
+    if (id === "nascosti") return D.canali.filter(c => !visibile(c)); if (id === "spenti") return D.canali.filter(c => visibile(c) && D.spento(c));
     if (id === "pref") return D.pref.map(k => D.perChiave[k]).filter(c => c && visibile(c)).sort((a, b) => a.num - b.num);
     if (id === "recenti") return D.recenti.map(k => D.perChiave[k]).filter(c => c && visibile(c));
     const g = id.slice(0, 2) === "g:" ? id.slice(2) : "", t = id.slice(0, 2) === "c:" ? id.slice(2) : "";
-    return D.canali.filter(c => visibile(c) && (g ? c.gruppi.indexOf(g) >= 0 : t ? c.cat.indexOf(t) >= 0 : true));
+    return D.canali.filter(c => buono(c) && (g ? c.gruppi.indexOf(g) >= 0 : t ? c.cat.indexOf(t) >= 0 : true));
   };
   // il «giro» e' l'elenco in cui si muovono i tasti canale su e giu'
   D.rifaGiro = () => { D.giro = D.della(D.cat); if (!D.giro.length) { D.cat = "tutti"; D.giro = D.della("tutti"); } };
@@ -133,20 +134,23 @@
     return a(1);
   };
 
-  // ---------- canali spenti: lo zapping li salta, l'elenco li segna, il numero li apre lo stesso ----------
+  // ---------- canali spenti: fuori dagli elenchi e dallo zapping, ma il numero li apre lo stesso ----------
   // Lo dicono un controllo fatto ogni 4 ore (stato.json) e l'esperienza di questo apparecchio, che ha sempre l'ultima parola:
-  // se qui un canale e' partito vale tre giorni, se non parte tre volte di fila lo si salta per sei ore.
+  // se qui un canale e' partito vale tre giorni, se non parte tre volte di fila lo si salta per sei ore; la sintonia
+  // (app/sintonia.js) vale una settimana.
   const TRE = 3 * 864e5, qui = mem.leggi("v3.provati", {}), leggeDaSolo = !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl"); let fuori = {};
-  const mettiStato = d => { fuori = {}; if (!d || Date.now() - d.t * 1000 > TRE) return; (d.spenti || []).forEach(u => { fuori[u] = 1; }); if (!T.app) (d.chiusi || []).forEach(u => { fuori[u] = 2; }); };
+  const mettiStato = d => { fuori = {}; if (!d || Date.now() - d.t * 1000 > TRE) return; (d.spenti || []).forEach(u => { fuori[u] = 1; }); if (!T.app && !T.sede) (d.chiusi || []).forEach(u => { fuori[u] = 2; }); };
   mettiStato(mem.leggi("v3.stato", null));
   D.spento = c => {   // 0 acceso, 1 spento, 2 chiuso ai siti (se il browser ha un lettore suo si prova almeno una volta)
-    const q = qui[c.k], fresco = q && Date.now() - q.t < (q.n ? TRE / 12 : TRE); if (fresco && !q.n) return 0; if (fresco && q.n >= 3) return 1;
+    const q = qui[c.k], fresco = q && Date.now() - q.t < (q.s && q.n ? 7 * 864e5 : q.n ? TRE / 12 : TRE); if (fresco && !q.n) return 0; if (fresco && q.n >= 3) return 1;
     let r = 0; for (let i = 0; i < c.fonti.length; i++) { const x = fuori[c.fonti[i]]; if (!x) return 0; r = Math.max(r, x); } return r === 2 && leggeDaSolo && !(fresco && q.n) ? 0 : r;
   };
-  D.esito = (c, ok) => { const q = qui[c.k], n = ok ? 0 : (q && q.n || 0) + 1; if (ok && q && !q.n && Date.now() - q.t < 432e5) return; qui[c.k] = { t: Date.now(), n: n }; mem.scrivi("v3.provati", qui); if (n === 3 || (q && q.n)) T.di("guasto", c); };
+  D.esito = (c, ok) => { const prima = D.spento(c), q = qui[c.k], n = ok ? 0 : (q && q.n || 0) + 1; if (ok && q && !q.n && Date.now() - q.t < 432e5) return; qui[c.k] = { t: Date.now(), n: n }; mem.scrivi("v3.provati", qui); if (D.spento(c) !== prima) { D.rifaGiro(); T.di("canali", c); } };
+  // esito della sintonia: {chiave: true | false}. Un canale che qui e' partito davvero da poco non si tocca (salvo prova col video)
+  D.sintonizzati = (r, certo) => { for (const k in r) { const q = qui[k]; if (!r[k] && !certo && q && !q.n && !q.s && Date.now() - q.t < TRE) continue; if (r[k] && q && !q.n && !q.s && Date.now() - q.t < TRE) continue; qui[k] = { t: Date.now(), n: r[k] ? 0 : 3, s: 1 }; } mem.scrivi("v3.provati", qui); D.rifaGiro(); T.di("canali"); };
   D.caricaStato = () => {
     if (Date.now() - mem.leggi("v3.statoAt", 0) < 3 * 36e5) return;
-    T.prendi(RAMO + "stato.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d || !d.t) return; mem.scrivi("v3.stato", d); mem.scrivi("v3.statoAt", Date.now()); mettiStato(d); T.di("guasto"); });
+    T.prendi(RAMO + "stato.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d || !d.t) return; mem.scrivi("v3.stato", d); mem.scrivi("v3.statoAt", Date.now()); mettiStato(d); D.rifaGiro(); T.di("canali"); });
   };
   D.cerca = q => {
     const p = T.semplice(q).split(/\s+/).filter(Boolean); if (!p.length) return { canali: [], programmi: [] };
@@ -249,9 +253,10 @@
       if (r && r.text) { D.lista = r; D.imposta(D.leggiM3U(r.text, r.url || location.href).righe, false); if (r.url && Date.now() - (r.updated || 0) > 12 * 36e5) rinfresca(r); return; }
       D.lista = null;
       const s = mem.leggi("v3.righe", null);
-      const rete = () => T.prendi(T.sede + "lista.m3u", { ms: T.sede ? 5000 : 15000 }).then(x => x.ok || !T.sede ? x : T.prendi("lista.m3u")).then(x => {
-        const righe = x.ok ? D.leggiM3U(x.testo, location.href).righe : [];
+      const rete = () => Promise.all(["lista.m3u", "altri.m3u"].map(f => T.prendi(T.sede + f, { ms: T.sede ? 5000 : 15000 }).then(x => x.ok || !T.sede ? x : T.prendi(f)))).then(x => {
+        let righe = x[0].ok ? D.leggiM3U(x[0].testo, location.href).righe : [];
         if (!righe.length) return false;
+        righe = righe.concat(x[1].ok ? D.leggiM3U(x[1].testo, location.href).righe.map(r => { r.piu = 1; return r; }) : (D.righe || []).filter(r => r.piu));
         if (JSON.stringify(righe) !== JSON.stringify(D.righe)) { D.imposta(righe, true); mem.scrivi("v3.righe", righe); }
         return true;
       });

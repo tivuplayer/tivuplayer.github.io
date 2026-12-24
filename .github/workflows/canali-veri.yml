@@ -4,7 +4,7 @@ name: Canali veri
 on:
   workflow_dispatch:
   push:
-    paths: [lista.m3u, prove/canali-veri.js, tools/stato.js, .github/workflows/canali-veri.yml]
+    paths: [lista.m3u, altri.m3u, app/canali.js, prove/canali-veri.js, tools/stato.js, .github/workflows/canali-veri.yml]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/stato.js lista.m3u out && head -c 400 out/stato.json
+      - run: node tools/stato.js lista.m3u,altri.m3u out && head -c 400 out/stato.json
   canali:
     runs-on: ubuntu-24.04
     timeout-minutes: 25

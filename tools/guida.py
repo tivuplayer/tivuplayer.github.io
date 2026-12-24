@@ -75,10 +75,10 @@ def leggi(percorso):
     return d.decode("utf-8", "replace")
 
 def voluti():
-    """Nomi e codici dei canali che l'app ha davvero (lista.m3u e app/canali.js)."""
+    """Nomi e codici dei canali che l'app ha davvero (lista.m3u, altri.m3u e app/canali.js)."""
     r = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); v = set()
     try:
-        for m in re.finditer(r"^#EXTINF:([^\n]*),([^\n]*)$", open(os.path.join(r, "lista.m3u"), encoding="utf-8").read(), re.M):
+        for m in re.finditer(r"^#EXTINF:([^\n]*),([^\n]*)$", "\n".join(open(os.path.join(r, f), encoding="utf-8").read() for f in ("lista.m3u", "altri.m3u")), re.M):
             v.add(chiave(nome_pulito(m[2]))); i = re.search(r'tvg-id="([^"]*)"', m[1])
             if i and i[1]: v.add(i[1].lower())
         t = open(os.path.join(r, "app", "canali.js"), encoding="utf-8").read(); t = json.loads(t[t.index("{"):t.rindex("}") + 1])
