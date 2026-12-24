@@ -12,11 +12,12 @@
   const android = /Android/i.test(UA), tocco = (navigator.maxTouchPoints || 0) > 0 || "ontouchstart" in window;
   let tv = /smart-?tv|tizen|web0s|webos|netcast|hbbtv|viera|bravia|aquos|googletv|android ?tv|crkey|philipstv|nettv|opera ?tv|inettvbrowser|large ?screen|roku|fire ?tv|vidaa|whaletv|zeasn|titanos|dlnadoc|sonydtv|hisense|\bvizio\b|\bmibox\b|shield ?android|\bAFT[A-Z0-9]{1,8}\b|\bTV\b/i.test(UA)
     || (android && !/Mobile/i.test(UA) && !tocco) || (media("(pointer: none)") && media("(hover: none)"));
-  if (window.TivuAndroid) tv = true;
+  if (window.TivuAndroid) tv = true; if (window.TivuTelefono) tv = false;   // ci sono telefoni Hisense e TCL
   const ios = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   T.param = param;
   // nei pacchetti per LG e Samsung l'app sta dentro il televisore: lista e consigli freschi si prendono dal sito
   T.sede = /^https?:$/.test(location.protocol) ? "" : "https://tivuplayer.github.io/";
+  T.guscio = window.TivuTelefono || null;   // dentro l'app per telefoni e tablet Android: schermo intero, rotazione, finestrella e Indietro li fa il telefono (android-tel)
   T.app = window.TivuAndroid || null;   // dentro l'app per Android TV: il video lo fa il lettore del televisore
   T.piatta = { tv: tv, ios: ios, android: android, tizen: /tizen/i.test(UA), webos: /web0s|webos/i.test(UA), tel: !tv && (ios || (android && tocco) || (media("(pointer: coarse)") && !media("(pointer: fine)"))) };
 
@@ -123,7 +124,7 @@
     } catch (e) {}
   };
   T.esci = () => {
-    try { if (T.app && T.app.esci) return T.app.esci(); } catch (e) {}
+    try { if (T.app && T.app.esci) return T.app.esci(); if (T.guscio) return T.guscio.esci(); } catch (e) {}
     try { if (window.tizen && window.tizen.application) return window.tizen.application.getCurrentApplication().exit(); } catch (e) {}
     try { if (window.webOS && window.webOS.platformBack) return window.webOS.platformBack(); } catch (e) {}
     try { window.close(); } catch (e) {}

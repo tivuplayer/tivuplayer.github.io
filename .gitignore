@@ -6,3 +6,6 @@ android/app/build/
 *.jks
 prove/lavoro
 __pycache__/
+android-tel/.gradle/
+android-tel/build/
+android-tel/app/build/

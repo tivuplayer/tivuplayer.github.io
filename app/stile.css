@@ -198,3 +198,6 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .verticale #comandi .k-pieno { left: auto; right: .4rem; top: auto; bottom: .4rem; width: 2.8rem; height: 2.8rem; margin: 0; } #comandi .k-pieno svg { width: 1.7rem; height: 1.7rem; margin: -.85rem 0 0 -.85rem; }
 .tel:not(.verticale):not(.ritto) #comandi button { top: 34%; } .tel:not(.verticale):not(.ritto) #comandi .k-prec { left: 27%; } .tel:not(.verticale):not(.ritto) #comandi .k-succ { left: 73%; }
 .tel #sAzioni .tasto { height: 2.6rem; padding-top: 0; padding-bottom: 0; vertical-align: middle; } .tasto.freccia { padding-left: .9rem; padding-right: .9rem; } .tasto.freccia svg { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
+
+/* app per Android ridotta a finestrella: resta solo il video */
+.mini body > *:not(#schermo) { display: none !important; }

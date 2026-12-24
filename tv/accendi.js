@@ -1,4 +1,4 @@
-/* Tivù per LG e Samsung: accende l'app installata e la tiene aggiornata da sola.
+/* Tivù per LG, Samsung e telefoni Android: accende l'app installata e la tiene aggiornata da sola.
    Nel pacchetto c'e' una copia completa, che parte anche senza sito. Venti secondi dopo l'accensione si guarda se sul sito
    c'e' una versione piu' nuova: si scarica tutta insieme e vale dalla volta dopo. Se una versione scaricata non riesce a
    partire per tre volte si torna alla copia del pacchetto. Reinstallare serve solo se cambia questo file. */

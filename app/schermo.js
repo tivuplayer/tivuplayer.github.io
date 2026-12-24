@@ -28,9 +28,9 @@
 
   // ---------- grandezza: sulla TV tutto e' proporzionale allo schermo, a qualsiasi risoluzione ----------
   S.misura = () => {
-    const w = window.innerWidth || 1280, h = window.innerHeight || 720, tv = T.inTv(), tel = !tv && (T.piatta.tel || w < 700), ritto = tel && h > w, vert = ritto && !S.largo; let b;   // «ritto»: telefono in piedi; se il video e' a tutto schermo (S.largo) l'elenco sotto non c'e'
+    const w = window.innerWidth || 1280, h = window.innerHeight || 720, tv = T.inTv(), tel = !tv && (T.piatta.tel || w < 700), ritto = tel && h > w, vert = ritto && !S.largo && !S.mini; let b;   // «ritto»: telefono in piedi; se il video e' a tutto schermo (S.largo) l'elenco sotto non c'e'
     if (tv) b = Math.min(w / 96, h / 54) * T.cfg.testo; else if (tel) b = T.dentro(Math.min(w, h) / 25, 13, 18) * T.cfg.testo; else b = T.dentro(Math.min(w / 90, h / 50), 11, 26) * T.cfg.testo;
-    H.style.fontSize = b.toFixed(2) + "px"; H.className = (tv ? "tv" : tel ? "tel" : "pc") + (vert ? " verticale" : ritto ? " ritto" : "") + (T.app ? " nativa" : "") + (S.mouse && !tv ? " con-mouse" : "") + (S.guida ? " con-guida" : "") + (S.com && tel ? " toccato" : "");
+    H.style.fontSize = b.toFixed(2) + "px"; H.className = (tv ? "tv" : tel ? "tel" : "pc") + (vert ? " verticale" : ritto ? " ritto" : "") + (T.app ? " nativa" : "") + (S.mouse && !tv ? " con-mouse" : "") + (S.guida ? " con-guida" : "") + (S.com && tel ? " toccato" : "") + (S.mini ? " mini" : ""); if (T.guscio) T.guscio.pieno(!vert);
     S.vert = vert; S.ritto = ritto; S.tel = tel; H.style.setProperty("--bx", ""); if (tv && !T.cfg.bordo) { H.style.setProperty("--bx", "1.2rem"); H.style.setProperty("--by", ".8rem"); } else H.style.setProperty("--by", "");
     if (T.app && T.app.riquadro) { const r = $("schermo").getBoundingClientRect(), g = !!S.guida; if (g !== S._riq) { S._riq = g; T.app.riquadro(g ? r.left / w : 0, g ? r.top / h : 0, g ? r.width / w : 1, g ? r.height / h : 1); } }
     T.di("misura");
@@ -112,7 +112,7 @@
     l.push({ i: c && D.ePref(c) ? "stella" : "stellaV", n: tv ? (c && D.ePref(c) ? "Togli dai preferiti" : "Aggiungi ai preferiti") : "Preferito", muta: !tv, attiva: c && D.ePref(c), f: S.preferito });
     if (t.audio.length > 1 || t.sub.length) l.push({ i: "lingua", n: "Audio e sottotitoli", muta: !tv, f: () => T.menu.tracce() });
     if (!tv && T.trasmetti && T.trasmetti.pronta) l.push({ i: "cast", n: "Trasmetti", muta: 1, attiva: T.trasmetti.attiva, f: () => T.trasmetti.apri() });
-    if (!tv && !(S.vert && L.dietro()) && document.pictureInPictureEnabled && L.video && L.video.requestPictureInPicture) l.push({ i: "pip", n: "Finestrella", muta: 1, f: S.pip });
+    if (!tv && !(S.vert && L.dietro()) && (T.guscio ? T.guscio.finestrella() : document.pictureInPictureEnabled && L.video && L.video.requestPictureInPicture)) l.push({ i: "pip", n: "Finestrella", muta: 1, f: S.pip });
     if (!tv && (H.requestFullscreen || H.webkitRequestFullscreen || S.tel || (L.video && L.video.webkitEnterFullscreen))) l.push({ i: document.fullscreenElement || S.largo ? "ridotto" : "pieno", n: document.fullscreenElement || S.largo ? "Esci da schermo intero" : "Schermo intero", muta: 1, f: () => S.pieno() });
     if (S.tel && S.largo && giro()) l.push({ i: "ruota", n: S.ritto ? "Gira in orizzontale" : "Gira in verticale", muta: 1, f: S.ruota });
     l.push({ i: "menu", n: "Menu", muta: S.tel, f: () => T.menu.apri() });
@@ -144,8 +144,8 @@
     T.metti($("comandi"), [ch(-1), un("k-pausa", p ? "play" : "pausa", p ? "Riprendi" : "Pausa", "", () => { L.pausa(); mostra(4500); azioni(); }), ch(1), S.vert ? un("k-pieno", "pieno", "Schermo intero", "", () => S.pieno(true)) : null]);
   }
   T.su("misura", () => { if (S.largo) azioni(); });
-  const giro = () => !T.piatta.ios && window.screen && screen.orientation && typeof screen.orientation.lock === "function";
-  const gira = verso => { try { return screen.orientation.lock(verso).catch(() => { T.avviso("Gira il telefono: se l'immagine non segue, togli il blocco della rotazione", 5000); }); } catch (e) {} };
+  const giro = () => !!T.guscio || !T.piatta.ios && window.screen && screen.orientation && typeof screen.orientation.lock === "function";
+  const gira = verso => { if (T.guscio) return T.guscio.verso(verso); try { return screen.orientation.lock(verso).catch(() => { T.avviso("Gira il telefono: se l'immagine non segue, togli il blocco della rotazione", 5000); }); } catch (e) {} };
   // la scelta resta: chi preferisce l'orizzontale lo ritrova, gli altri vedono il video nel verso in cui tengono il telefono
   S.ruota = () => { const verso = S.ritto ? "landscape" : "portrait"; mem.scrivi("v3.verso", verso); gira(verso); mostra(4500); };
   function segnaAz() { if (!T.inTv() || !S.azs) return; S.az = T.dentro(S.az || 0, 0, S.azs.length - 1); S.azs.forEach((a, i) => { if (a.el) a.el.className = "az" + (a.attiva ? " attiva" : "") + (i === S.az ? " sel" : ""); }); }
@@ -191,8 +191,9 @@
     if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };
   T.su("buco", s => { if (s > 45) T.avviso("Il canale non ha conservato questo pezzo: salto avanti di " + Math.max(1, Math.round(s / 60)) + " min", 5000); });
   T.su("dietro", () => { if (S.canale) T.avviso("Da qui in poi " + S.canale.nome + " si vede in diretta"); });
-  S.pip = () => { const v = L.video; try { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => T.avviso("La finestrella non è disponibile adesso")); } catch (e) {} };
+  S.pip = () => { if (T.guscio) return T.guscio.riduci(); const v = L.video; try { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => T.avviso("La finestrella non è disponibile adesso")); } catch (e) {} };
   S.pieno = si => {
+    if (T.guscio) { S.largo = si === undefined ? !S.largo : si; S.misura(); if (S.largo) { S.com = true; mostra(4500); } gira(S.largo && mem.leggi("v3.verso", "") === "landscape" ? "landscape" : ""); return azioni(); }
     const v = L.video, ora = !!(document.fullscreenElement || document.webkitFullscreenElement); if (si === undefined) si = !(ora || S.largo);
     if (S.tel && (H.requestFullscreen || H.webkitRequestFullscreen || S.ritto || S.largo)) { S.largo = si; S.misura(); if (si) { S.com = true; mostra(4500); azioni(); } }   // iPhone in piedi: niente schermo intero vero, ma il video prende tutta la pagina
     try {
@@ -287,8 +288,10 @@
   setInterval(() => { if (document.hidden) return; if (L.partito) tempo(); if (!$("fascia").hidden || !$("orologio").hidden) S.aggiorna(); }, 1000);
 
   // schermo sempre acceso, tasti multimediali del sistema
-  let luce = null; const accendi = () => { try { if (navigator.wakeLock && !document.hidden && !luce) navigator.wakeLock.request("screen").then(l => { luce = l; l.addEventListener("release", () => { luce = null; }); }).catch(() => {}); } catch (e) {} };
-  document.addEventListener("visibilitychange", () => { if (!document.hidden && L.partito) accendi(); }); T.su("parte", accendi);
+  let luce = null; const accendi = () => { if (T.guscio) return T.guscio.accesa(!L.inPausa()); try { if (navigator.wakeLock && !document.hidden && !luce) navigator.wakeLock.request("screen").then(l => { luce = l; l.addEventListener("release", () => { luce = null; }); }).catch(() => {}); } catch (e) {} };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && L.partito) accendi(); }); T.su("parte", accendi); T.su("pausa", () => { if (T.guscio) accendi(); });
+  // quello che dice il telefono all'app: il tasto (o il gesto) Indietro, e l'entrata e l'uscita dalla finestrella, dove resta solo il video
+  window.__tivuGuscio = (ev, si) => { if (ev === "indietro") S.indietro(); else if (ev === "mini") { S.mini = !!si; if (si) { S.chiudiTutto(); nascondi(); } S.misura(); azioni(); } };
   function sessione(c) {
     const m = navigator.mediaSession; if (!m || !window.MediaMetadata) return; const p = G.ora(c).p, u = D.logo(c);
     try {
@@ -355,7 +358,7 @@
 
   // ---------- timer di spegnimento ----------
   let spT = 0; S.timer = min => { clearTimeout(spT); S.spegneAlle = min ? Date.now() + min * 6e4 : 0; if (min) spT = setTimeout(() => { T.avviso("Buonanotte. Premi un tasto per restare", 20000); S.saluto = setTimeout(S.spegni, 20000); }, Math.max(1000, min * 6e4 - 20000)); };
-  S.spegni = () => { S.spento = true; L.ferma(); L.stato = "spento"; S.chiudiTutto(); nascondi(); $("avviso").hidden = true; $("attesa").hidden = true; $("segnale").hidden = true; try { if (T.app && T.app.dormi) T.app.dormi(); if (luce) luce.release(); } catch (e) {} };
+  S.spegni = () => { S.spento = true; L.ferma(); L.stato = "spento"; S.chiudiTutto(); nascondi(); $("avviso").hidden = true; $("attesa").hidden = true; $("segnale").hidden = true; try { if (T.app && T.app.dormi) T.app.dormi(); if (T.guscio) T.guscio.accesa(false); if (luce) luce.release(); } catch (e) {} };
   S.accendi = () => { S.spento = false; if (S.canale) { L.canale = null; S.vai(S.canale, { subito: true }); } };
   document.addEventListener("keydown", () => { if (S.saluto) { clearTimeout(S.saluto); S.saluto = 0; S.spegneAlle = 0; $("avviso").hidden = true; } }, true);
   zona.addEventListener("pointerdown", () => { if (S.spento) S.accendi(); if (S.saluto) { clearTimeout(S.saluto); S.saluto = 0; S.spegneAlle = 0; } });

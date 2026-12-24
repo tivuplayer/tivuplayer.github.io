@@ -1,0 +1,33 @@
+plugins { id "com.android.application" }
+
+// Tivù per telefoni e tablet Android. Dentro c'e' la stessa app del sito, preparata da tools/pacchetto.js come per LG e Samsung:
+// parte dalla copia nel pacchetto e si aggiorna da sola dal sito, quindi un APK nuovo serve solo se cambia questa cartella.
+// Firma: la chiave vera sta nei segreti di GitHub (TIVU_KS_B64, TIVU_KS_PASS), mai nel repository, che e' pubblico.
+def ks = System.getenv("TIVU_KS_FILE")
+def giro = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+def radice = rootProject.projectDir.parentFile
+def tivu = (new File(radice, "app/base.js").getText("UTF-8") =~ /versione: "([\d.]+)"/)[0][1]
+def pacco = new File(projectDir, "build/pacco")
+
+android {
+    namespace "io.github.tivuplayer.telefono"
+    compileSdk 35
+    defaultConfig {
+        applicationId "io.github.tivuplayer.telefono"
+        minSdk 23
+        targetSdk 35
+        versionCode giro
+        versionName tivu + "." + giro
+    }
+    buildFeatures { buildConfig true }
+    sourceSets { main { assets.srcDirs = [pacco]; res.srcDirs = ["src/main/res", new File(radice, "android/app/src/main/res")] } }   // l'icona e' la stessa dell'app per i televisori
+    signingConfigs { if (ks) vera { storeFile file(ks); storePassword System.getenv("TIVU_KS_PASS"); keyAlias System.getenv("TIVU_KS_ALIAS") ?: "tivu"; keyPassword System.getenv("TIVU_KS_PASS") } }
+    buildTypes {
+        release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard.txt"; signingConfig ks ? signingConfigs.vera : signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
+
+tasks.register("pacchetto", Exec) { workingDir radice; commandLine "node", "tools/pacchetto.js", "android", new File(pacco, "tivu").path }
+tasks.named("preBuild") { dependsOn "pacchetto" }
