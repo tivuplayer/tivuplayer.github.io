@@ -1,0 +1,10 @@
+name: Prova senza email
+on: { push: { paths: [.github/workflows/zitto.yml] } }
+permissions: { contents: read }
+jobs:
+  rossa:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    continue-on-error: true
+    steps:
+      - run: exit 1
