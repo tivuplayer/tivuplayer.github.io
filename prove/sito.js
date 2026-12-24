@@ -31,7 +31,7 @@ const CHI = { tv: { viewport: { width: 1920, height: 1080 }, userAgent: 'Mozilla
     vero('LG: dopo l\'1 vengono 2, 3 e 4', l.map(x => x[0]).join('') === '234' && / ms$/.test(l[0]) && / ms$/.test(l[1]), l); await c.close();
   }
   if (+V.split('.')[0] > 3 || +V.split('.')[1] > 0) {   // la pagina delle app e i file che promette
-    const p = await (await b.newContext()).newPage(); vero('pagina scarica', (await p.goto(B + 'scarica')).ok()); const u = [...new Set(await p.$$eval('a.file', l => l.map(x => x.href)))]; vero('tre file', u.length === 3, u);
+    const p = await (await b.newContext()).newPage(); vero('pagina scarica', (await p.goto(B + 'scarica')).ok()); const u = [...new Set(await p.$$eval('a.file', l => l.map(x => x.href)))]; vero('quattro file', u.length === 4, u);
     for (const x of u) { const r = await fetch(x), d = Buffer.from(await r.arrayBuffer()); vero(x.split('/').pop(), r.ok && d.length > 1e5 && /^(!<ar|PK)/.test(d.slice(0, 4).toString('latin1')), [r.status, Math.round(d.length / 1024) + ' KB']); }
   }
   const r = await (await b.newContext()).newPage(); vero('classica', (await r.goto(B + 'classica.html')).ok()); await b.close(); console.log(ko ? 'SITO: QUALCOSA NON VA' : 'SITO: TUTTO A POSTO'); process.exit(ko ? 1 : 0);

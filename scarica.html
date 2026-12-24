@@ -30,13 +30,13 @@ h2 { font-size: 1.45rem; line-height: 1.25; } h2 + p { color: var(--quieto); mar
 ol { margin: 1.2rem 0 0 1.5rem; max-width: 46rem; } li { margin-bottom: .7rem; padding-left: .3rem; } ol li::marker { color: var(--acceso); font-weight: 700; }
 section a:not(.file) { color: var(--testo); } b { font-weight: 700; } kbd { font: inherit; font-weight: 700; background: var(--piano2); border-radius: .3rem; padding: .05rem .4rem; }
 .nota { border-top: 1px solid var(--riga); margin-top: 1.2rem; padding-top: 1rem; color: var(--quieto); max-width: 46rem; } .nota + .nota { border-top: 0; margin-top: 0; padding-top: .7rem; }
-footer { color: var(--quieto); margin-top: 1.6rem; } footer a { color: var(--testo); } .js section { display: none; } .js section.qui { display: block; }
+.altri { color: var(--quieto); margin: 1.8rem 0 .8rem; } footer { color: var(--quieto); margin-top: 1.6rem; } footer a { color: var(--testo); } .js section { display: none; } .js section.qui { display: block; }
 @media (max-width: 600px) { h1 { font-size: 1.5rem; } section { padding: 1.2rem 1.1rem 1.4rem; } .pagina { padding-top: 1.4rem; } }
 </style>
 </head>
 <body>
 <div class="pagina">
-<header><img src="icon.svg" alt=""><div><h1>Scarica Tivù</h1><p class="capo" id="capo">Ogni televisore vuole la sua app: scegli la marca.</p></div></header>
+<header><img src="icon.svg" alt=""><div><h1>Scarica Tivù</h1><p class="capo" id="capo">Ogni apparecchio vuole la sua app: scegli il tuo.</p></div></header>
 <div class="corpo">
 <ul id="marche" hidden></ul>
 
@@ -108,13 +108,28 @@ footer { color: var(--quieto); margin-top: 1.6rem; } footer a { color: var(--tes
   <p class="nota">Se il tuo Hisense, TCL o Philips ha <b>Google TV</b> o <b>Android TV</b>, scegli quella voce: lì l'app c'è.</p>
 </section>
 
-<section id="telefono" data-nome="Telefono">
-  <h2>Telefono e tablet</h2>
-  <p>Niente file: Tivù si installa dal browser e diventa un'icona come le altre.</p>
-  <button class="file" type="button" id="installa" hidden>Installa Tivù</button>
+<section id="telefono" data-nome="Telefono Android">
+  <h2>Telefoni e tablet Android</h2>
+  <p>Un'app vera: schermo intero senza barre, finestrella sopra le altre app, e si aprono anche i canali che il browser rifiuta. Poi Tivù si aggiorna da sola.</p>
+  <a class="file" href="https://github.com/tivuplayer/tivuplayer.github.io/releases/download/telefono/Tivu-Android.apk">Scarica l'app per Android</a>
+  <p class="nome">Tivu-Android.apk</p>
   <ol>
-    <li><b>Android:</b> apri <a href="./">tivuplayer.github.io</a> con Chrome, tocca <b>⋮</b> e scegli <b>Installa app</b> o <b>Aggiungi a schermata Home</b>.</li>
-    <li><b>iPhone e iPad:</b> apri <a href="./">tivuplayer.github.io</a> con Safari, tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</li>
+    <li>Premi il pulsante qui sopra. Se il browser chiede conferma, scegli di <b>scaricare comunque</b>.</li>
+    <li>Apri il file dalla notifica, oppure da <b>Download</b>.</li>
+    <li>La prima volta il telefono chiede il permesso: tocca <b>Impostazioni</b>, accendi <b>Consenti da questa origine</b> e torna indietro.</li>
+    <li>Tocca <b>Installa</b>. Se Play Protect avvisa che non conosce chi ha fatto l'app, è normale: non arriva dal Play Store. Scegli <b>Altri dettagli</b> e poi <b>Installa comunque</b>.</li>
+  </ol>
+  <p class="nota"><b>Sui Samsung</b> l'installazione può essere fermata da <b>Blocco automatico</b>: spegnilo in Impostazioni, <b>Sicurezza e privacy</b>, installa Tivù e poi riaccendilo.</p>
+  <p class="nota"><b>Chromecast:</b> per mandare un canale alla TV usa Tivù da Chrome. Nell'app questo comando non c'è.</p>
+  <p class="nota"><b>Senza installare file:</b> apri <a href="./">tivuplayer.github.io</a> con Chrome, tocca <b>⋮</b> e scegli <b>Aggiungi a schermata Home</b>.</p>
+</section>
+
+<section id="iphone" data-nome="iPhone e iPad">
+  <h2>iPhone e iPad</h2>
+  <p>Apple non permette di installare app fuori dal suo negozio. Tivù si aggiunge alla schermata Home e si apre come le altre.</p>
+  <ol>
+    <li>Apri <a href="./">tivuplayer.github.io</a> con Safari.</li>
+    <li>Tocca <b>Condividi</b> e poi <b>Aggiungi alla schermata Home</b>.</li>
   </ol>
 </section>
 
@@ -131,14 +146,14 @@ footer { color: var(--quieto); margin-top: 1.6rem; } footer a { color: var(--tes
   var UA = navigator.userAgent, chi = /web0s|webos/i.test(UA) ? "lg" : /tizen/i.test(UA) && /tv/i.test(UA) ? "samsung" : /\bAFT[A-Z0-9]+\b/.test(UA) ? "fire" : /vidaa|hisense|titanos|philipstv|nettv|viera/i.test(UA) && !/android/i.test(UA) ? "hisense" : /android/i.test(UA) && (/tv|bravia|chromecast|mibox/i.test(UA) || (!/mobile/i.test(UA) && !navigator.maxTouchPoints)) ? "google" : "";
   var tel = !chi && (/android|iphone|ipad/i.test(UA) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)), chiesto = location.hash.slice(1), box = document.getElementById("marche"), sez = [].slice.call(document.querySelectorAll("section")), bott = {};
   document.documentElement.className = "js"; box.hidden = false;
-  function mostra(id, vai) { sez.forEach(function (s) { s.className = s.id === id ? "qui" : ""; bott[s.id].setAttribute("aria-pressed", s.id === id); }); if (vai) try { history.replaceState(null, "", "#" + id); } catch (e) {} }
+  function mostra(id, vai) { sez.forEach(function (s) { s.className = s.id === id ? "qui" : ""; bott[s.id].setAttribute("aria-pressed", s.id === id); }); if (vai) try { history.replaceState(null, "", "#" + id); } catch (e) {} if (vai && tel) window.scrollTo(0, 0); }
   sez.forEach(function (s) { var l = document.createElement("li"), b = bott[s.id] = document.createElement("button"); b.type = "button"; b.textContent = s.getAttribute("data-nome"); b.addEventListener("click", function () { mostra(s.id, true); }); l.appendChild(b); box.appendChild(l); });
-  var primo = bott[chiesto] ? chiesto : chi || (tel ? "telefono" : "lg"); mostra(primo);
+  var primo = bott[chiesto] ? chiesto : chi || (tel ? /android/i.test(UA) ? "telefono" : "iphone" : "lg"); mostra(primo);
+  if (tel) { var altri = document.createElement("p"); altri.className = "altri"; altri.textContent = "Per un altro apparecchio:"; box.parentNode.appendChild(altri); box.parentNode.appendChild(box); document.getElementById("capo").textContent = primo === "telefono" ? "Hai un telefono o un tablet Android: questa è la sua app." : primo === "iphone" ? "Hai un iPhone o un iPad." : "La tua TV in chiaro, come app."; }
   if (chi && !chiesto) document.getElementById("capo").textContent = "Ho riconosciuto il tuo televisore: " + { lg: "è un LG.", samsung: "è un Samsung.", google: "ha Google TV o Android TV.", fire: "è una Fire TV.", hisense: "si usa dal browser." }[chi];
   window.addEventListener("hashchange", function () { var h = location.hash.slice(1); if (bott[h]) mostra(h); });
   // telecomando: su e giu' passano da un pulsante all'altro
   if (chi) { bott[primo].focus(); document.addEventListener("keydown", function (e) { var d = { 38: -1, 37: -1, 40: 1, 39: 1 }[e.keyCode]; if (!d) return; var l = [].slice.call(document.querySelectorAll("a, button")).filter(function (x) { return x.offsetParent && !x.hidden; }), i = l.indexOf(document.activeElement), n = l[Math.max(0, Math.min(l.length - 1, i + d))]; if (n) { n.focus(); e.preventDefault(); } }); }
-  var invito = null, inst = document.getElementById("installa"); window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); invito = e; inst.hidden = false; }); inst.addEventListener("click", function () { if (invito) invito.prompt(); });
 })();
 </script>
 </body>
