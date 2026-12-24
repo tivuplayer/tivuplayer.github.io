@@ -182,7 +182,7 @@
     stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
     formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
     misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."],
-    chiuso: ["Non si apre da qui", "Questo canale non si lascia leggere dai siti web. Si vede nell'app Tivù per Google TV."]
+    chiuso: ["Non si apre da qui", "Questo canale non si lascia leggere dai siti web. Si vede con l'app Tivù installata sul televisore."]
   };
   T.su("stato", x => {
     clearTimeout(S.sT); const a = $("attesa");
@@ -191,7 +191,9 @@
     const e = x.errore || {}, senza = navigator.onLine === false, m = senza ? ["Sei senza connessione", "Il canale riparte da solo appena torna internet."] : L.canale && D.spento(L.canale) === 2 ? MOTIVI.chiuso : MOTIVI[e.tipo] || MOTIVI.rete;
     $("sTitolo").textContent = m[0]; $("sTesto").textContent = m[1]; $("segnale").hidden = false;
     const b = $("sAzioni"); T.svuota(b); const t = (n, f) => { const y = T.el("button", "tasto", n); y.type = "button"; y.addEventListener("click", ev => { ev.stopPropagation(); f(); }); b.appendChild(y); return y; };
-    if (T.inTv()) $("sTesto").textContent = m[1] + " Su e giù cambiano canale.";
+    const app = T.inTv() && !T.app && !T.sede && (m === MOTIVI.chiuso || m === MOTIVI.formato);   // dal browser del televisore no, dall'app si'
+    if (app && m === MOTIVI.formato) $("sTitolo").textContent = "Non si apre dal browser";
+    if (T.inTv()) $("sTesto").textContent = app ? "Con l'app Tivù può partire: Menu, App per questo televisore. Su e giù cambiano canale." : m[1] + " Su e giù cambiano canale.";
     else { t("Riprova", () => L.apri(L.canale, { dasolo: true })); t("Canale successivo", () => S.passo(1)); if (e.tipo === "formato" && !T.app && !T.sede) t("Versione classica", () => { location.href = "classica.html"; }); }
     if (!pila.length) mostra(8000);
   });

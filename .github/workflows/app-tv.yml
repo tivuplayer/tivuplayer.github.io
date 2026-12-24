@@ -82,7 +82,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        with: { path: file, merge-multiple: true }
+        with: { path: file, pattern: "Tivu-*", merge-multiple: true }
       - name: Mette i file nella pubblicazione «app»
         env: { GH_TOKEN: "${{ github.token }}", FIRMATA: "${{ secrets.TIVU_KS_B64 != '' }}" }
         run: |
