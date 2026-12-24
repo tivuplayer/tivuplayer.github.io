@@ -165,12 +165,12 @@
     const q = S.passatoSec(c), m = Math.max(q, f ? f.fine - f.inizio - 5 : 0); if (q >= sec - 10) return { p: p, sec: sec, tutto: true };
     return m >= 300 ? { p: p, sec: m, tutto: false } : null;
   };
-  let pT = 0; const guardaPrima = (c, ms) => { clearTimeout(pT); pT = setTimeout(() => {
+  let pT = 0, riprovo = 0; const guardaPrima = (c, ms) => { clearTimeout(pT); pT = setTimeout(() => {
     if (S.canale !== c || !L.partito || T.app || document.hidden || L.dietro()) return; const p = G.ora(c).p;
     const sec = p ? Math.min(daQuando(p) + S.PRIMA * 60, 6 * 3600) : 2 * 3600;   // senza guida non c'e' un inizio, ma la barra serve lo stesso
-    L.quanto(c, sec).then(q => { if (S.canale !== c) return; S.notaPassato(c, q ? q.sec : 0, sec); if (!$("fascia").hidden) { S.aggiorna(); azioni(); } suggerisci(); });
+    L.quanto(c, sec).then(q => { if (S.canale !== c) return; S.notaPassato(c, q ? q.sec : 0, sec); if (!$("fascia").hidden) { S.aggiorna(); azioni(); } suggerisci(); if (L.incerto && riprovo++ < 3) guardaPrima(c, 25000); });
   }, ms); };
-  T.su("parte", c => { if (passato && passato.c !== c) passato = null; guardaPrima(c, 1200); }); T.su("guida", () => { if (S.canale && !passato) guardaPrima(S.canale, 500); }); setInterval(() => { if (S.canale && L.partito) guardaPrima(S.canale, 0); }, 11 * 60000);
+  T.su("parte", c => { if (passato && passato.c !== c) passato = null; riprovo = 0; guardaPrima(c, 1200); }); T.su("guida", () => { if (S.canale && !passato) guardaPrima(S.canale, 500); }); setInterval(() => { if (S.canale && L.partito) guardaPrima(S.canale, 0); }, 11 * 60000);
   // si dice una volta sola, la prima volta che serve: programma cominciato da un pezzo su un canale appena messo
   function suggerisci() { const k = S.capo(); if (!k || !k.tutto || k.sec < 300 || mem.leggi("v3.dettoCapo") || pila.length || S.aperta) return; mem.scrivi("v3.dettoCapo", 1); T.avviso("Vuoi vederlo dall'inizio? " + (T.inTv() ? "Premi OK e scegli Dall'inizio" : "C'è il comando Dall'inizio"), 7000); }
   // la guida sbaglia, a volte di dieci minuti: le prime volte si dice come andare ancora piu' indietro

@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.media.AudioManager;
@@ -65,6 +66,7 @@ public class Telefono extends Activity {
         s.setAllowUniversalAccessFromFileURLs(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false); s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         pagina.addJavascriptInterface(new Ponte(), "TivuTelefono");
         pagina.setWebChromeClient(new WebChromeClient() {
+            @Override public Bitmap getDefaultVideoPoster() { return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888); }   // niente «play» grigio gigante mentre un canale carica
             @Override public boolean onConsoleMessage(ConsoleMessage m) { Log.d(TAG, "pagina: " + m.message()); return true; }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {   // «Aggiungi una lista, da file»
                 if (scelta != null) scelta.onReceiveValue(null); scelta = cb;

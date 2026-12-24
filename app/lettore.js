@@ -159,8 +159,9 @@
     if (d.primo == null) { d.primo = da; d.capo = { base: x.seq, t: qui, tempi: t || (m.tempi = P.tempi(x.seq, r.dur, [])) }; } else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);
   }
   // c'e' quel pezzo, e che ore segna? Si leggono solo i primi byte. {si, ora}
+  let lente = 0;   // risposte che non sono arrivate in tempo: non vuol dire che il pezzo manchi (rete lenta, telefono carico)
   const guarda = (u, scale, tutto) => new Promise(si => {
-    let fatto = false, k = null; const fine = (c, ora, b) => { if (fatto) return; fatto = true; clearTimeout(t); si({ si: c, ora: ora == null ? null : ora, b: b }); try { if (k) k.abort(); } catch (e) {} }, t = setTimeout(() => fine(ci, null), 5000); let ci = false;
+    let fatto = false, k = null; const fine = (c, ora, b) => { if (fatto) return; fatto = true; clearTimeout(t); si({ si: c, ora: ora == null ? null : ora, b: b }); try { if (k) k.abort(); } catch (e) {} }, t = setTimeout(() => { if (!ci) lente++; fine(ci, null); }, 5000); let ci = false;
     try {
       if (window.fetch && window.AbortController && window.ReadableStream) {
         k = new AbortController(); fetch(u, { signal: k.signal }).then(r => {
@@ -217,8 +218,9 @@
     const s = passati[c.k]; if (s && Date.now() - s.t < 6e5 && (s.sec >= sec || s.sec < s.chiesti)) return Promise.resolve(s.sec > 0 ? { sec: Math.min(s.sec, sec), passo: s.passo } : null);
     if (T.app || !MSE || !P) return Promise.resolve(null); const visti = {}, l = (L.canale === c && L.passo ? [L.passo] : []).concat(scaletta(c), (c.rivedi || []).reduce((a, u) => a.concat(passiDi(u)), [])).filter(p => (p.e === "hls" || p.e === "dash") && !p.misto && !visti[p.url] && (visti[p.url] = 1)).slice(0, 6); let m = { sec: 0, passo: null };
     const via = i => i >= l.length || m.sec >= sec ? m : esplora(l[i], sec).catch(() => 0).then(q => { if (q > m.sec) m = { sec: q, passo: l[i] }; return via(i + 1); });
-    const t0 = Date.now(); return Promise.resolve(via(0)).then(() => { const g = passati[c.k]; if (g && g.t >= t0 && g.sec > m.sec && g.passo) return { sec: Math.min(g.sec, sec), passo: g.passo };   // un'altra ricerca, insieme a questa, e' arrivata piu' indietro
-      passati[c.k] = { t: Date.now(), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
+    const t0 = Date.now(), l0 = lente; L.incerto = false; return Promise.resolve(via(0)).then(() => { const g = passati[c.k]; if (g && g.t >= t0 && g.sec > m.sec && g.passo) return { sec: Math.min(g.sec, sec), passo: g.passo };   // un'altra ricerca, insieme a questa, e' arrivata piu' indietro
+      L.incerto = m.sec < sec && lente > l0;   // poco passato, ma qualcuno non ha risposto: vale solo per poco, poi si riguarda
+      passati[c.k] = { t: Date.now() - (L.incerto ? 5.8e5 : 0), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
   };
   // apre il canale «sec» secondi fa; la promessa dice se ce l'ha fatta (0: no, si resta sulla diretta; -1: intanto e' stato chiesto altro)
   let salto = 0;
