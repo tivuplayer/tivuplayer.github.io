@@ -23,5 +23,10 @@ l = c["rai3.it"]; vero("blocco enorme sostituito", not any(p[2] == "RaiNews" for
 # i film di La7 hanno la durata senza pubblicita': il buco prima del programma dopo si chiude; un buco lungo resta (il canale non trasmette)
 open(u, "w").write("<tv>" + can("la7", "La7") + prog("la7", -1, 0.4, "Hook: Capitan Uncino") + prog("la7", 1, 2, "TG La7") + prog("la7", 5, 6, "Film") + "</tv>")
 l = G.prepara([u], ora, G.voluti())[0]["c"]["la7"]; vero("niente buchi corti", l[0][0] + l[0][1] == l[1][0] and l[1][1] == 60, l)
+# dopo mezzanotte la guida del canale comincia dal programma dopo: quello in onda, cominciato ieri sera, lo dicono le altre
+open(u, "w").write("<tv>" + can("la7", "La7") + prog("la7", 1, 2, "La Nottatanza") + prog("la7", 2, 3, "Che tempo fa") + "</tv>")
+open(v, "w").write("<tv>" + can("LA7.HD.it", "La 7") + prog("LA7.HD.it", -3, -2, "Vecchio") + prog("LA7.HD.it", -1, 1.5, "Film della sera", "Una trama abbastanza lunga") + prog("LA7.HD.it", 1.5, 2, "Altro") + "</tv>")
+g, t = G.prepara([u, v], ora, G.voluti()); l = g["c"]["la7"]; vero("in onda dopo mezzanotte", [p[2] for p in l] == ["Film della sera", "La Nottatanza", "Che tempo fa"] and l[0][0] == m(-1) and l[0][1] == 120 and m(-1) in t["la7"], [l, t])
 import ufficiali as U
+vero("di notte si legge anche ieri", U.giorni(0) == (-1, 0, 1) and U.giorni(5) == (-1, 0, 1) and U.giorni(6) == (0, 1) and U.giorni(23) == (0, 1))
 vero("titoli", U.bello("SERENDIPITY - QUANDO L'AMORE E' MAGIA") == "Serendipity: Quando l'Amore è Magia" and U.pulito("Rai 4", "Fire Country S3E4 - Mantenere la calma") == ("Fire Country", "S3 E4 · Mantenere la calma") and U.pulito("Rai 1", "Storie italiane - Puntata del 24/12/2026") == ("Storie italiane", "")); print("guida", "tutto a posto" if not ko else str(ko) + " ko"); sys.exit(1 if ko else 0)

@@ -62,8 +62,9 @@ def la7(nome, slug, giorno):
     return ev
 
 OGGI = datetime.datetime.now(ROMA).date()
+def giorni(ora): return (-1, 0, 1) if ora < 6 else (0, 1)   # di notte e' ancora in onda un programma di ieri, che sta nella pagina di ieri
 def tutte():
-    lav = [(f, n, s, OGGI + datetime.timedelta(days=g)) for f, l in ((rai, RAI), (la7, LA7)) for n, s in l.items() for g in (0, 1)]; ris = {}
+    lav = [(f, n, s, OGGI + datetime.timedelta(days=g)) for f, l in ((rai, RAI), (la7, LA7)) for n, s in l.items() for g in giorni(datetime.datetime.now(ROMA).hour)]; ris = {}
     def uno(x):
         try: return x, x[0](*x[1:])
         except Exception as e: return x, str(e)[:120]

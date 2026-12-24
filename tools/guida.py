@@ -134,6 +134,13 @@ def prepara(files, adesso, nostri=None):
                         d = tr.get(i, {}).get(q[0])
                         if d and len(d) > len(trame.setdefault(gia, {}).get(p[0], "")): trame[gia][p[0]] = d
                         while len(p) > 3 and not p[-1]: p.pop()
+                    # la guida del canale comincia piu' tardi di adesso: quel che e' in onda lo dicono le altre
+                    primo = canali[gia][0][0]; prima = [list(p) for p in pr if p[0] < primo and p[0] + p[1] > ora - 60] if primo > ora else []
+                    if prima and prima[0][0] <= ora:
+                        for p, q in zip(prima, prima[1:] + [canali[gia][0]]):
+                            p[1] = min(p[1], q[0] - p[0])
+                            while len(p) > 3 and not p[-1]: p.pop()
+                        canali[gia][:0] = prima; trame.setdefault(gia, {}).update({p[0]: tr[i][p[0]] for p in prima if p[0] in tr.get(i, {})}); print("  in onda adesso, da un'altra guida:", i, prima[0][2])
                 elif qui(pr) >= 8 and qui(pr) > 3 * qui(canali[gia]):   # «RaiNews, dalle 6 all'1:30»: se l'altra guida e' piu' precisa vale quella
                     for p in pr:
                         while len(p) > 3 and not p[-1]: p.pop()
@@ -170,6 +177,8 @@ def prepara(files, adesso, nostri=None):
         for p, q in zip(l, l[1:]):
             if 0 < q[0] - p[0] - p[1] <= 60: p[1] = q[0] - p[0]; n += 1
     if n: print("buchi chiusi fra un programma e l'altro:", n)
+    ora = adesso // 60; vuoti = sorted(k for k, l in canali.items() if not any(p[0] <= ora < p[0] + p[1] for p in l))
+    if vuoti: print("niente in onda adesso su", len(vuoti), "canali:", ", ".join(vuoti[:20]))
     return {"v": 1, "t": adesso, "nomi": nomi, "c": canali}, trame
 
 if __name__ == "__main__":
