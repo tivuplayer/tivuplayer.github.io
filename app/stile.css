@@ -166,3 +166,16 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .verticale #schermo { bottom: auto; height: 56.25vw; } .verticale #fascia { top: 56.25vw; bottom: auto; padding: .7rem 1rem .6rem; background: var(--piano); height: 11.4rem; } .verticale #fascia[hidden] { display: block !important; } .verticale #fOra { top: .7rem; right: 1rem; }
 .verticale #elenco { top: calc(56.25vw + 11.4rem); } .verticale #elenco[hidden] { display: block !important; } .verticale #audioTocca { top: calc(56.25vw - 3.6rem); } .verticale #audioTocca span { font-size: 1rem; padding: .5rem 1.1rem; } .verticale #numero { top: .6rem; } .verticale #orologio { display: none; }
 .verticale .s-riq #sTesto { font-size: .92rem; } .verticale #sAzioni { margin-top: .6rem; } .verticale .tasto { padding: .45rem .9rem; font-size: .92rem; }
+.verticale #azioni, .ritto #azioni { display: flex; } .verticale .az, .ritto .az { flex: 1 1 0; min-width: 2.5rem; padding: .65rem 0; text-align: center; } .verticale .az:last-child, .ritto .az:last-child { margin-right: 0; }
+.verticale .az.ch { flex-grow: 1.35; background: rgba(246,240,230,.2); } .verticale .az.ch svg { width: 1.9rem; height: 1.9rem; margin: -.25rem 0; }
+/* telefono: comandi sopra il video. La fascia che compare da sola al cambio di canale resta senza pulsanti */
+.tel:not(.verticale):not(.toccato) #azioni { display: none; }
+.tel, .tel body { overscroll-behavior: none; }
+#comandi { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 4; pointer-events: none; } #comandi::before { content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,.32); }
+.verticale #comandi { bottom: auto; height: 56.25vw; }
+#comandi button { position: absolute; top: 50%; width: 4rem; height: 4rem; margin: -2rem 0 0 -2rem; border-radius: 50%; background: rgba(12,10,8,.66); color: var(--testo); pointer-events: auto; } #comandi button:active { background: var(--luce); color: var(--suluce); }
+#comandi svg { position: absolute; top: 50%; left: 50%; width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; } #comandi .k-pausa { left: 50%; } #comandi .k-prec { left: 17%; } #comandi .k-succ { left: 83%; }
+#comandi span { position: absolute; top: 4.3rem; left: 50%; width: 8rem; margin-left: -4rem; font-size: .85rem; font-weight: 600; line-height: 1.2rem; color: var(--testo); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 3px #000; }
+.verticale #comandi .k-pieno { left: auto; right: .4rem; top: auto; bottom: .4rem; width: 2.8rem; height: 2.8rem; margin: 0; } #comandi .k-pieno svg { width: 1.7rem; height: 1.7rem; margin: -.85rem 0 0 -.85rem; }
+.tel:not(.verticale):not(.ritto) #comandi button { top: 34%; } .tel:not(.verticale):not(.ritto) #comandi .k-prec { left: 27%; } .tel:not(.verticale):not(.ritto) #comandi .k-succ { left: 73%; }
+.tel #sAzioni .tasto { height: 2.6rem; padding-top: 0; padding-bottom: 0; vertical-align: middle; } .tasto.freccia { padding-left: .9rem; padding-right: .9rem; } .tasto.freccia svg { width: 1.5rem; height: 1.5rem; vertical-align: middle; }
