@@ -42,3 +42,25 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash prove/google-tv-vera.sh
+  # l'APK per telefoni, preso dall'indirizzo che usa scarica.html
+  telefono:
+    strategy: { fail-fast: false, matrix: { api: [34, 36] } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm install --no-save --no-package-lock --silent playwright@1; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+          D=android-tel/app/build/outputs/apk/release; mkdir -p $D; U=$(grep -oE 'https://[^"]*Tivu-Android\.apk' scarica.html | head -1); echo "da $U"; curl -sSfL -o $D/app-release.apk "$U"; sha256sum $D/app-release.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: SOLO_DISTRIBUIRE=1 NEL_DIARIO=1 node prove/android-tel.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk
