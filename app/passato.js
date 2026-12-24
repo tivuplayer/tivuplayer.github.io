@@ -85,7 +85,7 @@
     const p = punti.concat([[base, 0]]).sort((a, b) => a[0] - b[0]);
     const quando = n => { if (n >= base) return (base - n) * dur; if (n <= p[0][0]) return p[0][1] + (p[0][0] - n) * dur; let i = 0; while (p[i + 1][0] < n) i++; return p[i][1] + (p[i + 1][1] - p[i][1]) * (n - p[i][0]) / (p[i + 1][0] - p[i][0]); };
     const quale = s => { if (s <= 0) return base - s / dur; if (s >= p[0][1]) return p[0][0] - (s - p[0][1]) / dur; let i = 0; while (p[i + 1][1] > s) i++; return p[i + 1][0] - (p[i + 1][0] - p[i][0]) * (s - p[i + 1][1]) / (p[i][1] - p[i + 1][1]); };
-    return { base: base, dur: dur, quando: quando, quale: quale, dura: n => Math.max(0.1, quando(n) - quando(n + 1)) };
+    return { base: base, dur: dur, vero: punti.length > 0, quando: quando, quale: quale, dura: n => Math.max(0.1, quando(n) - quando(n + 1)) };
   };
 
   function vecchio(m, q) { const n = m.r.nomi(m.base - q); if (n.length > 1) m.altri[n[0]] = n.slice(1); m.prima.push("#EXTINF:" + (m.tempi && q < m.base ? m.tempi.dura(q) : m.r.dur).toFixed(5) + ",\n" + (n[0] || "mancante.ts")); }
@@ -98,7 +98,7 @@
     // quelli usciti dalla lista mentre si guardava si tengono com'erano, senza indovinarli
     x.segs.forEach((s, i) => { const q = x.seq + i; if (q <= m.visto) return; while (m.visto + 1 < q) vecchio(m, ++m.visto); m.visto = q;
       const mappa = s.tag.filter(r => /^#EXT-X-MAP/i.test(r))[0], t = s.tag.filter(r => !/^#EXT-X-MAP/i.test(r)); if (mappa && mappa !== m.mappaOra) t.unshift(m.mappaOra = mappa); m.prima.push(t.join("\n") + "\n" + s.u); });
-    if (x.seq < m.da) return testo; const td = Math.max(x.td, Math.ceil(m.r.dur * (m.tempi ? 1.5 : 1))), testa = x.testa.filter(r => !/^#EXT-X-(TARGETDURATION|START)/i.test(r));
+    if (x.seq < m.da) return testo; const td = Math.max(x.td, Math.ceil(m.r.dur * (m.tempi && m.tempi.vero ? 1.5 : 1))), testa = x.testa.filter(r => !/^#EXT-X-(TARGETDURATION|START)/i.test(r));
     return testa.concat(["#EXT-X-TARGETDURATION:" + td, "#EXT-X-MEDIA-SEQUENCE:" + m.da], m.mappa ? [m.mappa] : [], m.data ? [m.data] : [], m.prima.slice(0, x.seq + x.segs.length - m.da)).join("\n") + "\n";
   };
 })();

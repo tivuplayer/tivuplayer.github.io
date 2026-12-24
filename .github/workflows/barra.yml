@@ -3,7 +3,7 @@ name: Barra
 on:
   workflow_dispatch:
   push:
-    paths: [.github/workflows/barra.yml]
+    paths: [prove/barra-veri.js, .github/workflows/barra.yml]
 permissions:
   contents: read
 jobs:
@@ -18,4 +18,4 @@ jobs:
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
           node prove/https.js & sleep 3
-          PARTE=${{ matrix.parte }}/6 node prove/barra-veri.js
+          STORIA=1 PARTE=${{ matrix.parte }}/6 node prove/barra-veri.js

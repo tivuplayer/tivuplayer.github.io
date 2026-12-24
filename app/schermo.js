@@ -188,6 +188,7 @@
   S.sposta = s => {
     const f = L.finestra(), r = f ? f.ritardo : S.ritardo || 0; if (s < 0 && T.barra && (!f || f.pos + s < f.inizio) && S.canale && S.passatoSec(S.canale) > r - s) return T.barra.vai(T.adessoMin() - (r - s) / 60);   // oltre la memoria della diretta
     if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };
+  T.su("buco", s => { if (s > 45) T.avviso("Il canale non ha conservato questo pezzo: salto avanti di " + Math.max(1, Math.round(s / 60)) + " min", 5000); });
   T.su("dietro", () => { if (S.canale) T.avviso("Da qui in poi " + S.canale.nome + " si vede in diretta"); });
   S.pip = () => { const v = L.video; try { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => T.avviso("La finestrella non è disponibile adesso")); } catch (e) {} };
   S.pieno = si => {
