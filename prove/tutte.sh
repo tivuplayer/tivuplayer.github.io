@@ -8,7 +8,7 @@ esito=0; gruppo() { local p=(); for q in "$@"; do timeout 90 node $q > "lavoro/$
 gruppo "telecomando.js zapping" "telecomando.js elenco" "telecomando.js guida"
 gruppo "telecomando.js menu" "telecomando.js audio" "motore.js riserva"
 gruppo "motore.js velocita" "motore.js guasto" "motore.js pausa"
-gruppo "motore.js torna" "motore.js nativo" "dita.js prima" "dita.js tel"
+gruppo "motore.js lenta" "motore.js torna" "motore.js nativo" "dita.js prima" "dita.js tel"
 gruppo "dita.js oriz" "dita.js pc" "app-tv.js ponte"
 gruppo "altro.js liste" "altro.js migra" "altro.js tempo" "altro.js spenti"
 gruppo "altro.js dash" "altro.js sw" "altro.js grande"

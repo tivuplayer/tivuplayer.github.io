@@ -267,7 +267,9 @@
       if (i >= l.length) return finita(peggio || { tipo: "formato" });
       const p = l[i++]; if (p.e === "nativo" && (aud || (usato && T.piatta.tv))) nuovoVideo(); else if (i > 1) vuota();   // sui televisori il lettore di casa vuole un video mai usato da altri
       if (p.e !== "nativo" && p.e !== "app") usato = true;
-      const t1 = Date.now(), ultimo = i >= l.length, sola = !l.slice(i).some(x => x.url !== p.url);
+      // «ultimo» se dopo non c'e' altro da provare: aspettando invano questo indirizzo, i suoi altri motori verrebbero scartati (via, qui sotto).
+      // Un canale con una fonte sola, lenta, deve avere tutto il tempo per partire
+      const t1 = Date.now(), dopo = l.slice(i), sola = !dopo.some(x => x.url !== p.url), ultimo = sola && !dopo.some(x => p.e !== "nativo" && x.e === "nativo" && !tipo(p.url));
       prova(p, mio, o.prova ? 7000 : p.e === "nativo" && sola ? 22000 : ultimo ? 15000 : 5000).then(() => {
         if (mio !== giro) return;
         L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms" + da(p));
