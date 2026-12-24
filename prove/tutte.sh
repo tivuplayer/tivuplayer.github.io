@@ -12,6 +12,8 @@ gruppo "motore.js lenta" "motore.js torna" "motore.js nativo" "dita.js prima" "d
 gruppo "dita.js oriz" "dita.js pc" "app-tv.js ponte"
 gruppo "telefono.js piedi" "telefono.js pieno" "telefono.js iphone"
 gruppo "telefono.js guasto" "telefono.js piccolo" "telefono.js inverti"
+gruppo "sincrono.js senza" "sincrono.js corretto" "sincrono.js tv"
+gruppo "sincrono.js mano" "sincrono.js giri"
 gruppo "altro.js liste" "altro.js migra" "altro.js tempo" "altro.js spenti"
 gruppo "altro.js dash" "altro.js sw" "altro.js grande"
 gruppo "classica.js" "trasmetti.js" "impostazioni.js"

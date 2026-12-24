@@ -14,7 +14,7 @@
     stella: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z", stellaV: "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z",
     audio: "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z", muto: "M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.77v2.06A7 7 0 0 1 19 12zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z",
     pieno: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z", ridotto: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z", pip: "M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14c0 1.1.9 1.98 2 1.98h18A2 2 0 0 0 23 19V5a2 2 0 0 0-2-2zm0 16.01H3V4.98h18v14.03z",
-    menu: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z", dacapo: "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z", cerca: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
+    menu: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z", dacapo: "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z", meno: "M11 18V6l-8.5 6L11 18zm.5-6l8.5 6V6l-8.5 6z", piu: "M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z", cerca: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
     lingua: "M20 4H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z", cast: "M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"
   };
   T.icona = n => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", ICO[n]); s.appendChild(p); return s; };
@@ -61,9 +61,11 @@
   // ---------- fascia ----------
   let fT = 0;
   const minuti = m => m < 1 ? "sta per finire" : m < 60 ? "ancora " + Math.round(m) + " min" : "ancora " + Math.floor(m / 60) + " h" + (Math.round(m % 60) ? " " + Math.round(m % 60) + " min" : "");
+  // l'ora di quello che si vede: indietro rispetto a adesso se si guarda dall'inizio. Si riparte un po' prima del titolo, e quel poco non conta
+  let riparte = null; const oraVista = () => { const m = T.adessoMin() - (S.ritardo || 0) / 60; return riparte && m < riparte[0] && m > riparte[0] - 2.5 ? riparte[0] : m; };
   S.aggiorna = () => {
     const c = S.canale; $("fOra").textContent = T.ora(); $("orologio").textContent = T.ora(); if (!c) return;
-    const m = T.adessoMin() - (S.ritardo || 0) / 60, x = G.ora(c, m), p = x.p, n = String(c.num);
+    const m = oraVista(), x = G.ora(c, m), p = x.p, n = String(c.num);
     $("fNum").textContent = n; $("fNum").className = n.length > 3 ? "lungo" : ""; $("fNome").textContent = p ? c.nome : c.gruppo === "Nazionali" ? "" : c.gruppi.join(" · "); T.logo($("fLogo"), c);
     const st = $("fStella"); st.hidden = !D.ePref(c); if (!st.firstChild) st.appendChild(T.icona("stella"));
     $("fCat").textContent = D.cat !== "tutti" && D.cat !== "nascosti" ? D.nomeCat(D.cat) : ""; dati();
@@ -92,15 +94,15 @@
   // OK: la fascia si apre, con la trama e i comandi
   S.dettagli = () => {
     if (!S.canale) return; S.aperta = true; const f = $("fascia"); f.className = "aperta"; mostra(); clearTimeout(fT); azioni(); S.az = 0; segnaAz();
-    const c = S.canale, p = G.ora(c, T.adessoMin() - (S.ritardo || 0) / 60).p, t = $("fTrama"); t.hidden = true;
+    const c = S.canale, p = G.ora(c, oraVista()).p, t = $("fTrama"); t.hidden = true;
     if (p) G.trama(c, p).then(x => { if (S.aperta && S.canale === c) { t.textContent = x; t.hidden = !x; } });
   };
   function elencoAzioni() {
-    const c = S.canale, t = L.partito ? L.tracce() : { audio: [], sub: [] }, f = L.finestra(), p = c && G.ora(c).p, tv = T.inTv(), l = [];
-    const daCapo = f && p && f.fine - f.inizio > 60 && f.fine - (T.adessoMin() - p[0]) * 60 > f.inizio - 5;
+    const c = S.canale, t = L.partito ? L.tracce() : { audio: [], sub: [] }, tv = T.inTv(), l = [], capo = c && S.capo();
     if (tv) l.push({ i: "lista", n: "Canali", f: () => T.elenco.apri() }, { i: "guida", n: "Guida TV", f: () => T.guidaTv.apri() });
-    if (daCapo) l.push({ i: "dacapo", n: "Da capo", f: S.daCapo });
-    if (S.ritardo > 20) l.push({ i: "play", n: "Torna in diretta", f: () => { L.diretta(); nascondi(); } });
+    if (capo) l.push({ i: "dacapo", n: capo.tutto ? "Dall'inizio" : "Indietro di " + Math.floor(capo.sec / 60) + " min", f: S.daCapo });
+    if (S.ritardo > 20) l.push({ i: "play", n: "Torna in diretta", f: S.inDiretta });
+    if (L.dietro() || S.ritardo > 60) l.push({ i: "meno", n: "Indietro di 30 secondi", muta: 1, f: () => S.sposta(-30) }, { i: "piu", n: "Avanti di 30 secondi", muta: 1, f: () => S.sposta(30) });
     if (S.vert) [-1, 1].forEach(d => { const v = S.accanto(d); if (v) l.push({ i: d < 0 ? "prec" : "succ", n: (d < 0 ? "Canale precedente: " : "Canale successivo: ") + v.num + " " + v.nome, muta: 1, ch: 1, f: () => S.accanto(d, true) }); });
     if (!S.tel) l.push({ id: "pausa", i: L.inPausa() ? "play" : "pausa", n: L.inPausa() ? "Riprendi" : "Pausa", muta: !tv, f: () => { L.pausa(); if (S.aperta) azioni(); } });
     if (!tv) { l.push({ i: L.zitto() ? "muto" : "audio", n: "Audio", muta: 1, f: () => { L.silenzio(); azioni(); } }); if (!S.tel) l.push({ vol: 1 }); }
@@ -141,7 +143,37 @@
   S.ruota = () => { const verso = S.ritto ? "landscape" : "portrait"; mem.scrivi("v3.verso", verso); gira(verso); mostra(4500); };
   function segnaAz() { if (!T.inTv() || !S.azs) return; S.az = T.dentro(S.az || 0, 0, S.azs.length - 1); S.azs.forEach((a, i) => { if (a.el) a.el.className = "az" + (a.attiva ? " attiva" : "") + (i === S.az ? " sel" : ""); }); }
   S.preferito = () => { const c = S.canale; if (!c) return; const si = D.cambiaPref(c); T.avviso(si ? c.nome + " è tra i preferiti" : c.nome + " tolto dai preferiti"); S.aggiorna(); azioni(); };
-  S.daCapo = () => { const p = G.ora(S.canale).p, f = L.finestra(); if (!p || !f) return; L.vaiA(f.fine - (T.adessoMin() - p[0]) * 60); T.avviso("«" + p[2] + "» dall'inizio"); nascondi(); };
+  // ---------- dall'inizio ----------
+  // Si puo' ripartire dall'inizio del programma? Basta la memoria della diretta, oppure i pezzi gia' trasmessi che il canale conserva
+  // (L.quanto): si guarda in sottofondo appena il canale parte, cosi' il comando c'e' anche se il canale e' stato appena messo.
+  const MARGINE = 30; let passato = null;
+  const daQuando = p => (T.adessoMin() - p[0]) * 60 + MARGINE;   // la guida non e' al secondo: si parte un po' prima
+  S.capo = () => {
+    const c = S.canale, p = c && G.ora(c, oraVista()).p, f = L.finestra(); if (!p || T.trasmetti && T.trasmetti.attiva) return null; const sec = daQuando(p);
+    if (f && f.fine - f.inizio > 60 && f.fine - sec + MARGINE > f.inizio - 5) return { p: p, sec: sec, tutto: true };
+    const q = passato && passato.c === c ? passato.sec : 0, m = Math.max(q, f ? f.fine - f.inizio - 5 : 0); if (q >= sec - 10) return { p: p, sec: sec, tutto: true };
+    return m >= 300 ? { p: p, sec: m, tutto: false } : null;
+  };
+  let pT = 0; const guardaPrima = (c, ms) => { clearTimeout(pT); pT = setTimeout(() => {
+    const p = S.canale === c && L.partito && !T.app && !document.hidden && G.ora(c).p; if (!p || L.dietro()) return;
+    L.quanto(c, Math.min(daQuando(p) + 60, 6 * 3600)).then(q => { if (S.canale !== c) return; passato = { c: c, sec: q ? q.sec : 0 }; if (!$("fascia").hidden) azioni(); suggerisci(); });
+  }, ms); };
+  T.su("parte", c => { if (passato && passato.c !== c) passato = null; guardaPrima(c, 1200); }); T.su("guida", () => { if (S.canale && !passato) guardaPrima(S.canale, 500); }); setInterval(() => { if (S.canale && L.partito) guardaPrima(S.canale, 0); }, 11 * 60000);
+  // si dice una volta sola, la prima volta che serve: programma cominciato da un pezzo su un canale appena messo
+  function suggerisci() { const k = S.capo(); if (!k || !k.tutto || k.sec < 300 || mem.leggi("v3.dettoCapo") || pila.length || S.aperta) return; mem.scrivi("v3.dettoCapo", 1); T.avviso("Vuoi vederlo dall'inizio? " + (T.inTv() ? "Premi OK e scegli Dall'inizio" : "C'è il comando Dall'inizio"), 7000); }
+  S.daCapo = () => {
+    const c = S.canale, k = S.capo(); if (!k) return; const f = L.finestra(), t = k.p[2], detto = () => { if (k.tutto) riparte = k.p; S.aggiorna(); T.avviso(k.tutto ? "«" + t + "» dall'inizio" : "Indietro di " + Math.floor(k.sec / 60) + " minuti", 4000); }; nascondi();
+    if (f && f.fine - k.sec + MARGINE > f.inizio - 5) { L.vaiA(f.fine - k.sec); return detto(); }
+    T.avviso("Torno all'inizio…", 9000); L.indietro(c, k.sec).then(si => { if (S.canale !== c) return; if (si) detto(); else { passato = { c: c, sec: 0 }; azioni(); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } });
+  };
+  // dalla guida o dall'elenco: si va sul canale e si riparte dall'inizio di quello che c'e' in onda
+  S.dallInizio = c => {
+    S.vai(c, { subito: true }); const p = G.ora(c).p; if (!p || T.app) return; const sec = daQuando(p); T.avviso("Cerco l'inizio di «" + p[2] + "»…", 9000);
+    L.quanto(c, sec).then(q => { if (S.canale !== c) return 0; passato = { c: c, sec: q ? q.sec : 0 }; return q && q.sec >= 60 ? L.indietro(c, Math.min(sec, q.sec)) : 0; }).then(si => { if (S.canale !== c) return; if (si >= sec - 10) riparte = p; azioni(); T.avviso(si >= sec - 10 ? "«" + p[2] + "» dall'inizio" : si ? "L'inizio non c'è più: riparto da " + Math.floor(si / 60) + " minuti fa" : c.nome + " non conserva l'inizio: lo vedi in diretta", 5000); });
+  };
+  S.inDiretta = () => { riparte = null; L.diretta(); S.ritardo = 0; nascondi(); T.avviso("Sei in diretta"); };
+  S.sposta = s => { if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };
+  T.su("dietro", () => { if (S.canale) T.avviso("Da qui in poi " + S.canale.nome + " si vede in diretta"); });
   S.pip = () => { const v = L.video; try { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => T.avviso("La finestrella non è disponibile adesso")); } catch (e) {} };
   S.pieno = si => {
     const v = L.video, ora = !!(document.fullscreenElement || document.webkitFullscreenElement); if (si === undefined) si = !(ora || S.largo);
@@ -178,7 +210,7 @@
   let zT = 0, zA = 0;
   S.vai = (c, o) => {
     if (!c) return; o = o || {}; const prima = S.canale; if (prima && prima !== c && L.canale === prima) S.precedente = prima;
-    S.canale = c; S.ritardo = 0; S.aperta = false; $("fascia").className = ""; $("fTrama").hidden = true; $("segnale").hidden = true; mostra(); azioni();
+    S.canale = c; S.ritardo = 0; riparte = null; S.aperta = false; $("fascia").className = ""; $("fTrama").hidden = true; $("segnale").hidden = true; mostra(); azioni();
     clearTimeout(zT); const t = Date.now(), fretta = t - zA < 400 && !o.subito; zA = t;
     if (fretta) zT = setTimeout(() => sintonizza(c), 350); else sintonizza(c);
   };
@@ -232,7 +264,7 @@
   T.su("guida", S.aggiorna); T.su("loghi", S.aggiorna); T.su("canali", () => { if (S.canale && D.perChiave[S.canale.k]) S.canale = D.perChiave[S.canale.k]; S.aggiorna(); });
   function tempo() {   // pausa e ritardo rispetto alla diretta
     const f = L.finestra(), b = $("tempoPausa"), p = L.inPausa(); S.ritardo = f && f.ritardo > 20 ? f.ritardo : 0;
-    const r = Math.floor(S.ritardo), t = r >= 60 ? Math.floor(r / 60) + " min " + T.due(r % 60) + " s" : r + " s"; b.hidden = !(p || S.ritardo) || !!S.guida; if (!b.hidden) b.textContent = p ? "In pausa" + (S.ritardo ? " · " + t + " dietro la diretta" : "") : t + " dietro la diretta";
+    const r = Math.floor(S.ritardo), t = r >= 60 ? Math.floor(r / 60) + " min " + T.due(r % 60) + " s" : r + " s"; b.hidden = !(p || (S.ritardo && !$("fascia").hidden)) || !!S.guida; if (!b.hidden) b.textContent = p ? "In pausa" + (S.ritardo ? " · " + t + " dietro la diretta" : "") : t + " dietro la diretta";
   }
   T.su("tempo", tempo);
   setInterval(() => { if (document.hidden) return; if (L.partito) tempo(); if (!$("fascia").hidden || !$("orologio").hidden) S.aggiorna(); }, 1000);
@@ -270,8 +302,8 @@
       case "ok": case "info": case "i": if (T.inTv()) S.dettagli(); else mostra(6000); return true;
       case "rosso": S.preferito(); return true; case "giallo": case "precedente": S.scambia(); return true;
       case "blu": case "menu": T.menu.apri(); return true;
-      case " ": case "playpausa": case "k": L.pausa(); mostra(); return true; case "play": L.pausa(false); return true; case "pausa": L.pausa(true); mostra(); return true; case "stop": L.diretta(); return true;
-      case "riavvolgi": case "j": if (!L.salta(-15)) T.avviso("Questo canale non permette di tornare indietro"); return true; case "avanti": L.salta(15); return true;
+      case " ": case "playpausa": case "k": L.pausa(); mostra(); return true; case "play": L.pausa(false); return true; case "pausa": L.pausa(true); mostra(); return true; case "stop": if (S.ritardo) S.inDiretta(); return true;
+      case "riavvolgi": case "j": S.sposta(-15); mostra(); return true; case "avanti": S.sposta(15); mostra(); return true;
       case "m": case "muto": L.silenzio(); mostra(); return true; case "f": S.pieno(); return true; case "/": case "c": T.cercaTv.apri(); return true;
       case "+": case "-": L.volume(L.volume() + (k === "+" ? 0.05 : -0.05)); mostra(); return true;
     } return false;

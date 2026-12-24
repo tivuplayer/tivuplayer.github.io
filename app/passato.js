@@ -41,33 +41,39 @@
 
   // la regola: dato un pezzo n posti prima del primo della lista, i nomi che puo' avere (il primo e' il piu' probabile)
   P.regola = x => {
-    const s = x.segs; if (x.fine || x.no || !x.seqDetta || s.length < 3) return null; const z = s.map(a => spezza(a.u)), p = z[0];
-    for (let i = 1; i < z.length; i++) if (z[i].osso !== p.osso || z[i].coda !== p.coda) return null;
+    let s = x.segs; if (x.fine || x.no || !x.seqDetta || s.length < 3) return null; let z = s.map(a => spezza(a.u)); const p = z[0];
+    // conta solo il primo tratto continuo: piu' avanti qualche canale infila la pubblicita', con nomi suoi
+    let q = 1; while (q < z.length && z[q].osso === p.osso && z[q].coda === p.coda && !s[q].tag.some(r => /^#EXT-X-DISCONTINUITY/i.test(r))) q++;
+    if (q < 3) return null; s = s.slice(0, q); z = z.slice(0, q);
     const cum = [0]; for (let i = 1; i < s.length; i++) cum.push(cum[i - 1] + s[i - 1].d);
     const dur = cum[s.length - 1] / (s.length - 1), pari = s.slice(0, -1).every(a => Math.abs(a.d - dur) < Math.max(0.06, dur * 0.02)), voci = []; let cresce = false; if (!(dur > 0.5)) return null;
     for (let j = 0; j < p.n.length; j++) {
       const v = z.map(a => a.n[j].v), c = p.n[j]; if (z.some(a => a.n[j].ora !== c.ora) || (!c.ora && v[0] > 9e15)) { if (z.every(a => a.n[j].t === c.t)) { voci.push(null); continue; } return null; }
       if (v.every(a => a === v[0])) { voci.push(null); continue; }
-      const passo = v[1] - v[0]; if (passo > 0 && v.every((a, k) => a === v[0] + passo * k) && (!c.ora || (pari && Math.abs(dur - passo) < 0.02))) { voci.push({ c: c, v: v[0], passo: passo }); cresce = true; continue; }
+      const passo = v[1] - v[0]; if (passo > 0 && v.every((a, k) => a === v[0] + passo * k) && (!c.ora || (pari && Math.abs(dur - passo) < 0.02))) { voci.push({ c: c, v: v[0], passo: passo, ora: c.ora }); cresce = true; continue; }
       if (!pari) return null; const f = frazione(v, v.map((_, k) => k * dur)); if (!f) return null; voci.push({ c: c, v: v[0], f: f }); cresce = true;
     }
     if (!cresce) return null;
     const scrivi = (n, altro) => {
       let i = 0; let male = false;
-      const t = p.osso.replace(/\u0001/g, () => { const a = voci[i], c = p.n[i++]; if (!a) return c.ora ? c.scrivi(c.v) : c.t; const v = a.f ? Math.floor(a.v + a.f.f - n * dur) + altro : a.v - a.passo * n; if (v < 0) male = true; return c.scrivi(v); });
+      const t = p.osso.replace(/\u0001/g, () => { const a = voci[i], c = p.n[i++]; if (!a) return c.ora ? c.scrivi(c.v) : c.t; const v = a.f ? Math.floor(a.v + a.f.f - n * dur) + altro : a.v - a.passo * n + (a.ora ? altro : 0); if (v < 0) male = true; return c.scrivi(v); });
       return male ? "" : t + p.coda;
     };
-    const incerta = voci.some(a => a && a.f);
+    const incerta = voci.some(a => a && (a.f || a.ora));   // un orario puo' sbagliare di un secondo: si tengono pronti i nomi accanto
     return { dur: dur, incerta: incerta, nomi: n => { const l = [scrivi(n, 0)]; if (incerta) l.push(scrivi(n, -1), scrivi(n, 1)); return l.filter(Boolean); } };
   };
 
+  function vecchio(m, q) { const n = m.r.nomi(m.base - q); if (n.length > 1) m.altri[n[0]] = n.slice(1); m.prima.push("#EXTINF:" + m.r.dur.toFixed(5) + ",\n" + (n[0] || "mancante.ts")); }
   // la lista con davanti i pezzi da «da» (numero di sequenza) in poi. «m» e' la memoria di quella lista: regola e pezzi gia' visti
   P.allunga = (testo, m, da) => {
     const x = P.leggi(testo); if (x.fine || x.no || !x.segs.length) return testo;
-    if (!m.r) { m.r = P.regola(x); m.base = x.seq; m.da = da(x, m.r); m.prima = []; m.mappa = (x.segs[0].tag.filter(r => /^#EXT-X-MAP/i.test(r))[0]) || ""; if (!m.r) return testo; for (let q = m.da; q < m.base; q++) m.prima.push("#EXTINF:" + m.r.dur.toFixed(5) + ",\n" + m.r.nomi(m.base - q)[0]); m.visto = m.base - 1; }
+    if (!m.r) { m.r = P.regola(x); m.base = x.seq; m.da = da(x, m.r); m.prima = []; m.altri = {}; m.mappa = m.mappaOra = (x.segs[0].tag.filter(r => /^#EXT-X-MAP/i.test(r))[0]) || ""; if (!m.r) return testo;
+      for (let q = m.da; q < m.base; q++) vecchio(m, q); m.visto = m.base - 1;
+      const g = /^#EXT-X-PROGRAM-DATE-TIME:(.+)$/im.exec(x.segs[0].tag.join("\n")), t = g ? Date.parse(g[1]) : NaN; m.data = t ? "#EXT-X-PROGRAM-DATE-TIME:" + new Date(t - (m.base - m.da) * m.r.dur * 1000).toISOString() : ""; }
     // quelli usciti dalla lista mentre si guardava si tengono com'erano, senza indovinarli
-    x.segs.forEach((s, i) => { const q = x.seq + i; if (q <= m.visto) return; while (m.visto + 1 < q) { m.visto++; m.prima.push("#EXTINF:" + m.r.dur.toFixed(5) + ",\n" + (m.r.nomi(m.base - m.visto)[0] || s.u)); } m.visto = q; m.prima.push(s.tag.filter(r => !/^#EXT-X-(MAP|PROGRAM-DATE-TIME)/i.test(r)).join("\n") + "\n" + s.u); });
+    x.segs.forEach((s, i) => { const q = x.seq + i; if (q <= m.visto) return; while (m.visto + 1 < q) vecchio(m, ++m.visto); m.visto = q;
+      const mappa = s.tag.filter(r => /^#EXT-X-MAP/i.test(r))[0], t = s.tag.filter(r => !/^#EXT-X-MAP/i.test(r)); if (mappa && mappa !== m.mappaOra) t.unshift(m.mappaOra = mappa); m.prima.push(t.join("\n") + "\n" + s.u); });
     if (x.seq < m.da) return testo; const td = Math.max(x.td, Math.ceil(m.r.dur)), testa = x.testa.filter(r => !/^#EXT-X-(TARGETDURATION|START)/i.test(r));
-    return testa.concat(["#EXT-X-TARGETDURATION:" + td, "#EXT-X-MEDIA-SEQUENCE:" + m.da], m.mappa ? [m.mappa] : [], m.prima.slice(0, x.seq + x.segs.length - m.da)).join("\n") + "\n";
+    return testa.concat(["#EXT-X-TARGETDURATION:" + td, "#EXT-X-MEDIA-SEQUENCE:" + m.da], m.mappa ? [m.mappa] : [], m.data ? [m.data] : [], m.prima.slice(0, x.seq + x.segs.length - m.da)).join("\n") + "\n";
   };
 })();

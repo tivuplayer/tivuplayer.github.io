@@ -49,6 +49,7 @@
     const v = (mem.leggi("v3.strade", {}))[c.k], f = T.dati.consiglio(c);
     if (!(v && metti(v.e, v.u)) && f && f.u) metti({ native: "nativo", hls: "hls", dash: "dash", ts: "ts" }[f.e], f.u);
     const rotti = v && v.e === "nativo" ? [] : l.filter(sordo).map(s => s.fonte); if (rotti.length && l.some(s => rotti.indexOf(s.fonte) < 0)) l = l.filter(s => rotti.indexOf(s.fonte) < 0).concat(l.filter(s => rotti.indexOf(s.fonte) >= 0));
+    if (L.ritardo(c)) { const v = s => s.e !== "hls" ? 2 : f && f.da && s.fonte !== f.da ? 1 : 0; l = [0, 1, 2].reduce((a, n) => a.concat(l.filter(s => v(s) === n)), []); }   // l'audio si corregge solo li', e prima sulla fonte misurata
     const mia = (mem.leggi("v3.fonteScelta", {}))[c.k];
     if (mia) { const su = l.filter(s => s.fonte === mia); if (su.length) l = su.concat(l.filter(s => s.fonte !== mia)); }
     return l;
@@ -106,13 +107,18 @@
     const fai = () => { if (document.hidden || !L.partito || inPausa) return; const cambio = Date.now() - ultimoCambio < 20000 && !lenta; [1, -1].forEach(d => { const v = T.dati.vicino(c, d); if (v && v !== c) prepara(v, cambio); }); };
     setTimeout(fai, 400); let giri = 0; if (!lenta) preparo = setInterval(() => { giri++; if (Date.now() - ultimoCambio < 60000 || giri % 5 === 0) fai(); }, 4000);   // fermi su un canale basta tenere fresche le liste, ogni 20 s
   }
-  // hls.js chiede liste e pezzi da qui: se sono gia' pronti non passa dalla rete
-  function caricatori(o) {
+  // hls.js chiede liste e pezzi da qui: se sono gia' pronti non passa dalla rete.
+  // Se si guarda «dall'inizio» (d) la lista arriva gia' allungata coi pezzi trasmessi prima
+  function caricatori(o, d) {
+    const vesti = (x, testo, url) => {
+      if (!d || x.type === "subtitleTrack" || !/#EXTINF/.test(testo)) return testo; const m = d.m[x.url] = d.m[x.url] || {}, t = T.passato.allunga(testo, m, (l, r) => primoPezzo(l, r, d));
+      if (m.altri && !m.pronti) { m.pronti = 1; Object.keys(m.altri).forEach(k => { d.altri[new URL(k, url).href] = m.altri[k].map(v => new URL(v, url).href); }); } return t;
+    };
     const Base = window.Hls.DefaultConfig.loader, st = n => { const t = performance.now(); return { aborted: false, loaded: n, total: n, retry: 0, chunkCount: 1, bwEstimate: 0, loading: { start: t, first: t, end: t }, parsing: { start: 0, end: 0 }, buffering: { start: 0, first: 0, end: 0 } }; };
     o.pLoader = class extends Base {
       load(x, cfg, cb) {
-        const p = fresca(x.url); if (p) { liste[x.url] = p.madre ? p : null; if (!p.madre) delete liste[x.url]; this.context = x; const s = st(p.testo.length); this.stats = s; setTimeout(() => { if (!this.finita) cb.onSuccess({ url: p.url, data: p.testo, code: 200 }, s, x, null); }, 0); return; }
-        const ok = cb.onSuccess; super.load(x, cfg, Object.assign({}, cb, { onSuccess: (r, s, c, n) => { if (typeof r.data === "string" && /#EXT-X-STREAM-INF/i.test(r.data)) tieni(x.url, r.data, r.url); ok(r, s, c, n); } }));
+        const p = fresca(x.url); if (p) { liste[x.url] = p.madre ? p : null; if (!p.madre) delete liste[x.url]; this.context = x; const s = st(p.testo.length); this.stats = s; setTimeout(() => { if (!this.finita) cb.onSuccess({ url: p.url, data: vesti(x, p.testo, p.url), code: 200 }, s, x, null); }, 0); return; }
+        const ok = cb.onSuccess; super.load(x, cfg, Object.assign({}, cb, { onSuccess: (r, s, c, n) => { if (typeof r.data === "string") { if (/#EXT-X-STREAM-INF/i.test(r.data)) tieni(x.url, r.data, r.url); else if (d) r.data = vesti(x, r.data, r.url || x.url); } ok(r, s, c, n); } }));
       }
       abort() { this.finita = true; super.abort(); }
       destroy() { this.finita = true; super.destroy(); }
@@ -121,22 +127,90 @@
       load(x, cfg, cb) {
         const p = !x.rangeEnd && pezzi[x.url];
         if (p && p.dati && Date.now() - p.t < 14000) { delete pezzi[x.url]; this.context = x; const s = st(p.dati.byteLength); this.stats = s; setTimeout(() => { if (!this.finita) cb.onSuccess({ url: x.url, data: p.dati, code: 200 }, s, x, null); }, 0); return; }
-        super.load(x, cfg, cb);
+        const l = d && d.altri[x.url]; if (!l) return super.load(x, cfg, cb);
+        // un pezzo vecchio il cui nome porta un orario arrotondato: se non c'e' si prova il secondo accanto
+        this.context = x; const via = i => {
+          const b = this.sotto = new Base(o); b.load(Object.assign({}, x, { url: i ? l[i - 1] : x.url }), cfg, Object.assign({}, cb, {
+            onSuccess: (r, s, c, n) => { Object.assign(this.stats, s); cb.onSuccess(r, this.stats, x, n); }, onProgress: cb.onProgress && ((s, c, r, n) => { Object.assign(this.stats, s); cb.onProgress(this.stats, x, r, n); }),
+            onError: (e, c, n, s) => { if (!this.finita && i < l.length && e.code >= 400 && e.code < 500) return via(i + 1); if (s) Object.assign(this.stats, s); cb.onError(e, x, n, this.stats); }, onTimeout: (s, c, n) => { Object.assign(this.stats, s); cb.onTimeout(this.stats, x, n); }
+          })); Object.assign(this.stats, b.stats);
+        }; via(0);
       }
-      abort() { this.finita = true; super.abort(); }
-      destroy() { this.finita = true; super.destroy(); }
+      abort() { this.finita = true; if (this.sotto) this.sotto.abort(); super.abort(); }
+      destroy() { this.finita = true; if (this.sotto) this.sotto.destroy(); super.destroy(); }
     };
   }
 
+  // ---------- rivedere dall'inizio ----------
+  // «dietro» c'e' quando si guarda un punto piu' vecchio di quello che il canale pubblica: t e' l'istante che si vede (circa), passo la fonte.
+  let dietro = null; L.dietro = () => !!dietro;
+  const P = T.passato, passati = {};
+  function primoPezzo(x, r, d) {
+    if (!r) return x.seq; const n = Math.max(0, Math.ceil(((Date.now() - d.t) / 1000 - x.durata) / r.dur)); let da = Math.max(0, x.seq - n);
+    if (d.primo == null) d.primo = da; else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);   // qualita' e audio partono dallo stesso pezzo
+  }
+  // c'e' quel pezzo? Bastano le prime righe della risposta
+  const esiste = u => new Promise(si => {
+    const x = new XMLHttpRequest(); let fatto = false; const fine = v => { if (fatto) return; fatto = true; clearTimeout(t); si(v); try { x.abort(); } catch (e) {} }, t = setTimeout(() => fine(false), 5000);
+    try { x.open("GET", u, true); x.onreadystatechange = () => { if (x.readyState >= 2) fine(x.status === 200 || x.status === 206); }; x.onerror = () => fine(false); x.send(); } catch (e) { fine(false); }
+  });
+  function sonda(l, sec) {   // fin dove arrivano i pezzi di questa lista, al massimo «sec» secondi fa
+    const x = P.leggi(l.testo), qui = Math.max(0, x.durata - 3 * (x.td || 4)); if (x.fine || !x.segs.length) return Promise.resolve(0); if (qui >= sec) return Promise.resolve(sec);
+    const r = P.regola(x); if (!r) return Promise.resolve(qui); const c = n => r.nomi(n).reduce((q, u) => q.then(si => si || esiste(new URL(u, l.url).href)), Promise.resolve(false)), n = Math.ceil((sec - x.durata) / r.dur) + 1;
+    return c(n).then(si => { if (si) return sec; let a = 0, b = n, giri = 6; const meta = () => { if (!giri-- || b - a < 2) return Math.max(qui, x.durata + a * r.dur - 60); const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta(); });
+  }
+  function esplora(p, sec) {
+    if (p.e === "dash") return T.prendi(p.url, { ms: 6000 }).then(r => { const m = r.ok && /type="dynamic"/.test(r.testo) && /timeShiftBufferDepth="P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?"/.exec(r.testo); return m ? Math.min(sec, (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) - 30) : 0; });
+    return leggiLista(p.url).then(x => {
+      if (!x) return 0; if (!x.madre) return sonda(x, sec); const v = variante(x); if (!v) return 0;
+      const r = x.testo.split(/\r?\n/), i = r.findIndex(a => a.trim() && a[0] !== "#" && new URL(a.trim(), x.url).href === v), g = i > 0 && (/AUDIO="([^"]+)"/.exec(r.slice(0, i).reverse().find(a => /^#EXT-X-STREAM-INF/i.test(a)) || "") || [])[1];
+      const a = g ? r.filter(q => /^#EXT-X-MEDIA/i.test(q) && /TYPE=AUDIO/.test(q) && q.indexOf('GROUP-ID="' + g + '"') >= 0 && /URI="/.test(q)) : [], s = a.find(q => /DEFAULT=YES/.test(q)) || a[0];
+      return Promise.all([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : []).map(u => leggiLista(u).then(y => y && !y.madre ? sonda(y, sec) : 0))).then(q => Math.min.apply(null, q));
+    });
+  }
+  // quanti secondi indietro si puo' andare su un canale, e con quale fonte: prima quella in onda, poi le altre. Vale qualche minuto
+  L.quanto = (c, sec) => {
+    const s = passati[c.k]; if (s && Date.now() - s.t < 6e5 && (s.sec >= sec || s.sec < s.chiesti)) return Promise.resolve(s.sec > 0 ? { sec: Math.min(s.sec, sec), passo: s.passo } : null);
+    if (T.app || !MSE || !P) return Promise.resolve(null); const visti = {}, l = (L.canale === c && L.passo ? [L.passo] : []).concat(scaletta(c)).filter(p => (p.e === "hls" || p.e === "dash") && !p.misto && !visti[p.url] && (visti[p.url] = 1)).slice(0, 5); let m = { sec: 0, passo: null };
+    const via = i => i >= l.length || m.sec >= sec ? m : esplora(l[i], sec).catch(() => 0).then(q => { if (q > m.sec) m = { sec: q, passo: l[i] }; return via(i + 1); });
+    return Promise.resolve(via(0)).then(() => { passati[c.k] = { t: Date.now(), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
+  };
+  // apre il canale «sec» secondi fa; la promessa dice se ce l'ha fatta, altrimenti si resta sulla diretta
+  L.indietro = (c, sec) => L.quanto(c, sec).then(q => {
+    if (!q || q.sec < Math.min(sec, 60) || L.canale !== c) return 0;
+    const f = L.finestra(); if (L.passo && L.passo.url === q.passo.url && f && f.fine - q.sec > f.inizio) { L.vaiA(f.fine - q.sec); return q.sec; }
+    return new Promise(si => { L.apri(c, { dasolo: true, dietro: { t: Date.now() - q.sec * 1000, passo: q.passo }, esito: ok => { if (!ok) passati[c.k] = { t: Date.now(), sec: 0, chiesti: 1e9, passo: null }; si(ok ? q.sec : 0); } }); });
+  });
+  const riapri = () => L.apri(L.canale, { dasolo: true, dietro: dietro && { t: dietro.t, passo: dietro.passo } });
+
   // ---------- audio in ritardo, per i canali fuori sincrono ----------
+  // Certe fonti trasmettono l'audio in anticipo sull'immagine. Con hls.js lo si scrive gia' spostato nella memoria del video (sposta): vale subito,
+  // senza un tocco, anche sui televisori. Con dash.js e mpegts.js passa da un effetto audio, che il browser accende solo dopo un gesto.
+  // Il lettore dell'apparecchio non lascia correggere niente: per questi canali si comincia da hls.js (scaletta).
   let aud = null, onda = null;
   L.ritardo = c => { const m = mem.leggi("v3.ritardi", {}); if (c.k in m) return m[c.k]; const f = T.dati.consiglio(c); return (f && f.a) || 0; };
-  L.mettiRitardo = (c, ms) => { const m = mem.leggi("v3.ritardi", {}); m[c.k] = T.dentro(ms, 0, 3000); mem.scrivi("v3.ritardi", m); if (L.canale === c) applicaRitardo(); };
-  L.puoRitardare = () => !!(window.AudioContext || window.webkitAudioContext) && !!L.passo && L.passo.e !== "nativo" && L.passo.e !== "app";
+  L.mettiRitardo = (c, ms) => { const m = mem.leggi("v3.ritardi", {}); m[c.k] = T.dentro(ms, 0, 3000); mem.scrivi("v3.ritardi", m); if (L.canale !== c) return; if (!L.passo || L.passo.e !== "hls") return applicaRitardo(); clearTimeout(rT); rT = setTimeout(() => { if (L.canale === c && L.ritardo(c) !== spostato) riapri(); }, 700); };
+  L.puoRitardare = () => !!L.passo && (L.passo.e === "hls" || (!!(window.AudioContext || window.webkitAudioContext) && L.passo.e !== "nativo" && L.passo.e !== "app"));
+  let spostato = 0, rT = 0; L.spostato = () => spostato;
+  function sposta(h, c) {
+    const ms = L.ritardo(c); spostato = 0; if (!ms) return;
+    h.on(window.Hls.Events.BUFFER_CREATED, (_, d) => { const t = d.tracks || {}, b = t.audio && t.audio.buffer; if (!b || !t.video || b._sp) return;
+      try {   // hls.js riscrive questo orologio a ogni pezzo: gli si lascia vedere il suo valore, e sotto se ne aggiunge un po'
+        const P = Object.getOwnPropertyDescriptor(window.SourceBuffer.prototype, "timestampOffset") || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(b), "timestampOffset"), piu = ms / 1000;
+        Object.defineProperty(b, "timestampOffset", { configurable: true, get() { return P.get.call(b) - piu; }, set(v) { P.set.call(b, v + piu); } }); b._sp = ms; b.timestampOffset = 0; spostato = ms;
+      } catch (e) {}
+    });
+    // il primo pezzo comincia con un tratto senza audio: chi ci cade dentro resterebbe fermo ad aspettarlo
+    h.on(window.Hls.Events.FRAG_BUFFERED, () => {
+      if (hls !== h || !spostato || !video) return; const q = video.buffered, t = video.currentTime; let salto = 0;
+      for (let i = 0; i < q.length; i++) { if (q.start(i) <= t && q.end(i) > t + 0.05) return; if (!salto && q.start(i) > t && q.start(i) - t < ms / 1000 + 0.5) salto = q.start(i); }
+      if (salto) video.currentTime = salto + 0.05;
+    });
+  }
   function applicaRitardo() {
-    const ms = L.canale && L.puoRitardare() ? L.ritardo(L.canale) : 0;
+    const ms = L.canale && L.puoRitardare() ? L.ritardo(L.canale) - spostato : 0;
     try {
-      if (!ms) { if (aud) aud.d.delayTime.value = 0; return; }
+      if (ms <= 0) { if (aud) aud.d.delayTime.value = 0; return; }
       if (!onda) { onda = new (window.AudioContext || window.webkitAudioContext)(); onda.onstatechange = applicaRitardo; }
       L.sblocca(); if (!aud && onda.state !== "running") return;   // prima di un tasto il browser lo terrebbe muto: meglio sfasato che senza voce
       if (!aud) { const s = onda.createMediaElementSource(video), d = onda.createDelay(3); s.connect(d); d.connect(onda.destination); aud = { s: s, d: d }; }
@@ -170,7 +244,7 @@
     if (dash) { const d = dash; dash = null; try { d.reset(); } catch (e) {} }
     if (ts) { const t = ts; ts = null; try { t.destroy(); } catch (e) {} }
     if (T.app) try { T.app.ferma(); } catch (e) {}
-    L.passo = null; L.tracceHls = null;
+    L.passo = null; L.tracceHls = null; spostato = 0;
   }
   function vuota() { try { T.svuota(video); video.removeAttribute("src"); video.load(); } catch (e) {} }
 
@@ -203,10 +277,10 @@
         if (vecchio() || fatto) return; const H = window.Hls; if (!H || !H.isSupported()) return ko({ tipo: "formato" });
         const piccolo = T.piatta.tv, o = {
           enableWorker: true, startFragPrefetch: true, testBandwidth: false, abrEwmaDefaultEstimate: stima(), abrBandWidthUpFactor: 0.8, capLevelToPlayerSize: false, capLevelOnFPSDrop: true, fpsDroppedMonitoringPeriod: 4000, fpsDroppedMonitoringThreshold: 0.15,
-          maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
+          startPosition: dietro ? 0 : -1, maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
           manifestLoadingMaxRetry: 1, manifestLoadingTimeOut: 10000, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 4, enableWebVTT: true, enableCEA708Captions: false, renderTextTracksNatively: true
         };
-        caricatori(o); const h = hls = new H(o), E = H.Events, vivo = () => { if (avanza) avanza(); };
+        caricatori(o, dietro); const h = hls = new H(o), E = H.Events; if (L.canale) sposta(h, L.canale); const vivo = () => { if (avanza) avanza(); };
         h.on(E.MANIFEST_PARSED, () => { vivo(); try { h.startLevel = primo(h.levels); h.autoLevelCapping = tetto(h.levels); } catch (e) {} });
         [E.LEVEL_LOADED, E.FRAG_LOADED, E.FRAG_BUFFERED].forEach(e => h.on(e, vivo));
         h.on(E.BUFFER_CODECS, (_, d) => { const a = L.tracceHls || {}; L.tracceHls = { audio: a.audio || !!(d.audio || d.audiovideo), video: a.video || !!(d.video || d.audiovideo) }; });
@@ -229,7 +303,7 @@
         try { d.updateSettings(moderno ? { debug: { logLevel: 0 }, streaming: { delay: { liveDelayFragmentCount: 3 }, retryAttempts: { MPD: 1 } } } : { debug: { logLevel: 0 }, streaming: { liveDelayFragmentCount: 3, retryAttempts: { MPD: 1 } } }); } catch (e) {}
         d.on(E.ERROR, ev => { if (dash !== d) return; const er = (ev && ev.error) || {}, m = String(er.message || er); const x = { det: "dash " + (er.code || "") + " " + m.slice(0, 80), tipo: /protection|key|drm|license/i.test(m) ? "protetto" : /download|manifest|xhr|load/i.test(m) || (er.code >= 10 && er.code < 40) ? "rete" : "formato" }; if (!L.partito) ko(x); else perso(x); });
         try { d.on(E.STREAM_INITIALIZED, () => { if (avanza) avanza(); }); d.on(E.FRAGMENT_LOADING_COMPLETED, () => { if (avanza) avanza(); }); } catch (e) {}
-        d.initialize(video, p.url, true);
+        d.initialize(video, p.url + (dietro ? "#t=posix:" + Math.round(dietro.t / 1000) : ""), true);
       }).catch(() => ko({ tipo: "rete" }));
       else if (p.e === "ts") T.copione(LIB.ts).then(() => {
         if (vecchio() || fatto) return; const M = window.mpegts; if (!M || !M.isSupported()) return ko({ tipo: "formato" });
@@ -258,12 +332,14 @@
     o = o || {}; const mio = ++giro; clearTimeout(riprova); clearInterval(preparo);
     if (!video) nuovoVideo();
     if (!o.dasolo) { ultimoCambio = Date.now(); tentativi = 0; }
+    dietro = o.dietro ? { t: o.dietro.t, passo: o.dietro.passo, m: {}, altri: {} } : null;
     inPausa = false; smonta(); L.canale = c; inProva = !!o.prova; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
     stato("cerco");
-    const l = o.prova || scaletta(c); let peggio = null, i = 0, negato = ""; const diario = L.diario = [], natDubbio = {};
+    const l = o.prova || (dietro ? [dietro.passo] : scaletta(c)); let peggio = null, i = 0, negato = ""; const diario = L.diario = [], natDubbio = {};
     const avanti = () => {
       if (mio !== giro) return;
+      if (i >= l.length && dietro) { if (o.esito) o.esito(false); else T.di("dietro", false); return L.apri(c, { dasolo: true }); }   // indietro non si va: si torna alla diretta
       if (i >= l.length) return finita(peggio || { tipo: "formato" });
       const p = l[i++]; if (p.e === "nativo" && (aud || (usato && T.piatta.tv))) nuovoVideo(); else if (i > 1) vuota();   // sui televisori il lettore di casa vuole un video mai usato da altri
       if (p.e !== "nativo" && p.e !== "app") usato = true;
@@ -273,11 +349,11 @@
       prova(p, mio, o.prova ? 7000 : p.e === "nativo" && sola ? 22000 : ultimo ? 15000 : 5000).then(() => {
         if (mio !== giro) return;
         L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms" + da(p));
-        const s = mem.leggi("v3.strade", {}); if (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
+        const s = mem.leggi("v3.strade", {}); if (!dietro && (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e)) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
         if (p.e === "nativo") segnaSordo(p.url, false); else if (negato && negato !== p.url) segnaSordo(negato, true);
         if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
         else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
-        segnaGuasto(c, false); ultimoBuono = Date.now(); if (inProva) { L.stato = ""; return stato("ok"); } T.dati.esito(c, true); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
+        segnaGuasto(c, false); ultimoBuono = Date.now(); if (inProva) { L.stato = ""; return stato("ok"); } T.dati.esito(c, true); applicaRitardo(); if (dietro) { if (p.e === "dash") { const f = L.finestra(), v = f && f.fine - (Date.now() - dietro.t) / 1000; if (f && Math.abs(f.pos - v) > 45) L.vaiA(v); } if (o.esito) o.esito(true); } L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); if (!dietro) preparaVicini(c);
         // immagine senza audio: spesso e' un audio che il browser non sa decodificare ma il televisore si'
         if (p.e === "hls") setTimeout(() => { if (mio === giro && L.tracceHls && L.tracceHls.video && !L.tracceHls.audio && nativo(p.url) && !p.sordo) { p.sordo = true; const st = mem.leggi("v3.strade", {}); st[c.k] = { e: "nativo", u: p.fonte }; mem.scrivi("v3.strade", st); L.apri(c, { dasolo: true }); } }, 4000);
       }, e => {
@@ -309,15 +385,18 @@
   function perso(e) {   // il canale andava e si e' interrotto: si riapre subito, poi con piu' calma
     if (!L.partito) return; const c = L.canale; stato("attesa");
     const mio = ++giro; smonta(); L.partito = false; if (tentativi++ > 4) return finita(e === "fine" ? { tipo: "rete" } : e);
-    riprova = setTimeout(() => { if (mio === giro) L.apri(c, { dasolo: true }); }, tentativi === 1 ? 200 : 2500);
+    if (dietro) dietro.t += 1000 * (tentativi > 1 ? 20 : 1);   // un pezzo che non c'e' si scavalca
+    riprova = setTimeout(() => { if (mio === giro) riapri(); }, tentativi === 1 ? 200 : 2500);
   }
+  const bordo = () => { const d = hls && hls.latestLevelDetails, f = d ? null : L.finestra(); return d ? d.edge : f ? f.fine : 0; };
   function sorveglia(mio) {
     clearInterval(guardia); if (T.app) return; let ult = -1, fermo = 0, sali = 0, attesaSali = 12000;
     guardia = setInterval(() => {
       if (mio !== giro || !L.partito) return; if (video.paused || inPausa || document.hidden) { fermo = 0; ult = video.currentTime; return; }
-      const t = video.currentTime; if (t !== ult) { if (fermo > 3) stato("ok"); ult = t; fermo = 0; } else fermo++;
+      const t = video.currentTime; if (dietro) { const b = bordo(); if (b) dietro.t = Date.now() - (b - t) * 1000; }
+      if (t !== ult) { if (fermo > 3) stato("ok"); ult = t; fermo = 0; } else fermo++;
       if (fermo === 3) stato("attesa");
-      if (fermo === 7 && hls) { try { hls.startLoad(); const v = hls.liveSyncPosition; if (v && Math.abs(v - t) > 8) video.currentTime = v; } catch (e) {} }
+      if (fermo === 7 && hls) { try { hls.startLoad(); const v = hls.liveSyncPosition; if (v && !dietro && Math.abs(v - t) > 8 && v - t < 60) video.currentTime = v; } catch (e) {} }   // chi sta guardando da capo resta dov'e'
       if (fermo >= 14) { fermo = 0; perso({ tipo: "rete" }); return; }
       if (hls && hls.levels && Date.now() - sali > 8000) {   // quando la linea lo permette si risale di qualita' senza aspettare minuti
         sali = Date.now(); segnaBanda(hls.bandwidthEstimate); const h = hls, cur = h.currentLevel;
@@ -343,11 +422,12 @@
     if (T.app) { try { const x = JSON.parse(T.app.finestra()); return x && x.fine ? x : null; } catch (e) { return null; } }
     if (!video || !L.partito) return null; const s = video.seekable; if (!s || !s.length) return null;
     let a = s.start(0), b = s.end(s.length - 1); if (hls && hls.liveSyncPosition) b = Math.min(b, hls.liveSyncPosition + 1);
+    if (dash && b - a > 60) { let d = 0; try { d = dash.getTargetLiveDelay(); } catch (e) {} b -= T.dentro(d || 12, 6, 40); }   // proprio sul filo della diretta i pezzi non ci sono ancora
     if (!isFinite(b) || b <= a) return null; return { inizio: a, fine: b, pos: video.currentTime, ritardo: Math.max(0, b - video.currentTime), durata: b - a };
   };
   L.vaiA = t => { const f = L.finestra(); if (!f) return false; t = T.dentro(t, f.inizio + 1, f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
-  L.diretta = () => { const f = L.finestra(); if (f) L.vaiA(f.fine); };
+  L.diretta = () => { if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
   L.registrato = () => !T.app && !!video && isFinite(video.duration) && video.duration > 0 && !(hls && hls.liveSyncPosition != null) && !dash;
   L.audioOn = () => { if (!L.muto) return false; L.muto = false; if (video) { video.muted = false; const q = video.play(); if (q && q.catch) q.catch(() => { video.muted = true; L.muto = true; T.di("muto", true); video.play(); }); } L.sblocca(); T.di("muto", false); return true; };
   L.silenzio = si => { if (si === undefined) si = !video.muted; L.muto = false; video.muted = si; if (T.app) T.app.muto(si); T.di("muto", false); T.di("volume"); };
@@ -377,10 +457,10 @@
     if (!L.canale || L.stato === "fermo" || L.stato === "spento") return;
     if (document.hidden) { via = Date.now(); if (T.piatta.tv && !T.app) { giro++; smonta(); vuota(); L.partito = false; } return; }
     if (T.app) return;
-    if (T.piatta.tv) { L.apri(L.canale, { dasolo: true }); return; }
+    if (T.piatta.tv) { riapri(); return; }
     if (inPausa) return;   // se l'avevi messo in pausa tu, resta in pausa
-    const lungo = Date.now() - via > 60000; if (L.partito && lungo) L.diretta();
-    if (!L.partito) L.apri(L.canale, { dasolo: true }); else if (video.paused) { const q = video.play(); if (q && q.catch) q.catch(() => T.di("tocca", true)); }
+    const lungo = Date.now() - via > 60000; if (L.partito && lungo && !dietro) L.diretta();
+    if (!L.partito) riapri(); else if (video.paused) { const q = video.play(); if (q && q.catch) q.catch(() => T.di("tocca", true)); }
   });
   window.__tivuApp = (ev, dati) => { let x = null; try { x = dati ? (typeof dati === "string" ? JSON.parse(dati) : dati) : null; } catch (e) {} if (x && x.n && x.n !== L.nApp) return; if (ev === "tracce") return T.di("tracce"); if (L.daApp) L.daApp(ev, x); };
   L.avvia = () => { if (!video) nuovoVideo(); video.volume = T.dentro(+T.cfg.volume || 1, 0.05, 1); if (!T.app) T.copione(LIB.hls).catch(() => {}); };

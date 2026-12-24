@@ -1,0 +1,25 @@
+// Su quali canali veri «Dall'inizio» funziona davvero? L'app apre ogni canale, torna indietro di MINUTI e si guarda se il video scorre.
+// Serve la rete vera. Da fuori Italia Rai (fonte ufficiale), Mediaset e altri sono bloccati e non contano.
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), S = path.join(__dirname, 'lavoro'), N = +process.env.INSIEME || 5, MIN = +process.env.MINUTI || 25, SOLO = process.env.SOLO ? new RegExp(process.env.SOLO, 'i') : null; fs.mkdirSync(S, { recursive: true });
+(async () => {
+  const PEM = path.join(S, 'c.pem'), mio = fs.existsSync(PEM) ? ['--ignore-certificate-errors-spki-list=' + require('crypto').createHash('sha256').update(new (require('crypto').X509Certificate)(fs.readFileSync(PEM)).publicKey.export({ type: 'spki', format: 'der' })).digest('base64')] : [];
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', ...mio] }), esiti = []; let coda = null; const sito = process.env.SITO || 'https://localhost:8443/';
+  const lavora = async () => {
+    const c = await b.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }); await c.addInitScript(() => { localStorage.setItem('tivu.v3.chiesto', 'true'); localStorage.setItem('tivu.v3.sintoniaChiesta', 'true'); localStorage.setItem('tivu.v3.dettoCapo', '1'); }); const p = await c.newPage(); p.on('pageerror', e => console.log('ERRORE PAGINA', String(e.stack).slice(0, 300)));
+    let pezzi = []; p.on('response', r => { const u = r.url(); if (/\.(ts|m4s|mp4|aac)(\?|$)/.test(u)) pezzi.push(r.status() + ' ' + u.split('?')[0].slice(-60)); });
+    await p.goto(sito); await p.waitForFunction(() => window.T && T.dati.canali.length, null, { timeout: 20000 }); const tutti = await p.evaluate(() => T.dati.canali.map(c => [c.num, c.nome])); if (!coda) coda = tutti.filter(x => !SOLO || SOLO.test(x[1])).map(x => x[0]);
+    for (let n; (n = coda.shift());) try {
+      await p.evaluate(n => T.schermo.vai(T.dati.numero(n), { subito: true }), n); await p.waitForFunction(n => T.lettore.canale && T.lettore.canale.num === n && (T.lettore.partito || T.lettore.stato === 'errore'), n, { timeout: 20000 }).catch(() => {});
+      const x = await p.evaluate(() => ({ num: T.schermo.canale.num, nome: T.schermo.canale.nome, ok: T.lettore.partito })); esiti.push(x); if (!x.ok) continue; await p.waitForTimeout(600);
+      const q = await p.evaluate(async m => { const t = Date.now(), q = await T.lettore.quanto(T.lettore.canale, m * 60); return { sec: q ? Math.round(q.sec) : 0, ms: Date.now() - t, e: q && q.passo && q.passo.e, u: q && q.passo && q.passo.url.split('/')[2] }; }, MIN); Object.assign(x, q); if (q.sec < 300) continue;
+      pezzi = []; const r = await p.evaluate(async () => { const t = Date.now(), s = await Promise.race([T.lettore.indietro(T.lettore.canale, 1e9 && (await T.lettore.quanto(T.lettore.canale, 60 * 25)).sec), new Promise(r => setTimeout(() => r(-1), 25000))]); return { s, ms: Date.now() - t }; }); x.torna = r.s; x.msTorna = r.ms; x.primo = pezzi[0];
+      const st = () => p.evaluate(() => { const f = T.lettore.finestra(); return { t: T.lettore.video.currentTime, r: f ? Math.round(f.ritardo) : -1, st: T.lettore.stato, d: T.lettore.dietro(), p: T.lettore.partito }; }); if (!(r.s > 0)) continue; await p.waitForTimeout(500); const a = await st(); await p.waitForTimeout(14000); const z = await st(); x.va = z.t - a.t; x.ritardo = z.r; x.dietro = z.d; x.no = pezzi.filter(y => !/^20/.test(y)).length + '/' + pezzi.length;
+      await p.evaluate(() => T.lettore.diretta()); await p.waitForFunction(() => T.lettore.partito && !T.lettore.dietro() && T.lettore.video.currentTime > 0, null, { timeout: 15000 }).then(() => { x.diretta = true; }, () => { x.diretta = false; });
+    } catch (e) { console.log('INTOPPO', n, e.message.slice(0, 120)); }
+    await c.close();
+  };
+  await Promise.all(Array.from({ length: N }, (_, i) => new Promise(r => setTimeout(r, i * 900)).then(lavora))); await b.close();
+  const l = esiti.sort((a, b) => a.num - b.num), va = x => x.torna > 0 && x.va > 11.5 && x.va < 17 && x.diretta, cand = l.filter(x => x.sec >= 300), tutto = l.filter(x => x.sec >= MIN * 60 - 1);
+  console.log(`DA CAPO: partono ${l.filter(x => x.ok).length} su ${l.length}; si torna indietro di ${MIN} minuti su ${tutto.length}, di almeno 5 su ${cand.length}; provati e buoni ${cand.filter(va).length}`); const riga = x => `  ${x.num} ${x.nome} | ${x.e} ${x.u} | fino a ${Math.round(x.sec / 60)} min, saputo in ${x.ms} ms | torna ${x.torna} in ${x.msTorna} ms, in 14 s avanza di ${x.va === undefined ? '-' : x.va.toFixed(1)}, ritardo ${x.ritardo}, dietro ${x.dietro}, pezzi mancati ${x.no}, diretta ${x.diretta} | ${x.primo || ''}`;
+  console.log('NON VANNO'); cand.filter(x => !va(x)).forEach(x => console.log(riga(x))); console.log('VANNO'); cand.filter(va).forEach(x => console.log(riga(x))); console.log('SENZA PASSATO ' + l.filter(x => x.ok && x.sec < 300).map(x => x.nome).join(', '));
+})().catch(e => { console.log('ERRORE', e.message); process.exit(1); });
