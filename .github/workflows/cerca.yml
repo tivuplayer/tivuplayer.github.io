@@ -1,0 +1,17 @@
+# Cerca indirizzi migliori per i canali: si lancia a mano da Actions, stampa e non cambia niente.
+name: Cerca fonti
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/cerca.js, .github/workflows/cerca.yml]
+permissions:
+  contents: read
+jobs:
+  cerca:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/cerca.js lista.m3u
