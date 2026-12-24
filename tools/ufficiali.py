@@ -30,9 +30,11 @@ def bello(t):
         out.append(q)
     return " ".join(out).replace(" - ", ": ", 1)
 
+PUNTATA = re.compile(r"\s*-?\s*Puntata del (\d\d/\d\d/\d{4}|\S*…)")
 def pulito(nome, t):
     """«Delitti in Paradiso S10E4 - Mistero in onda» -> titolo e nota; via «Puntata del 24/12/2026»"""
-    t = re.sub(r"\s*-?\s*Puntata del \d\d/\d\d/\d{4}", "", t).strip(" -"); m = re.match(r"(.{2,}?)\s*-?\s*S(\d+)\s?E(\d+)\b\s*-?\s*(.*)$", t)
+    if len(t) == 40: t = t.rsplit(" ", 1)[0].rstrip(" -:,(") + "…"   # la Rai taglia i nomi a 40 lettere
+    t = PUNTATA.sub("", t).strip(" -"); m = re.match(r"(.{2,}?)\s*-?\s*S(\d+)\s?E(\d+)\b\s*-?\s*(.*)$", t)
     if t == "Telegiornale": t = {"Rai 1": "TG1", "Rai 2": "TG2", "Rai 3": "TG3"}.get(nome, t)
     return (m[1], ("S%s E%s · %s" % (m[2], m[3], m[4])).strip(" ·")) if m else (t, "")
 

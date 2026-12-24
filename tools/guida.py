@@ -130,7 +130,7 @@ def prepara(files, adesso, nostri=None):
                     for p in canali[gia]:
                         q = next((q for q in pr if abs(q[0] - p[0]) <= 30 and simili(q[2], p[2])), None)
                         if not q: continue
-                        p += [""] * (5 - len(p)); p[3] = p[3] or q[3]; p[4] = p[4] or q[4]
+                        p += [""] * (5 - len(p)); p[3] = p[3] or q[3]; p[4] = p[4] or re.sub(r"^Puntata del [\d/]+$", "", q[4])
                         d = tr.get(i, {}).get(q[0])
                         if d and len(d) > len(trame.setdefault(gia, {}).get(p[0], "")): trame[gia][p[0]] = d
                         while len(p) > 3 and not p[-1]: p.pop()
