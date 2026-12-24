@@ -97,7 +97,8 @@
 
   // ---------- categorie ----------
   const TIPI = [["film", "Cinema e serie"], ["sport", "Sport"], ["bimbi", "Bambini"], ["notizie", "Notizie"], ["cultura", "Cultura"], ["musica", "Musica"]];
-  const visibile = c => D.nascosti.indexOf(c.k) < 0, buono = c => visibile(c) && !D.spento(c);   // cio' che non si apre sta fuori dagli elenchi, in fondo, fra i «senza segnale»
+  const visibile = c => D.nascosti.indexOf(c.k) < 0, saldo = c => D.propria && c.num < 10,   // i canali dall'1 al 9 ci sono sempre, anche se qui non partono: su un televisore Rai 2 non sparisce
+    perso = c => D.spento(c) && !saldo(c), buono = c => visibile(c) && !perso(c);   // cio' che non si apre sta fuori dagli elenchi, in fondo, fra i «senza segnale»
   D.categorie = () => {
     const l = [{ id: "tutti", nome: "Tutti i canali" }], ha = f => D.canali.some(c => buono(c) && f(c));
     if (D.pref.some(k => D.perChiave[k])) l.push({ id: "pref", nome: "Preferiti" });
@@ -111,13 +112,13 @@
     const fatti = { Nazionali: 1, "Web TV": 1 }; if (D.propria) fatti.Sport = 1; if (T.cfg.regione) fatti[T.cfg.regione] = 1;
     const altri = []; D.canali.forEach(c => c.gruppi.forEach(g => { if (buono(c) && !(D.propria && fatti[g]) && altri.indexOf(g) < 0) altri.push(g); }));
     if (D.propria) altri.sort(); altri.forEach(g => l.push({ id: "g:" + g, nome: g }));
-    if (D.canali.some(c => visibile(c) && D.spento(c))) l.push({ id: "spenti", nome: "Senza segnale" });
+    if (D.canali.some(c => visibile(c) && perso(c))) l.push({ id: "spenti", nome: "Senza segnale" });
     if (D.nascosti.some(k => D.perChiave[k])) l.push({ id: "nascosti", nome: "Nascosti" });
     return l;
   };
   D.nomeCat = id => { const x = D.categorie().filter(c => c.id === id)[0]; return x ? x.nome : ""; };
   D.della = id => {
-    if (id === "nascosti") return D.canali.filter(c => !visibile(c)); if (id === "spenti") return D.canali.filter(c => visibile(c) && D.spento(c));
+    if (id === "nascosti") return D.canali.filter(c => !visibile(c)); if (id === "spenti") return D.canali.filter(c => visibile(c) && perso(c));
     if (id === "pref") return D.pref.map(k => D.perChiave[k]).filter(c => c && visibile(c)).sort((a, b) => a.num - b.num);
     if (id === "recenti") return D.recenti.map(k => D.perChiave[k]).filter(c => c && visibile(c));
     const g = id.slice(0, 2) === "g:" ? id.slice(2) : "", t = id.slice(0, 2) === "c:" ? id.slice(2) : "";
@@ -130,7 +131,7 @@
     const g = D.giro; if (!g.length) return null; let i = g.indexOf(c);
     if (i < 0) { i = 0; while (i < g.length && c && g[i].num < c.num) i++; if (passo > 0) i--; }
     const n = g.length, a = k => g[((i + passo * k) % n + n) % n];
-    for (let k = 1; k < n; k++) if (!D.spento(a(k))) return a(k);   // i canali spenti si saltano, come dopo la sintonia di un televisore
+    for (let k = 1; k < n; k++) if (!perso(a(k))) return a(k);   // i canali spenti si saltano, come dopo la sintonia di un televisore
     return a(1);
   };
 
@@ -139,6 +140,9 @@
   // se qui un canale e' partito vale tre giorni, se non parte tre volte di fila lo si salta per sei ore; la sintonia
   // (app/sintonia.js) vale una settimana.
   const TRE = 3 * 864e5, qui = mem.leggi("v3.provati", {}), leggeDaSolo = !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl"); let fuori = {};
+  // una versione nuova puo' aver corretto proprio i canali che qui non partivano: si riprovano tutti
+  const di = mem.leggi("v3.provatiDi", "");
+  if (di !== T.versione) { for (const k in qui) if (qui[k].n) delete qui[k]; mem.scrivi("v3.provati", qui); mem.togli("v3.natNo"); if (di) mem.togli("v3.sintonia"); mem.scrivi("v3.provatiDi", T.versione); }
   const mettiStato = d => { fuori = {}; if (!d || Date.now() - d.t * 1000 > TRE) return; (d.spenti || []).forEach(u => { fuori[u] = 1; }); if (!T.app && !T.sede) (d.chiusi || []).forEach(u => { fuori[u] = 2; }); };
   mettiStato(mem.leggi("v3.stato", null));
   D.spento = c => {   // 0 acceso, 1 spento, 2 chiuso ai siti (se il browser ha un lettore suo si prova almeno una volta)

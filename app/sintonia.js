@@ -91,7 +91,7 @@
     L.ferma(); if (L.video && !L.muto) L.video.muted = false; Z.lavora = false; $("zResta").textContent = ""; $("zBarra").style.width = "100%";
     if (si < Math.min(10, l.length * .1)) { testo("Non ho trovato quasi niente", "Sembra un problema della rete, non dei canali: non cambio l'elenco. Controlla la connessione e riprova."); return azioni([["Riprova", () => { S.chiudi(Z); Z.apri(); }], ["Chiudi", () => S.chiudi(Z)]]); }
     mem.scrivi("v3.sintonia", Date.now()); D.sintonizzati(r, true); const no = l.filter(c => r[c.k] === false), grandi = no.filter(c => c.num < 60);
-    testo(si + " " + canali(si) + " si vedono da qui", (no.length ? no.length + " non rispondono: li trovi in fondo all'elenco, fra i «Senza segnale». " : "Rispondono tutti. ") + (grandi.length ? "Fra i nazionali mancano " + grandi.map(c => c.nome).join(", ") + "." : ""));
+    testo(si + " " + canali(si) + " si vedono da qui", (no.length ? no.length + " non rispondono: li trovi in fondo all'elenco, fra i «Senza segnale»" + (no.some(c => c.num < 10) ? "; quelli dall'1 al 9 restano al loro posto. " : ". ") : "Rispondono tutti. ") + (grandi.length ? "Fra i nazionali mancano " + grandi.slice(0, 8).map(c => c.nome).join(", ") + (grandi.length > 8 ? " e altri " + (grandi.length - 8) : "") + "." : ""));
     const c = prima && r[prima.k] !== false ? prima : D.numero(1) && r[(D.numero(1) || {}).k] ? D.numero(1) : D.giro[0]; chiusa = () => { if (c) S.vai(c, { subito: true }); }; azioni([["Guarda la TV", () => S.chiudi(Z)]]);
   }
 
