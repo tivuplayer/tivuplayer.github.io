@@ -14,4 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
-      - run: node prove/la7.js 4
+      - run: |
+          node prove/https.js & sleep 3
+          SITO=https://localhost:8443/ node prove/la7.js 4

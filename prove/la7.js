@@ -3,7 +3,7 @@ const { chromium } = require('playwright'); const B = process.env.SITO || 'https
 (async () => {
   const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] }); let ok = 0, ko = 0;
   for (let g = 0; g < GIRI; g++) {
-    const c = await b.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', viewport: { width: 1920, height: 1080 }, userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) 108.0.5359.1/8.0 TV Safari/537.36' }), p = await c.newPage();
+    const c = await b.newContext({ ignoreHTTPSErrors: true, locale: 'it-IT', timezoneId: 'Europe/Rome', viewport: { width: 1920, height: 1080 }, userAgent: 'Mozilla/5.0 (SMART-TV; LINUX; Tizen 8.0) AppleWebKit/537.36 (KHTML, like Gecko) 108.0.5359.1/8.0 TV Safari/537.36' }), p = await c.newPage();
     await c.addInitScript(() => { localStorage.setItem('tivu.v3.chiesto', 'true'); localStorage.setItem('tivu.v3.sintoniaChiesta', 'true'); });
     await p.goto(B); await p.waitForFunction(() => window.T && T.dati && T.dati.canali.length > 100, null, { timeout: 20000 });
     await p.evaluate(() => {
@@ -15,12 +15,13 @@ const { chromium } = require('playwright'); const B = process.env.SITO || 'https
       XMLHttpRequest.prototype.open = function (m, u) { const a = Date.now(); this.addEventListener('loadend', () => { if (/m3u8|\.ts/.test(u) && (this.status !== 200 && this.status !== 206 || Date.now() - a > 1500)) d('xhr ' + this.status + ' ' + (Date.now() - a) + 'ms ' + String(u).slice(-70)); }); return x.apply(this, arguments); };
     });
     const metti = async n => { await p.evaluate(n => T.schermo.vai(T.dati.numero(n), { subito: true }), n); return p.waitForFunction(n => T.lettore.canale.num === n && T.lettore.partito && T.lettore.video.currentTime > 0, n, { timeout: 15000 }).then(() => true, () => false); };
+    if (g % 2) await p.evaluate(() => { const f = T.guida.di; T.guida.di = c => c.num === 7 ? [] : f(c); });   // come se la guida non sapesse niente
     if (g % 2 === 0) for (const n of [7, 9]) { if (!await metti(n)) continue; await p.evaluate(async () => { const c = T.lettore.canale, q = await T.lettore.quanto(c, 1500); if (q) await T.lettore.indietro(c, q.sec); await new Promise(r => setTimeout(r, 4000)); }); }
     const su = await metti(7), t = Date.now(); const arco = await p.waitForFunction(() => T.barra.arco(), null, { timeout: 25000 }).then(() => true, () => false), ms = Date.now() - t;
     await p.evaluate(() => { if (!T.schermo.aperta) T.schermo.dettagli(); }); await p.waitForTimeout(300); await p.keyboard.press('ArrowUp'); for (let i = 0; i < 9; i++) { await p.keyboard.press('ArrowLeft'); await p.waitForTimeout(420); }
     const m = await p.evaluate(() => T.barra.cur); await p.keyboard.press('Enter'); await p.waitForTimeout(8000);
     const v = await p.evaluate(m => { const f = T.lettore.finestra(); return [f && Math.round(f.ritardo), m != null && Math.round((T.adessoMin() - m) * 60), T.lettore.stato, T.lettore.dietro(), T.lettore.diario]; }, m), bene = su && m != null && Math.abs(v[0] - v[1]) < 45;
-    if (bene) ok++; else ko++; console.log(bene ? 'LA7 ok' : 'LA7 KO', g % 2 ? 'appena messo' : 'dopo 7-indietro-9', 'parte', su, 'barra pronta', arco, ms + ' ms', JSON.stringify(v)); for (const r of await p.evaluate(() => window.__s)) console.log('LA7   ', r); await c.close();
+    if (bene) ok++; else ko++; console.log(bene ? 'LA7 ok' : 'LA7 KO', g % 2 ? 'appena messo, senza guida' : 'dopo 7-indietro-9', 'parte', su, 'barra pronta', arco, ms + ' ms', JSON.stringify(v)); for (const r of await p.evaluate(() => window.__s)) console.log('LA7   ', r); await c.close();
   }
   console.log('LA7 totale', ok + ' ok', ko + ' ko'); await b.close();
 })();

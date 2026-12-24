@@ -3,7 +3,7 @@
    anche sui televisori di qualche anno fa, che hanno un motore web vecchio e non si aggiornano. */
 (function () {
   "use strict";
-  const T = window.T = { versione: "3.4.0" };
+  const T = window.T = { versione: "3.4.1" };
 
   // ---------- apparecchio ----------
   const UA = navigator.userAgent || "";

@@ -166,8 +166,9 @@
     return m >= 300 ? { p: p, sec: m, tutto: false } : null;
   };
   let pT = 0; const guardaPrima = (c, ms) => { clearTimeout(pT); pT = setTimeout(() => {
-    const p = S.canale === c && L.partito && !T.app && !document.hidden && G.ora(c).p; if (!p || L.dietro()) return;
-    const sec = Math.min(daQuando(p) + S.PRIMA * 60, 6 * 3600); L.quanto(c, sec).then(q => { if (S.canale !== c) return; S.notaPassato(c, q ? q.sec : 0, sec); if (!$("fascia").hidden) { S.aggiorna(); azioni(); } suggerisci(); });
+    if (S.canale !== c || !L.partito || T.app || document.hidden || L.dietro()) return; const p = G.ora(c).p;
+    const sec = p ? Math.min(daQuando(p) + S.PRIMA * 60, 6 * 3600) : 2 * 3600;   // senza guida non c'e' un inizio, ma la barra serve lo stesso
+    L.quanto(c, sec).then(q => { if (S.canale !== c) return; S.notaPassato(c, q ? q.sec : 0, sec); if (!$("fascia").hidden) { S.aggiorna(); azioni(); } suggerisci(); });
   }, ms); };
   T.su("parte", c => { if (passato && passato.c !== c) passato = null; guardaPrima(c, 1200); }); T.su("guida", () => { if (S.canale && !passato) guardaPrima(S.canale, 500); }); setInterval(() => { if (S.canale && L.partito) guardaPrima(S.canale, 0); }, 11 * 60000);
   // si dice una volta sola, la prima volta che serve: programma cominciato da un pezzo su un canale appena messo
