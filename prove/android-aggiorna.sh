@@ -5,9 +5,11 @@ P=io.github.tivuplayer.telefono; ok=0; ko=0; vero() { if [ "$2" = 1 ]; then ok=$
 adb root >/dev/null; sleep 4; adb wait-for-device; adb shell settings put global hide_error_dialogs 1; adb shell pm uninstall $P >/dev/null
 num() { adb shell dumpsys package $P | grep -oE "versionCode=[0-9]+" | head -1 | cut -d= -f2; }
 apri() { adb shell am start -W -n $P/.Telefono >/dev/null; sleep "$1"; }
-dati() { adb shell "cat /data/data/$P/app_webview/Default/Local\ Storage/leveldb/* 2>/dev/null" | grep -a -o "tivu\.v3\.[a-zA-Z]*" | sort -u | wc -l; }
-adb install "$1" >/dev/null || exit 2; A=$(num); apri 25; adb shell am force-stop $P; sleep 2; adb shell "echo preferiti > /data/data/$P/files/segno"; D=$(dati); vero "la vecchia ha salvato qualcosa" $([ "$D" -gt 0 ] && echo 1) "$D"
-O=$(adb install -r "$3" 2>&1); vero "un'altra firma viene rifiutata" $(echo "$O" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE" && echo 1) "$O"; vero "e la vecchia resta" $([ "$(num)" = "$A" ] && echo 1) "$(num)"
-O=$(adb install -r "$2" 2>&1); vero "la nuova si installa sopra" $(echo "$O" | grep -q Success && echo 1) "$O"; N=$(num); vero "e' davvero piu' recente" $([ "$N" -gt "$A" ] && echo 1) "$A -> $N"
-vero "i dati ci sono ancora" $([ "$(adb shell cat /data/data/$P/files/segno | tr -d '\r')" = preferiti ] && [ "$(dati)" -ge "$D" ] && echo 1) "$D -> $(dati)"
-apri 12; vero "si apre" $([ -n "$(adb shell pidof $P)" ] && echo 1); echo "AGGIORNA $A -> $N: $ok ok $ko ko"; [ $ko = 0 ]
+# tutto cio' che l'app ha salvato, con l'impronta di ogni file; le cache Android le svuota da solo e non contano
+dati() { adb shell "cd /data/data/$P && find . -type f ! -path '*ache*' -exec md5sum {} +" | tr -d '\r' | sort -k2; }
+chiavi() { adb shell "cat /data/data/$P/app_webview/*/Local\ Storage/leveldb/*" 2>/dev/null | grep -a -o "tivu\.v3\.[a-zA-Z]*" | sort -u | wc -l; }
+adb install "$1" >/dev/null || exit 2; A=$(num); apri 20; adb shell am force-stop $P; sleep 3; D=$(dati); K=$(chiavi); echo "file salvati $(echo "$D" | wc -l), voci di Tivù $K"; vero "la vecchia ha salvato qualcosa" "$([ "$K" -gt 0 ] && echo 1)" "$K"
+O=$(adb install -r "$3" 2>&1); vero "un'altra firma viene rifiutata" "$(echo "$O" | grep -q "INSTALL_FAILED_UPDATE_INCOMPATIBLE" && echo 1)" "$O"; vero "e la vecchia resta" "$([ "$(num)" = "$A" ] && echo 1)" "$(num)"
+O=$(adb install -r "$2" 2>&1); vero "la nuova si installa sopra" "$(echo "$O" | grep -q Success && echo 1)" "$O"; N=$(num); vero "e' davvero piu' recente" "$([ "$N" -gt "$A" ] && echo 1)" "$A -> $N"
+D2=$(dati); vero "i dati sono identici, file per file" "$([ -n "$D" ] && [ "$D" = "$D2" ] && echo 1)" "$(diff <(echo "$D") <(echo "$D2") | head -8 | tr '\n' '·')"
+apri 12; vero "si apre" "$([ -n "$(adb shell pidof $P)" ] && echo 1)"; vero "e ritrova le sue voci" "$([ "$(chiavi)" -ge "$K" ] && echo 1)" "$K -> $(chiavi)"; echo "AGGIORNA $A -> $N: $ok ok $ko ko"; [ $ko = 0 ]

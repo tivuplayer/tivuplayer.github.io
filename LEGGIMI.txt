@@ -45,7 +45,9 @@ APP DA SCARICARE (tivuplayer.github.io/scarica)
      e TIVU_KS_PASS, la password. NON va mai messa nel repository, che e' pubblico. La sua impronta e' in tools/firma.sh: se i
      segreti sono sbagliati o copiati a meta' il lavoro si ferma e dice perche', senza sostituire i file da scaricare.
      Conserva file (tivu.p12) e password: senza, chi ha gia' l'app non puo' piu' aggiornarla.
-     Finche' i segreti non ci sono i file hanno una firma provvisoria, e per passare a un file nuovo va disinstallata la vecchia app.
+     Senza i segreti si distribuiscono i due file gia' firmati a mano nella cartella firmate (accanto a ognuno, in .da, i sorgenti
+     da cui viene). Se cambiano le cartelle android o android-tel servono i segreti, oppure un file nuovo firmato cosi':
+       apksigner sign --ks tivu.p12 --ks-key-alias tivu file.apk
   Telefoni e tablet Android   Tivu-Android.apk (cartella android-tel, Releases "App per telefoni e tablet Android"). Contiene una
                    copia di Tivù e si aggiorna da sola dal sito, come LG e Samsung. Usa la stessa chiave di firma dell'app qui sopra.
                    Il file si sostituisce solo se cambia la cartella android-tel.

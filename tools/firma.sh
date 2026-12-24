@@ -27,7 +27,7 @@ prepara)
   fi
   { echo "TIVU_KS_FILE=$F"; echo "TIVU_KS_PASS=$KP"; } >> "$GITHUB_ENV";;
 controlla)
-  A=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner | sort -V | tail -1); O=$("$A" verify --print-certs "$2" 2>&1) || { echo "$O" | head -5; errore "$2 non e' firmato"; }
+  A=$(ls -d "${ANDROID_HOME:-/usr/local/lib/android/sdk}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1); A=${A:-apksigner}; O=$("$A" verify --print-certs "$2" 2>&1) || { echo "$O" | head -5; errore "$2 non e' firmato"; }
   I=$(echo "$O" | sed -n 's/^.*certificate SHA-256 digest: *//p' | head -1 | tr a-f A-F); echo "firma di $2: $I"
   if [ "$TIVU_VERA" = 1 ]; then [ "$I" = "$IMPRONTA" ] || errore "$2 non ha la firma di Tivù"; echo "e' la firma di Tivù"; fi;;
 *) echo "uso: $0 prepara | controlla file.apk"; exit 2;;

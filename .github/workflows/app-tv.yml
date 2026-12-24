@@ -6,7 +6,7 @@
 name: App TV
 on:
   push:
-    paths: ["android/**", "tv/**", "app/**", "index.html", "tools/pacchetti.sh", "tools/pacchetto.js", "tools/firma.sh", "lista.m3u", "altri.m3u", "prove/google-tv.sh", ".github/workflows/app-tv.yml"]
+    paths: ["android/**", "tv/**", "app/**", "index.html", "tools/pacchetti.sh", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-GoogleTV.apk", "lista.m3u", "altri.m3u", "prove/google-tv.sh", ".github/workflows/app-tv.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -87,9 +87,6 @@ jobs:
       - name: Mette i file nella pubblicazione «app»
         env: { GH_TOKEN: "${{ github.token }}", FIRMATA: "${{ secrets.TIVU_KS_B64 != '' }}" }
         run: |
-          ls -l file; ORMA="android $(git rev-parse HEAD:android) firmata $FIRMATA"
-          gh release view app >/dev/null 2>&1 || gh release create app --latest=false --target "$GITHUB_SHA" --title "App per i televisori" --notes "in preparazione"
-          PRIMA=$(gh release view app --json body --jq .body); C=$(gh release view app --json assets --jq '[.assets[].name] | join(" ")')
+          ls -l file; gh release view app >/dev/null 2>&1 || gh release create app --latest=false --target "$GITHUB_SHA" --title "App per i televisori" --notes "in preparazione"
           gh release upload app file/Tivu-LG.ipk file/Tivu-Samsung.wgt --clobber
-          case "$PRIMA|$C" in *"$ORMA"*Tivu-GoogleTV.apk*) echo "APK invariato";; *) gh release upload app file/Tivu-GoogleTV.apk --clobber;; esac
-          printf '%s\n\n%s\n' "I file per LG, Samsung, Google TV e Fire TV. Come si installano: https://tivuplayer.github.io/scarica" "<!-- $ORMA -->" > note.txt; gh release edit app --notes-file note.txt
+          tools/pubblica-apk.sh app file/Tivu-GoogleTV.apk "I file per LG, Samsung, Google TV e Fire TV. Come si installano: https://tivuplayer.github.io/scarica" "android $(git rev-parse HEAD:android)"

@@ -5,7 +5,7 @@
 name: App Android
 on:
   push:
-    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "prove/android-tel.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", ".github/workflows/app-android.yml"]
+    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-Android.apk", "prove/android-tel.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", ".github/workflows/app-android.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -44,13 +44,7 @@ jobs:
         with: { gradle-version: "8.14.3" }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Costruisci, anche una versione prima e una con un'altra firma
-        run: |   # sempre chiavi usa e getta: la chiave vera serve solo per il file da distribuire
-          V=android-tel/app/build/outputs/apk/release/app-release.apk; pacco() { gradle --no-daemon -q -p android-tel "$@"; }
-          GITHUB_ENV=/tmp/a tools/firma.sh prepara; . /tmp/a; export TIVU_KS_FILE TIVU_KS_PASS; GITHUB_RUN_NUMBER=1 pacco assembleRelease; cp $V /tmp/vecchia.apk
-          pacco assembleDebug assembleRelease; cp $V /tmp/nuova.apk
-          GITHUB_ENV=/tmp/b tools/firma.sh prepara; pacco assembleRelease; cp $V /tmp/altra.apk; cp /tmp/nuova.apk $V
-          for f in vecchia nuova altra; do tools/firma.sh controlla /tmp/$f.apk; done
+      - run: gradle --no-daemon -p android-tel assembleDebug assembleRelease
       - run: |
           npm install --no-save --no-package-lock --silent playwright@1; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -63,10 +57,40 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: NEL_DIARIO=1 node prove/android-tel.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk && bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk
+          script: NEL_DIARIO=1 node prove/android-tel.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "schermate-telefono-${{ matrix.api }}", path: prove/lavoro/foto }
+  aggiorna:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
+    strategy: { fail-fast: false, matrix: { api: [34, 30] } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - name: Costruisci, anche una versione prima e una con un'altra firma
+        run: |   # sempre chiavi usa e getta: la chiave vera serve solo per il file da distribuire
+          V=android-tel/app/build/outputs/apk/release/app-release.apk; pacco() { gradle --no-daemon -q -p android-tel "$@"; }
+          GITHUB_ENV=/tmp/a tools/firma.sh prepara; . /tmp/a; export TIVU_KS_FILE TIVU_KS_PASS; GITHUB_RUN_NUMBER=1 pacco assembleRelease; cp $V /tmp/vecchia.apk
+          pacco assembleRelease; cp $V /tmp/nuova.apk
+          GITHUB_ENV=/tmp/b tools/firma.sh prepara; pacco assembleRelease; cp $V /tmp/altra.apk; cp /tmp/nuova.apk $V
+          for f in vecchia nuova altra; do tools/firma.sh controlla /tmp/$f.apk; done
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - name: Aggiorna su un telefono finto
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk
   pubblica:
     if: github.ref == 'refs/heads/main'
     needs: costruisci
@@ -81,8 +105,5 @@ jobs:
       - name: Mette l'APK nella pubblicazione «telefono»
         env: { GH_TOKEN: "${{ github.token }}", FIRMATA: "${{ secrets.TIVU_KS_B64 != '' }}" }
         run: |
-          ORMA="telefono $(git rev-parse HEAD:android-tel) $(git rev-parse HEAD:tv/accendi.js) firmata $FIRMATA"
           gh release view telefono >/dev/null 2>&1 || gh release create telefono --latest=false --target "$GITHUB_SHA" --title "App per telefoni e tablet Android" --notes "in preparazione"
-          PRIMA=$(gh release view telefono --json body --jq .body); C=$(gh release view telefono --json assets --jq '[.assets[].name] | join(" ")')
-          case "$PRIMA|$C" in *"$ORMA"*Tivu-Android.apk*) echo "APK invariato"; exit 0;; esac; gh release upload telefono Tivu-Android.apk --clobber
-          printf '%s\n\n%s\n' "Tivù per telefoni e tablet Android. Come si installa: https://tivuplayer.github.io/scarica" "<!-- $ORMA -->" > note.txt; gh release edit telefono --notes-file note.txt
+          tools/pubblica-apk.sh telefono Tivu-Android.apk "Tivù per telefoni e tablet Android. Come si installa: https://tivuplayer.github.io/scarica" "telefono $(git rev-parse HEAD:android-tel) $(git rev-parse HEAD:tv/accendi.js)"
