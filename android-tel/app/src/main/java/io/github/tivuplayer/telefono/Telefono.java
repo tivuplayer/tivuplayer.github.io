@@ -14,6 +14,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 import android.util.Rational;
 import android.view.Gravity;
@@ -56,6 +57,15 @@ public class Telefono extends Activity {
             Log.e(TAG, "WebView", e); TextView t = new TextView(this); t.setTextColor(0xFFF4ECE1); t.setTextSize(18); t.setGravity(Gravity.CENTER); t.setText("Aggiorna «Android System WebView» dal Play Store, poi riapri Tivù."); radice.addView(t, new FrameLayout.LayoutParams(-1, -1));
         }
         barre();
+        sciogli();   // sciogli
+    }
+
+    /**
+     * All'avvio WebView chiede dei caratteri a Google Play Services e lascia i file aperti: finche' qualcuno non li chiude, se Play Services
+     * si riavvia (lo fa quando si aggiorna) Android chiude anche Tivù. Li chiude la pulizia della memoria: qui la si chiede subito, senza aspettarla.
+     */
+    private static void sciogli() {
+        Thread t = new Thread(() -> { for (int ms : new int[] { 1500, 1500, 2000, 3000, 6000, 12000 }) { SystemClock.sleep(ms); Runtime.getRuntime().gc(); System.runFinalization(); } }, "sciogli"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); t.start();
     }
 
     @SuppressLint("SetJavaScriptEnabled") @SuppressWarnings("deprecation") private void creaPagina() {

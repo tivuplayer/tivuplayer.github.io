@@ -6,7 +6,7 @@ on:
 permissions: { contents: read }
 jobs:
   prova:
-    strategy: { fail-fast: false, matrix: { include: [{ api: 34, tipo: google_apis }, { api: 30, tipo: google_apis }] } }
+    strategy: { fail-fast: false, matrix: { include: [{ api: 34, tipo: google_apis }, { api: 35, tipo: google_apis }, { api: 36, tipo: google_apis }] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -18,12 +18,12 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: gradle --no-daemon -p android-tel assembleRelease
-      - name: Copia che racconta chi chiede i servizi del telefono (solo qui, non si distribuisce)
+      - name: Le varianti da confrontare (solo qui, non si distribuiscono)
         run: |
-          cp android-tel/app/build/outputs/apk/release/app-release.apk /tmp/vera.apk; D=android-tel/app/src/main; J=$D/java/io/github/tivuplayer/telefono
-          printf '%s\n' 'package io.github.tivuplayer.telefono;' 'public class Spia extends android.app.Application { @Override public android.content.ContentResolver getContentResolver() { android.util.Log.i("TivuTel", "RESOLVER " + android.util.Log.getStackTraceString(new Throwable()).replace("\n", " <- ")); return super.getContentResolver(); } }' > $J/Spia.java
-          sed -i 's/<application /<application android:name=".Spia" /' $D/AndroidManifest.xml
-          gradle --no-daemon -p android-tel assembleDebug; cp android-tel/app/build/outputs/apk/debug/app-debug.apk /tmp/spia.apk; git checkout -q android-tel; rm $J/Spia.java
+          A=android-tel/app/build/outputs/apk/release/app-release.apk; J=android-tel/app/src/main/java/io/github/tivuplayer/telefono/Telefono.java; cp $A /tmp/com-e.apk
+          sed -i '/\/\/ sciogli$/d' $J; gradle --no-daemon -q -p android-tel assembleRelease; cp $A /tmp/senza.apk
+          sed -i 's/font: 400 1rem\/1.3 [^;}]*/font: 400 1rem\/1.3 sans-serif/' app/stile.css; git diff --stat; gradle --no-daemon -q -p android-tel assembleRelease; cp $A /tmp/caratteri.apk
+          sed -i 's#PAGINA = "[^"]*"#PAGINA = "about:blank"#' $J; gradle --no-daemon -q -p android-tel assembleRelease; cp $A /tmp/vuota.apk; git checkout -q .
       - run: |
           npm install --no-save --no-package-lock --silent playwright@1; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -36,7 +36,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash prove/android-servizi.sh /tmp/vera.apk vera; RIGHE=60 bash prove/android-servizi.sh /tmp/spia.apk spia
+          script: for v in com-e senza caratteri vuota; do bash prove/android-servizi.sh /tmp/$v.apk $v; done; true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "schermate-distribuire-${{ matrix.api }}", path: prove/lavoro/foto }
