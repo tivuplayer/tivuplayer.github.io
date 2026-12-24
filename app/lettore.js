@@ -188,7 +188,10 @@
     const k = T.dentro(Math.ceil(sec / 360), 2, 10), l1 = [qua]; for (let i = 1; i <= k; i++) { const v = Math.round(n * i / k); if (v > l1[l1.length - 1]) l1.push(v); }
     return inizio.then(() => Promise.all([guarda(quale(x.segs[0].u), scale).then(a => { zero = a.ora; })].concat(l1.map(c)))).then(q => {
       q.shift(); const no = q.indexOf(false); if (no < 0) return precisa(1); if (!no) return qui; let a = l1[no - 1], b = l1[no], giri = 5;
-      const meta = () => { if (!giri-- || b - a < 2) { misure[nuda(l.url)] = fissa(); const v = vera(a); return Math.max(qui, x.durata + (v == null ? a * r.dur : v) - 60); } const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta();
+      // chi ha un buco ne ha altri, e magari si e' caduti su un pezzo rimasto isolato: il tratto che si propone si ricontrolla fitto, due volte
+      const fine = () => { misure[nuda(l.url)] = fissa(); const v = vera(a); return Math.max(qui, x.durata + (v == null ? a * r.dur : v) - 60); };
+      const fitto = volte => { const f = []; for (let i = 1; i <= 14; i++) { const v = Math.round(qua + (a - qua) * i / 14) - volte; if (v > (f.length ? f[f.length - 1] : qua) && punti[v] == null) f.push(v); } if (!volte || !f.length) return fine(); return Promise.all(f.map(c)).then(q => { const j = q.indexOf(false); if (j >= 0) a = j ? f[j - 1] : qua; return fitto(volte - 1); }); };
+      const meta = () => { if (!giri-- || b - a < 2) return fitto(2); const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta();
     });
   }
   // video e audio devono partire dallo stesso istante: o si conoscono le durate vere di tutti e due, o di nessuno

@@ -35,6 +35,7 @@ exports.passato = (p, h, s) => {
   const g = /^init_([01a])\.mp4$/.exec(f); if (g) return fs.readFile(D + `i${g[1] === 'a' ? 2 : g[1]}.mp4`, (e, d) => e ? no() : manda(200, 'video/mp4', d)), true;
   const pulito = f.replace('spot-', ''), v = /aac/.test(f) || /^pa_|^xa_|^segment_9/.test(pulito) ? 'a' : /408|^p1_|^x1_|^segment_1_/.test(pulito) ? '1' : '0'; let i = +(/_(\d+)\.\w+$/.exec(f) || [])[1] - S0; if (st === 'caso') { i = -1; for (let q = ora - 8; q < ora; q++) if (nome(v, q) === f) i = q; }
   if (!(i >= 0 && i < ora) || nome(v, i) !== pulito) return no(), true;
+  if (st === 'isolati' && i < ora - 45 && i % 9) return no(), true;   // dei minuti passati resta solo un pezzo qua e la'
   if (buco(i) || st === 'corto' && i < (pos - 420) / 4 || st === 'niente' && i < ora - 8 || st === 'buco' && i >= 80 && i < 83 || st === 'isole' && i < ora - 8 && !(i > (pos - 1000) / 4 && i < (pos - 690) / 4)) return no(), true;
   if (st === 'ora' && v === 'a') { const q = quadri(); return manda(200, 'audio/aac', Buffer.concat([id3(1.4 + qa(i) * 1024 / 48000)].concat(q.slice(qa(i), qa(i + 1))))), true; }
   const n = String(i).padStart(5, '0'), k = v === 'a' ? 2 : v; return fs.readFile(D + (st === 'fmp4' ? `m${k}_${n}.m4s` : `ts${k}_${n}.ts`), (e, d) => e ? no() : manda(200, st === 'fmp4' ? 'video/mp4' : 'video/mp2t', d)), true;
