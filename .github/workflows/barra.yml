@@ -3,7 +3,7 @@ name: Barra
 on:
   workflow_dispatch:
   push:
-    paths: [prove/barra-veri.js, .github/workflows/barra.yml]
+    paths: [.github/workflows/barra.yml]
 permissions:
   contents: read
 jobs:

@@ -1,0 +1,19 @@
+name: Barra, solo alcuni
+on:
+  push:
+    branches: [tv-3.0]
+    paths: [.github/workflows/barra-sola.yml]
+permissions: { contents: read }
+jobs:
+  barra:
+    strategy: { fail-fast: false, matrix: { solo: ['Rai 1$', 'Rai 2$', 'Sony One Azione|Espansione', 'Rai 1$|Rai 2$|Sony One Azione'] } }
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
+      - run: |
+          node prove/https.js & sleep 3
+          STORIA=1 SOLO='${{ matrix.solo }}' node prove/barra-veri.js

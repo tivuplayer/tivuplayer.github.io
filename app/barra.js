@@ -32,7 +32,7 @@
     $("rDa").textContent = T.oraMin(a.da); $("rA").textContent = a.p ? T.oraMin(a.a) : "Adesso";
     const b = $("rNuvola"); b.hidden = n == null; if (n != null) {
       const q = quanto(a.ora - n), t = T.oraMin(n) + (a.p && Math.abs(n - a.p[0]) < 0.26 ? "  inizio in guida" : ""); if (b._t !== t + q) { b._t = t + q; T.metti(b, [T.el("b", "", t), T.el("span", "", q)]); }
-      const w = pista.offsetWidth, m = b.offsetWidth / 2, c = x(n) / 100 * w; b.style.left = T.dentro(c, m, Math.max(m, w - m)) + "px";
+      const w = pista.offsetWidth, m = b.offsetWidth / 2 + 1, c = x(n) / 100 * w; b.style.left = T.dentro(c, m, Math.max(m, w - m)) + "px";
     }
     box.setAttribute("aria-valuetext", T.oraMin(a.vista) + ", " + quanto(a.ora - a.vista));
   };
