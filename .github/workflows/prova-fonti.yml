@@ -1,4 +1,4 @@
-# temporaneo: quali fonti di riserva Rai rispondono
+# temporaneo: cosa risponde ai siti lo smistatore Rai
 name: Prova fonti
 on: { push: { paths: [.github/workflows/prova-fonti.yml] } }
 jobs:
@@ -6,5 +6,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: |
-          B=https://d3k8wzt41aflvx.cloudfront.net; O=https://tivuplayer.github.io
-          for c in RAI1 RAI2 RAI3 RAI4 RAI5; do u=$B/$c/Live.m3u8; h=$(curl -sS -m 10 -H "Origin: $O" -D /tmp/h -o /tmp/b -w '%{http_code}' $u); echo "FONTE $c $h permesso=$(grep -i '^access-control-allow-origin' /tmp/h | tr -d '\r' | cut -d' ' -f2) tipo=$(head -c 7 /tmp/b) qualita=$(grep -c STREAM-INF /tmp/b)"; v=$(grep -v '^#' /tmp/b | grep . | tail -1); [ -n "$v" ] && [ "$h" = 200 ] && { w=$(python3 -c "import sys,urllib.parse as p;print(p.urljoin(sys.argv[1],sys.argv[2]))" $u "$v"); curl -sS -m 10 -H "Origin: $O" -o /tmp/c -w '   lista %{http_code}\n' "$w"; s=$(grep -v '^#' /tmp/c | grep . | tail -1); curl -sS -m 15 -H "Origin: $O" -o /dev/null -w '   pezzo %{http_code} %{size_download} byte\n' "$(python3 -c "import sys,urllib.parse as p;print(p.urljoin(sys.argv[1],sys.argv[2]))" "$w" "$s")"; grep -m3 "PROGRAM-DATE\|TARGETDURATION\|MEDIA-SEQ" /tmp/c; }; done; exit 0
+          O=https://tivuplayer.github.io; UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36"
+          for c in 308718 746966; do for o in 7 16 20 45 47 56 62 64; do
+            curl -sS -m 12 -A "$UA" -H "Origin: $O" -D /tmp/h -o /tmp/b "https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=$c&output=$o" -w "RAI $c output=$o %{http_code} %{content_type}" ; echo " permesso=$(grep -i '^access-control-allow-origin' /tmp/h | tr -d '\r' | cut -d' ' -f2-) verso=$(grep -i '^location' /tmp/h | tr -d '\r' | cut -c11-150)"; echo "   $(head -c 260 /tmp/b | tr '\n\r' '  ')"
+          done; done; exit 0
