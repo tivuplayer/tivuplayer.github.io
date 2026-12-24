@@ -5,7 +5,7 @@
   python3 tools/ufficiali.py --confronta guida.json   dice dove la guida dell'app non torna
 
 Poche letture di pagine pubbliche, una per canale e per giorno. Se una non risponde si va avanti con le guide generali."""
-import datetime, difflib, html, json, re, sys, time, unicodedata, urllib.request
+import datetime, difflib, html, json, os, re, sys, unicodedata, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 ROMA = ZoneInfo("Europe/Rome"); UTC = datetime.timezone.utc
@@ -30,12 +30,18 @@ def bello(t):
         out.append(q)
     return " ".join(out).replace(" - ", ": ", 1)
 
+def pulito(nome, t):
+    """«Delitti in Paradiso S10E4 - Mistero in onda» -> titolo e nota; via «Puntata del 24/12/2026»"""
+    t = re.sub(r"\s*-?\s*Puntata del \d\d/\d\d/\d{4}", "", t).strip(" -"); m = re.match(r"(.{2,}?)\s*-?\s*S(\d+)\s?E(\d+)\b\s*-?\s*(.*)$", t)
+    if t == "Telegiornale": t = {"Rai 1": "TG1", "Rai 2": "TG2", "Rai 3": "TG3"}.get(nome, t)
+    return (m[1], ("S%s E%s · %s" % (m[2], m[3], m[4])).strip(" ·")) if m else (t, "")
+
 def rai(nome, slug, giorno):
     ev = []
     for e in json.loads(leggi("https://www.raiplay.it/palinsesto/app/%s/%s.json" % (slug, giorno.strftime("%d-%m-%Y")))).get("events") or []:
         try: s = datetime.datetime.strptime(e["date"] + " " + e["hour"], "%d/%m/%Y %H:%M").replace(tzinfo=ROMA); d = [int(x) for x in e["duration"].split(":")]
         except (KeyError, ValueError): continue
-        ev.append((s, s + datetime.timedelta(hours=d[0], minutes=d[1], seconds=d[2]) if sum(d) else None, bello(e.get("name") or ""), (e.get("episode_title") or "").strip(), (e.get("description") or "").strip(), ""))
+        ev.append((s, s + datetime.timedelta(hours=d[0], minutes=d[1], seconds=d[2]) if sum(d) else None, *pulito(nome, bello(e.get("name") or "")), (e.get("description") or "").strip(), ""))
     return ev
 
 def la7(nome, slug, giorno):
@@ -62,7 +68,7 @@ def tutte():
     with ThreadPoolExecutor(4) as ex:
         for x, r in ex.map(uno, lav):
             if isinstance(r, str): print("::warning::guida ufficiale non letta:", x[1], x[3], r)
-            else: ris.setdefault(x[1], {}).update({e[0]: e for e in r if e[2]})
+            elif len(r) >= 5: ris.setdefault(x[1], {}).update({e[0]: e for e in r if e[2]})
     return {n: [v[k] for k in sorted(v)] for n, v in ris.items() if v}
 
 def nudo(s): return re.sub(r"[^a-z0-9 ]", "", "".join(c for c in unicodedata.normalize("NFD", s.lower()) if not unicodedata.combining(c)))
@@ -84,10 +90,13 @@ if __name__ == "__main__":
             print("CONFRONTO %-12s ufficiali %3d (fino a %s), uguali %d su %d%s" % (n, len(l), l[-1][0].astimezone(ROMA).strftime("%d/%m %H:%M"), giuste, tot, "" if nostri else "  SENZA GUIDA"))
             for x in male[:14]: print("     ", x)
         sys.exit()
+    try: t = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "app", "canali.js"), encoding="utf-8").read(); noti = json.loads(t[t.index("{"):t.rindex("}") + 1])["nomi"]
+    except (OSError, ValueError): noti = {}
+    cod = {n: noti.get(nudo(n).replace(" ", ""), {}).get("e") or nudo(n).replace(" ", "") + ".it" for n in g}   # lo stesso codice che usa l'app
     e = html.escape; f = lambda x: x.astimezone(UTC).strftime("%Y%m%d%H%M%S +0000"); o = ['<?xml version="1.0" encoding="UTF-8"?>', "<tv>"]
-    for n in g: o.append('<channel id="uff.%s"><display-name>%s</display-name></channel>' % (nudo(n).replace(" ", ""), e(n)))
+    for n in g: o.append('<channel id="%s"><display-name>%s</display-name></channel>' % (cod[n], e(n)))
     for n, l in g.items():
         for i, (s, z, t, sub, desc, cat) in enumerate(l):
             z = min([x for x in (z, l[i + 1][0] if i + 1 < len(l) else None) if x and x > s] or [s + datetime.timedelta(hours=1)])
-            o.append('<programme start="%s" stop="%s" channel="uff.%s"><title>%s</title>%s%s%s</programme>' % (f(s), f(z), nudo(n).replace(" ", ""), e(t), "<sub-title>%s</sub-title>" % e(sub) if sub else "", "<desc>%s</desc>" % e(desc) if desc else "", "<category>%s</category>" % cat if cat else ""))
+            o.append('<programme start="%s" stop="%s" channel="%s"><title>%s</title>%s%s%s</programme>' % (f(s), f(z), cod[n], e(t), "<sub-title>%s</sub-title>" % e(sub) if sub else "", "<desc>%s</desc>" % e(desc) if desc else "", "<category>%s</category>" % cat if cat else ""))
     open(sys.argv[1], "w", encoding="utf-8").write("\n".join(o + ["</tv>"])); print(", ".join("%s %d" % (n, len(l)) for n, l in g.items()))

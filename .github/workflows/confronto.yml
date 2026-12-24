@@ -14,6 +14,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          curl -fsSL -o /tmp/guida.json https://raw.githubusercontent.com/${{ github.repository }}/epg/guida.json
-          python3 tools/ufficiali.py --confronta /tmp/guida.json -v
-          python3 tools/ufficiali.py /tmp/u.xml; grep -c '<programme' /tmp/u.xml; grep -m3 -i 'hook' /tmp/u.xml | cut -c1-400
+          mkdir -p e && cd e && curl -fsSL https://codeload.github.com/${{ github.repository }}/tar.gz/refs/heads/epg | tar -xz --strip-components=1; cd ..
+          cp e/guida.json prima.json; python3 tools/ufficiali.py e/ufficiali.xml; echo www.davidefulgione.com_epg_l4.xml.gz > e/ordine.txt; python3 tools/guida.py e e
+          python3 tools/ufficiali.py --confronta prima.json | grep CONFRONTO; echo DOPO; python3 tools/ufficiali.py --confronta e/guida.json
+          gzip -9 < e/ufficiali.xml | base64 -w 8000 | sed 's/^/UFFICIALI /'

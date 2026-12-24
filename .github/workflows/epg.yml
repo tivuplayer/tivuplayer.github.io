@@ -1,13 +1,13 @@
 # Copia le guide TV (XMLTV) e i loghi dei canali nel ramo «epg», da cui l'app le legge (raw.githubusercontent.com permette la lettura da un sito web).
-# Nessun server: e' una procedura di GitHub che parte ogni 4 ore. Il ramo «epg» viene riscritto ogni volta (niente storico che cresce).
+# Nessun server: e' una procedura di GitHub che parte ogni 2 ore. Il ramo «epg» viene riscritto ogni volta (niente storico che cresce).
 name: Guida TV
 on:
   schedule:
-    - cron: "23 */4 * * *"
+    - cron: "23 */2 * * *"
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [lista.m3u, altri.m3u, app/canali.js, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py, tools/stato.js]
+    paths: [lista.m3u, altri.m3u, app/canali.js, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py, tools/ufficiali.py, tools/stato.js]
 permissions:
   contents: write
 concurrency: epg
@@ -43,8 +43,10 @@ jobs:
         run: |
           # la guida indicata nella lista ha la precedenza, le altre riempiono i canali che mancano
           grep -o -E '(url-tvg|x-tvg-url)="[^"]+"' lista.m3u | sed -E 's/^[^"]*"//; s/"$//; s#^https?://##; s/[?#].*$//; s/[^A-Za-z0-9.]+/_/g' | sort -u > out/ordine.txt
+          # le guide dei canali stessi (Rai, La7) vincono su tutte: se non rispondono si fa senza
+          timeout 120 python3 tools/ufficiali.py out/ufficiali.xml || rm -f out/ufficiali.xml
           python3 tools/guida.py out out
-          rm -f out/ordine.txt
+          rm -f out/ordine.txt out/ufficiali.xml
       - name: Cerca i canali spenti
         continue-on-error: true
         timeout-minutes: 4
