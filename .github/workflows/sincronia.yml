@@ -1,0 +1,27 @@
+# Misura se audio e video di un canale sono sfasati. Si lancia a mano da Actions; stampa e non cambia niente.
+name: Sincronia
+on:
+  workflow_dispatch:
+    inputs:
+      canali: { description: "nome=indirizzo, separati da uno spazio", default: "Rai1=https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8 Rai2=https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8 Rai3=https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8" }
+      secondi: { description: "quanto registrare", default: "420" }
+  push:
+    paths: [tools/sincronia.js, .github/workflows/sincronia.yml]
+permissions:
+  contents: read
+env:
+  CANALI: ${{ inputs.canali || 'Rai1=https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8 Rai2=https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8 Rai3=https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8 Rai2ufficiale=https://mediapolis.rai.it/relinker/relinkerServlet.htm?cont=308718&output=7&forceUserAgent=rainet/4.0.5' }}
+  SECONDI: ${{ inputs.secondi || '420' }}
+jobs:
+  sincronia:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+      - name: Elenchi
+        run: |
+          for x in $CANALI; do u="${x#*=}"; echo "== ${x%%=*}"; curl -sSL -m 15 -o m.txt -w '%{http_code} %{content_type}\n' "$u" || true; head -c 1500 m.txt; b="${u%/*}"; v=$(grep -v '^#' m.txt | grep . | head -1); case "$v" in http*) ;; *) v="$b/$v";; esac; echo "-- $v"; curl -sSL -m 15 "$v" -o v.txt || true; head -14 v.txt; echo "pezzi: $(grep -c EXTINF v.txt)"; done
+      - run: node tools/sincronia.js "$SECONDI" $CANALI
