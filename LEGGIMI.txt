@@ -41,11 +41,11 @@ APP DA SCARICARE (tivuplayer.github.io/scarica)
   Quella per Google TV e Fire TV apre il sito, quindi e' sempre aggiornata.
   Google TV, TCL, Sony, Philips, Fire TV   Tivu-GoogleTV.apk. Il video lo apre il lettore del televisore, quindi partono
                                            anche i canali che un sito web non puo' aprire.
-     Per distribuirla serve una chiave di firma tua, da creare una volta e NON mettere nel repository (e' pubblico):
-       keytool -genkeypair -v -keystore tivu.jks -alias tivu -keyalg RSA -keysize 3072 -validity 10000
-     poi Settings > Secrets and variables > Actions: TIVU_KS_B64 (il file in base64) e TIVU_KS_PASS (la password).
-     Conserva file e password: senza, chi ha gia' l'app non puo' piu' aggiornarla.
-     Finche' la chiave non c'e' il file ha una firma provvisoria: se un domani cambia, va disinstallata la vecchia app.
+     Firma: la chiave sta nei segreti del repository (Settings > Secrets and variables > Actions): TIVU_KS_B64, il testo lungo,
+     e TIVU_KS_PASS, la password. NON va mai messa nel repository, che e' pubblico. La sua impronta e' in tools/firma.sh: se i
+     segreti sono sbagliati o copiati a meta' il lavoro si ferma e dice perche', senza sostituire i file da scaricare.
+     Conserva file (tivu.p12) e password: senza, chi ha gia' l'app non puo' piu' aggiornarla.
+     Finche' i segreti non ci sono i file hanno una firma provvisoria, e per passare a un file nuovo va disinstallata la vecchia app.
   Telefoni e tablet Android   Tivu-Android.apk (cartella android-tel, Releases "App per telefoni e tablet Android"). Contiene una
                    copia di Tivù e si aggiorna da sola dal sito, come LG e Samsung. Usa la stessa chiave di firma dell'app qui sopra.
                    Il file si sostituisce solo se cambia la cartella android-tel.

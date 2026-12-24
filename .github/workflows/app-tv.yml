@@ -2,11 +2,11 @@
 # finto usando il telecomando; prepara i pacchetti per LG (.ipk) e Samsung (.wgt da firmare). I file si scaricano dalla
 # pagina del lavoro, in fondo. Dal ramo main i file vanno anche nella pubblicazione «app», da cui li prende scarica.html:
 # indirizzi sempre uguali. L'APK si sostituisce solo quando cambia davvero, perche' senza chiave ogni copia ha una firma sua.
-# Firma: servono i segreti TIVU_KS_B64 e TIVU_KS_PASS; senza, l'APK e' firmato con una chiave di prova.
+# Firma: servono i segreti TIVU_KS_B64 e TIVU_KS_PASS; senza, l'APK ha una firma provvisoria (tools/firma.sh).
 name: App TV
 on:
   push:
-    paths: ["android/**", "tv/**", "app/**", "index.html", "tools/pacchetti.sh", "tools/pacchetto.js", "lista.m3u", "altri.m3u", "prove/google-tv.sh", ".github/workflows/app-tv.yml"]
+    paths: ["android/**", "tv/**", "app/**", "index.html", "tools/pacchetti.sh", "tools/pacchetto.js", "tools/firma.sh", "lista.m3u", "altri.m3u", "prove/google-tv.sh", ".github/workflows/app-tv.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,12 +24,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
       - name: Chiave di firma
-        env: { KS: "${{ secrets.TIVU_KS_B64 }}" }
-        run: if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/tivu.jks"; echo "TIVU_KS_FILE=$RUNNER_TEMP/tivu.jks" >> "$GITHUB_ENV"; else echo "firma di prova"; fi
+        env: { KS: "${{ secrets.TIVU_KS_B64 }}", KP: "${{ secrets.TIVU_KS_PASS }}" }
+        run: tools/firma.sh prepara
       - name: Costruisci
         working-directory: android
-        env: { TIVU_KS_PASS: "${{ secrets.TIVU_KS_PASS }}" }
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../Tivu-GoogleTV.apk && ls -l ../Tivu-GoogleTV.apk
+      - run: tools/firma.sh controlla Tivu-GoogleTV.apk
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-GoogleTV, path: Tivu-GoogleTV.apk }
   prova-google:

@@ -1,11 +1,11 @@
 # L'app per telefoni e tablet Android: costruisce l'APK e lo prova su due telefoni finti, uno recente e uno di qualche anno fa.
 # Dal ramo main l'APK va nella pubblicazione «telefono», da cui lo prende scarica.html: indirizzo sempre uguale. Si sostituisce
 # solo quando cambia davvero: il contenuto si aggiorna da solo dal sito, e senza chiave ogni copia avrebbe una firma sua.
-# Firma: servono i segreti TIVU_KS_B64 e TIVU_KS_PASS; senza, l'APK e' firmato con una chiave di prova.
+# Firma: servono i segreti TIVU_KS_B64 e TIVU_KS_PASS; senza, l'APK ha una firma provvisoria (tools/firma.sh).
 name: App Android
 on:
   push:
-    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "prove/android-tel.js", "prove/android-servizi.sh", ".github/workflows/app-android.yml"]
+    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "prove/android-tel.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", ".github/workflows/app-android.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,12 +23,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.14.3" }
       - name: Chiave di firma
-        env: { KS: "${{ secrets.TIVU_KS_B64 }}" }
-        run: if [ -n "$KS" ]; then echo "$KS" | base64 -d > "$RUNNER_TEMP/tivu.jks"; echo "TIVU_KS_FILE=$RUNNER_TEMP/tivu.jks" >> "$GITHUB_ENV"; else echo "firma di prova"; fi
+        env: { KS: "${{ secrets.TIVU_KS_B64 }}", KP: "${{ secrets.TIVU_KS_PASS }}" }
+        run: tools/firma.sh prepara
       - name: Costruisci
         working-directory: android-tel
-        env: { TIVU_KS_PASS: "${{ secrets.TIVU_KS_PASS }}" }
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../Tivu-Android.apk && ls -l ../Tivu-Android.apk && unzip -l ../Tivu-Android.apk | grep -c "assets/tivu/"
+      - run: tools/firma.sh controlla Tivu-Android.apk
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-Android, path: Tivu-Android.apk }
   prova:
@@ -44,7 +44,13 @@ jobs:
         with: { gradle-version: "8.14.3" }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: gradle --no-daemon -p android-tel assembleDebug assembleRelease
+      - name: Costruisci, anche una versione prima e una con un'altra firma
+        run: |   # sempre chiavi usa e getta: la chiave vera serve solo per il file da distribuire
+          V=android-tel/app/build/outputs/apk/release/app-release.apk; pacco() { gradle --no-daemon -q -p android-tel "$@"; }
+          GITHUB_ENV=/tmp/a tools/firma.sh prepara; . /tmp/a; export TIVU_KS_FILE TIVU_KS_PASS; GITHUB_RUN_NUMBER=1 pacco assembleRelease; cp $V /tmp/vecchia.apk
+          pacco assembleDebug assembleRelease; cp $V /tmp/nuova.apk
+          GITHUB_ENV=/tmp/b tools/firma.sh prepara; pacco assembleRelease; cp $V /tmp/altra.apk; cp /tmp/nuova.apk $V
+          for f in vecchia nuova altra; do tools/firma.sh controlla /tmp/$f.apk; done
       - run: |
           npm install --no-save --no-package-lock --silent playwright@1; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules; sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
@@ -57,7 +63,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: NEL_DIARIO=1 node prove/android-tel.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk
+          script: NEL_DIARIO=1 node prove/android-tel.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk && bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "schermate-telefono-${{ matrix.api }}", path: prove/lavoro/foto }
