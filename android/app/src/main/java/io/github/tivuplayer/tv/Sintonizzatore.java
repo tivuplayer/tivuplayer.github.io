@@ -10,7 +10,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
@@ -137,9 +136,9 @@ final class Sintonizzatore implements Player.Listener, AnalyticsListener {
         if (s == Player.STATE_READY) { if (partito) parte(); else if (!lettore.getCurrentTracks().isTypeSelected(C.TRACK_TYPE_VIDEO)) parte(); }   // le radio non hanno immagine
         else if (s == Player.STATE_BUFFERING) di("attesa", ""); else if (s == Player.STATE_ENDED) di("errore", ",\"tipo\":\"rete\",\"det\":\"fine\"");
     }
-    @Override public void onLoadCompleted(@NonNull EventTime t, @NonNull LoadEventInfo i, @NonNull MediaLoadData d) { if (!partito) di("vivo", ""); }
-    @Override public void onVideoSizeChanged(@NonNull VideoSize v) { altezza = v.height; }
-    @Override public void onPlayerError(@NonNull PlaybackException e) {
+    @Override public void onLoadCompleted(EventTime t, LoadEventInfo i, MediaLoadData d) { if (!partito) di("vivo", ""); }
+    @Override public void onVideoSizeChanged(VideoSize v) { altezza = v.height; }
+    @Override public void onPlayerError(PlaybackException e) {
         if (url == null) return; int c = e.errorCode; Log.w(Tv.TAG, "errore " + e.getErrorCodeName());
         if (c == PlaybackException.ERROR_CODE_BEHIND_LIVE_WINDOW) { lettore.seekToDefaultPosition(); lettore.prepare(); return; }   // rimasti troppo indietro: si torna in diretta
         boolean formato = c >= 3000 && c < 4000 || c == PlaybackException.ERROR_CODE_UNSPECIFIED || c == PlaybackException.ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE;
@@ -160,7 +159,7 @@ final class Sintonizzatore implements Player.Listener, AnalyticsListener {
         StringBuilder b = new StringBuilder("\"" + k + "\":["); int s = -1, i = 0;
         for (Tracks.Group g : gruppi(tipo)) { if (g.isSelected()) s = i; b.append(i++ == 0 ? "" : ",").append(org.json.JSONObject.quote(lingua(g.getTrackFormat(0), i - 1))); } return b.append("],\"" + scelto + "\":" + s).toString();
     }
-    @Override public void onTracksChanged(@NonNull Tracks t) { tracce = "{" + elenco(C.TRACK_TYPE_AUDIO, "audio", "a") + "," + elenco(C.TRACK_TYPE_TEXT, "sub", "s") + "}"; di("tracce", ""); }
+    @Override public void onTracksChanged(Tracks t) { tracce = "{" + elenco(C.TRACK_TYPE_AUDIO, "audio", "a") + "," + elenco(C.TRACK_TYPE_TEXT, "sub", "s") + "}"; di("tracce", ""); }
     void traccia(boolean audio, int i) {
         int tipo = audio ? C.TRACK_TYPE_AUDIO : C.TRACK_TYPE_TEXT; if (!audio) testi = i >= 0; if (lettore == null) return; List<Tracks.Group> l = gruppi(tipo);
         androidx.media3.common.TrackSelectionParameters.Builder b = lettore.getTrackSelectionParameters().buildUpon().clearOverridesOfType(tipo); if (!audio) b.setTrackTypeDisabled(tipo, i < 0);

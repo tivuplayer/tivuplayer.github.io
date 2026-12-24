@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Tivù Player</title>
+<title>Tivù Player classica</title>
 <link rel="preload" as="script" href="lib/hls-1.7.3.min.js">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -27,7 +27,7 @@
   --surface-2: #2E2721;
   --card: #26211C;
   --fg: #F3EBDD;
-  --muted: #BDB2A1;
+  --muted: #BDB2A1; --dim: #BDB2A1;
   --line: rgba(243, 235, 221, .09);
   --accent: #E5533D;
   --accent-hover: #EC6A55;
@@ -50,7 +50,7 @@
 html { height: 100%; }
 /* deve sembrare un'app, non una pagina: niente ingrandimento con le dita ne' col doppio tocco */
 body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); font: 400 14px/1.4 var(--font); -webkit-tap-highlight-color: transparent; overflow: hidden; touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
-body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bar-deep); }
+body::before { content: ""; position: fixed; top: 0; right: 0; left: 0; bottom: auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bar-deep); }
 [hidden] { display: none !important; }
 button { font: inherit; color: inherit; }
 input, textarea, select { font: inherit; color: var(--fg); }
@@ -115,7 +115,7 @@ img { max-width: 100%; }
 .empty p { margin: 0; line-height: 1.5; }
 
 /* strati: menu laterale, menu, fogli, finestre */
-.scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 20; animation: fade .18s ease-out; }
+.scrim { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: var(--scrim); z-index: 20; animation: fade .18s ease-out; }
 @keyframes fade { from { opacity: 0; } }
 .drawer { position: fixed; top: 0; bottom: 0; left: 0; width: min(320px, 86vw); background: var(--surface); z-index: 21; display: flex; flex-direction: column; box-shadow: var(--shadow); animation: slide .2s ease-out; padding-bottom: env(safe-area-inset-bottom, 0px); }
 @keyframes slide { from { transform: translateX(-100%); } }
@@ -158,7 +158,7 @@ img { max-width: 100%; }
 .guide li.now time, .guide li.now b { color: var(--accent); }
 .guide b { font-weight: 500; display: block; }
 .guide p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-.dlg-wrap { position: fixed; inset: 0; z-index: 40; background: var(--scrim); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: fade .15s ease-out; }
+.dlg-wrap { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 40; background: var(--scrim); display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); animation: fade .15s ease-out; }
 .dlg { background: var(--surface); border-radius: 14px; box-shadow: var(--shadow); width: 100%; max-width: 440px; max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; animation: pop .16s ease-out; }
 .dlg.wide { max-width: 560px; }
 .dlg-t { margin: 0; font-size: 20px; font-weight: 500; padding: 22px 24px 8px; text-wrap: balance; }
@@ -198,7 +198,7 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 .toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 24px); transform: translateX(-50%); z-index: 60; background: #2b3038; color: #f2f4f7; border-radius: 8px; padding: 12px 18px; font-size: 14px; box-shadow: var(--shadow); max-width: calc(100vw - 32px); animation: fade .2s ease-out; }
 
 /* lettore */
-.epg-wrap { position: fixed; inset: 0; z-index: 25; background: var(--bg); display: flex; flex-direction: column; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); animation: fade .15s ease-out; }
+.epg-wrap { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 25; background: var(--bg); display: flex; flex-direction: column; padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px); animation: fade .15s ease-out; }
 .epg-wrap .top { padding-top: env(safe-area-inset-top, 0px); }
 .epg-now-btn { background: rgba(255, 255, 255, .16); border: 0; color: var(--on-bar); font-weight: 500; font-size: 14px; letter-spacing: .3px; padding: 0 14px; height: 40px; border-radius: 20px; }
 .epg-scroll { flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -221,11 +221,11 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 .epg-nowline { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--danger); z-index: 1; pointer-events: none; }
 .epg-empty { padding: 32px 24px; text-align: center; color: var(--muted); line-height: 1.5; }
 .p-epg.tap { cursor: pointer; }
-.player { position: fixed; inset: 0; z-index: 50; background: #000; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-.player video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
+.player { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 50; background: #000; color: #fff; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.player video { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; }
 .player.fit-cover video { object-fit: cover; }
 .player.fit-fill video { object-fit: fill; }
-.p-ui { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.p-ui { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-direction: column; justify-content: space-between; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .p-ui.show { opacity: 1; pointer-events: auto; }
 .p-top { display: flex; align-items: center; gap: 2px; padding: calc(env(safe-area-inset-top, 0px) + 4px) max(4px, env(safe-area-inset-right, 0px)) 28px max(4px, env(safe-area-inset-left, 0px)); background: linear-gradient(rgba(0, 0, 0, .72), transparent); }
 .p-title { flex: 1; min-width: 0; padding-left: 8px; }
@@ -256,10 +256,10 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 .p-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #ff4d4d; }
 .p-seek { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; padding: 0 4px; }
 .p-seek input { flex: 1; min-width: 0; accent-color: #fff; }
-.p-spin { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; }
+.p-spin { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; pointer-events: none; }
 .p-spin i { width: 48px; height: 48px; border-radius: 50%; border: 4px solid rgba(255, 255, 255, .25); border-top-color: #fff; animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-.p-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; z-index: 2; background: rgba(0, 0, 0, .82); }
+.p-msg { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; padding: 24px; z-index: 2; background: rgba(0, 0, 0, .82); }
 .player.has-msg .p-mid, .player.has-msg #pSpin { visibility: hidden; }
 .p-msg .box { max-width: 440px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .p-msg .i { width: 44px; height: 44px; opacity: .85; }
@@ -281,7 +281,7 @@ kbd { font: 12px ui-monospace, Menlo, Consolas, monospace; border: 1px solid var
 /* serve solo a prendere il comando della pagina all'apertura: invisibile e senza ingombro */
 .avvio-fuoco { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; border: 0; padding: 0; background: none; }
 .p-zap { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 72px); left: 50%; transform: translateX(-50%); background: rgba(0, 0, 0, .7); border-radius: 10px; padding: 10px 16px; font-size: 15px; font-weight: 500; pointer-events: none; max-width: 80vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.p-cast { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .85); padding: 24px; }
+.p-cast { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; text-align: center; color: rgba(255, 255, 255, .85); padding: 24px; }
 .p-cast .i { width: 56px; height: 56px; margin: 0 auto 10px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001s !important; transition-duration: .001s !important; } }
 
@@ -571,7 +571,7 @@ html.has-mini #main { padding-bottom: 76px; }
 html.tv .mini { padding-left: var(--tv-x); padding-right: var(--tv-x); }
 html.tv .mini .tx b { font-size: 18px; }
 html.tv.has-mini #main { padding-bottom: 96px; }
-.p-freeze { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; transition: opacity .2s; }
+.p-freeze { position: absolute; top: 0; right: 0; bottom: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #000; transition: opacity .2s; }
 .p-freeze.out { opacity: 0; }
 #player.fit-cover .p-freeze { object-fit: cover; }
 #player.fit-fill .p-freeze { object-fit: fill; }
@@ -780,6 +780,8 @@ const I = {
 const LOGO_SVG = '<svg class="logo" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2EC9B5"/><stop offset="1" stop-color="#3F63DB"/></linearGradient></defs><rect width="512" height="512" rx="110" fill="#121212"/><circle cx="256" cy="256" r="190" fill="url(#lg)"/><path d="M214 158l42 40 42-40" fill="none" stroke="#fff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><rect x="160" y="206" width="192" height="136" rx="26" fill="none" stroke="#fff" stroke-width="18"/><path d="M238 244v60l52-30z" fill="#fff" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg>';
 
 // ======================= utilita' =======================
+// televisori fino al 2022: manca replaceChildren, e senza l'elenco restava vuoto
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = DocumentFragment.prototype.replaceChildren = function (...n) { while (this.lastChild) this.removeChild(this.lastChild); this.append(...n); };
 const $ = id => document.getElementById(id);
 function icon(n) { const t = document.createElement("template"); t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + I[n] + '"/></svg>'; return t.content.firstChild; }
 function setIcon(btn, n) { btn.replaceChildren(icon(n)); }
@@ -971,7 +973,14 @@ function parseM3U(text, base) {
 const S = { pls: [], pl: null, chans: [], groups: [], tab: "all", q: "", list: [], shown: 0, favs: new Set(), recs: [], epg: {}, loading: 0 };
 const TAB_FAV = "fav", TAB_REC = "rec", TAB_ALL = "all";
 function loadPrefsFor(pl) { S.favs = new Set(store.get("favs." + pl.id, [])); S.recs = store.get("rec." + pl.id, []); S.tab = store.get("tab." + pl.id, TAB_ALL); }
-function saveFavs() { store.set("favs." + S.pl.id, [...S.favs]); }
+function nomiPref() { const m = {}; for (const c of S.chans) if (S.favs.has(c.key)) m[c.key] = c.name; const v = store.get("favn." + S.pl.id, {}); for (const k of S.favs) if (!m[k] && v[k]) m[k] = v[k]; store.set("favn." + S.pl.id, m); }
+function saveFavs() { store.set("favs." + S.pl.id, [...S.favs]); nomiPref(); }
+// il canale ha cambiato indirizzo: il preferito lo segue per nome
+function ritrovaPref(pl) {
+  if (!S.favs.size) return; const v = store.get("favn." + pl.id, {}), ci = new Set(S.chans.map(c => c.key)); let nuovo = false;
+  const l = [...S.favs].map(k => { if (ci.has(k) || !v[k]) return k; const c = S.chans.find(x => normName(x.name) === normName(v[k])); if (!c) return k; nuovo = true; return c.key; });
+  if (nuovo) { S.favs = new Set(l); store.set("favs." + pl.id, [...S.favs]); } const p0 = S.pl; S.pl = pl; nomiPref(); S.pl = p0;
+}
 function isFav(ch) { return S.favs.has(ch.key); }
 function toggleFav(ch) {
   if (S.favs.has(ch.key)) { S.favs.delete(ch.key); toast("Tolto dai preferiti"); } else { S.favs.add(ch.key); toast("Aggiunto ai preferiti"); }
@@ -1084,7 +1093,13 @@ function render(reset) {
   // all'apertura si disegna solo quanto serve a riempire lo schermo: il resto appena il dispositivo
   // ha un attimo libero. Su un televisore lento questo anticipa di parecchio la comparsa dell'elenco.
   renderMore(reset ? PRIMI : 0); renderEmpty(); tvAutoFocus();
-  if (reset && S.shown < S.list.length) quandoLibero(() => { if (S.shown < S.list.length) { renderMore(); renderEmpty(); } });
+  if (reset && S.shown < S.list.length) quandoLibero(() => { if (S.shown < S.list.length) { finoInFondo(); renderEmpty(); } });
+}
+// ridisegna lasciando l'utente dov'era (arriva la guida, si aggiorna la lista)
+function renderFermo() {
+  const m = $("main"), y = m.scrollTop, n = S.shown, a = document.activeElement, k = a && a.closest && a.closest(".ch") ? [...$("list").children].indexOf(a.closest(".ch")) : -1;
+  render(true); while (S.shown < Math.min(n, S.list.length)) { const v = S.shown; renderMore(); if (S.shown === v) break; }
+  m.scrollTop = y; if (k >= 0 && $("list").children[k]) $("list").children[k].focus({ preventScroll: true });
 }
 // in TV si parte sempre con un canale gia' scelto: col telecomando non si resta mai senza selezione
 function tvAutoFocus() {
@@ -1117,7 +1132,11 @@ function renderEmpty() {
   if (!S.pl || !S.chans.length) e.append(h("button", { class: "btn primary", type: "button", onclick: () => playlistDialog() }, "Aggiungi playlist"));
 }
 // i canali si aggiungono man mano che si scorre (le playlist possono avere decine di migliaia di voci)
-new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) renderMore(); }, { root: $("main"), rootMargin: "900px" }).observe($("sentinel"));
+function finoInFondo() {   // finche' il fondo e' in vista si aggiunge: l'osservatore avvisa solo quando entra, non se resta
+  if (S.shown >= S.list.length || $("sentinel").getBoundingClientRect().top > $("main").getBoundingClientRect().bottom + 900) return;
+  const n = S.shown; renderMore(); if (S.shown > n) requestAnimationFrame(finoInFondo);
+}
+new IntersectionObserver(es => { if (es.some(x => x.isIntersecting)) finoInFondo(); }, { root: $("main"), rootMargin: "900px" }).observe($("sentinel"));
 
 // tocco, pressione lunga, clic destro sui canali
 (() => {
@@ -1331,13 +1350,14 @@ async function fetchEpg(urls, chans, onProgress) {
     for (const k of keys) (out[k] || (out[k] = [])).push(p);
     nProg++;
   }
-  const TETTO = 48 * 1048576, SCADENZA = Date.now() + 90000;   // 48 MB o un minuto e mezzo, poi si tiene quello che c'e'
+  const TETTO = 48 * 1048576; let SCADENZA = Date.now() + 90000, guaste = 0, ultimoErrore = null;   // 48 MB o un minuto e mezzo, poi si tiene quello che c'e'
   let letti = 0, parziale = false;
   for (const url of urls) {
     if (letti > TETTO || Date.now() > SCADENZA) { parziale = true; break; }
+    try {
     const resp = await fetchEpgFile(url); let buf = "", total = 0;
     for await (const chunk of textChunks(resp)) {
-      if (epgBusy()) await epgWait();   // un canale sta partendo: la guida si ferma e riprende dopo
+      if (epgBusy()) { const w0 = Date.now(); await epgWait(); SCADENZA += Date.now() - w0; }   // un canale sta partendo: la guida si ferma e riprende dopo
       buf += chunk; total += chunk.length; let pos = 0;
       for (;;) {
         const a = buf.indexOf("<programme", pos), b = buf.indexOf("<channel", pos);
@@ -1357,7 +1377,9 @@ async function fetchEpg(urls, chans, onProgress) {
         break;
       }
     }
+    } catch (e) { guaste++; ultimoErrore = e; }   // si passa alla prossima
   }
+  if (guaste === urls.length && ultimoErrore) throw ultimoErrore;
   for (const k in out) { out[k].sort((x, y) => x.s - y.s); const seen = new Set(); out[k] = out[k].filter(p => !seen.has(p.s) && seen.add(p.s)).slice(0, 140); }
   Object.defineProperty(out, "__parziale", { value: parziale, enumerable: false });
   return out;
@@ -1422,13 +1444,13 @@ function loadEpgSoon(pl) {
 async function loadEpg(pl, force) {
   const urls = epgUrls(pl); if (!urls.length) { S.epg = {}; return; }
   const cache = await DB.get("epg", pl.id);
-  if (cache && cache.url === urls.join(",")) { S.epg = cache.data || {}; if (S.pl === pl) render(true); if (!force && Date.now() - cache.at < 8 * 3600e3) return; }
+  if (cache && cache.url === urls.join(",")) { S.epg = cache.data || {}; if (S.pl === pl) renderFermo(); if (!force && Date.now() - cache.at < 8 * 3600e3) return; }
   if (S.pl !== pl) return;
   setStatus("Guida TV: caricamento…"); busy(1);
   try {
     const data = await fetchEpg(urls, S.chans, (n, p) => setStatus("Guida TV: " + Math.round(n / 1048576) + " MB letti, " + p + " programmi trovati…"));
     await DB.put("epg", { id: pl.id, url: urls.join(","), at: Date.now(), data });
-    if (S.pl === pl) { S.epg = data; render(true); }
+    if (S.pl === pl) { S.epg = data; renderFermo(); }
     const n = Object.keys(data).length;
     const troppe = epgTroppe(pl);
     const avviso = !n ? "Guida TV caricata, ma nessun canale corrisponde (controlla i tvg-id)."
@@ -1437,7 +1459,7 @@ async function loadEpg(pl, force) {
     setStatus(avviso, avviso ? 7000 : 0);
     if (n && force) toast("Guida TV aggiornata: " + n + (n === 1 ? " canale" : " canali"));
   } catch (e) {
-    if (epgBusy() || (e && (e.name === "AbortError" || /aborted|network|Failed to fetch/i.test(e.message || "")))) loadEpgSoon(pl);   // si stava guardando: si riprova dopo, senza avvisi
+    if (epgBusy() || (e && (e.name === "AbortError" || /aborted|network|Failed to fetch/i.test(e.message || "")) && (pl._epgGiri = (pl._epgGiri || 0) + 1) <= 2)) loadEpgSoon(pl);   // si stava guardando: si riprova dopo, senza avvisi
     else setStatus("Guida TV non caricata. " + (e.message && /gz/.test(e.message) ? e.message : friendlyFetchError(urls[0], e)), 9000);
   } finally { busy(-1); }
 }
@@ -1645,6 +1667,8 @@ function applyParsed(pl, parsed) {
   S.chans = parsed.channels; S._bk = null;
   const gs = []; const seen = new Set(); for (const c of S.chans) for (const g of c.groups || [c.group]) if (g && !seen.has(g)) { seen.add(g); gs.push(g); }
   S.groups = gs; pl.epgAuto = parsed.epg; pl.count = S.chans.length;
+  if (![TAB_FAV, TAB_REC, TAB_ALL].includes(S.tab) && !tabsList().some(t => t.id === S.tab)) S.tab = TAB_ALL;   // il gruppo salvato non c'e' piu'
+  ritrovaPref(pl);
 }
 async function refreshPlaylist(pl, quiet) {
   if (pl.src === "mac" && pl.base) {   // il fornitore puo' aver attivato il MAC nel frattempo
@@ -1661,14 +1685,14 @@ async function refreshPlaylist(pl, quiet) {
     if (!parsed.channels.length) throw Object.assign(new Error("vuota"), { empty: true });
     pl.text = text; pl.updated = Date.now(); pl.epgAuto = parsed.epg; pl.count = parsed.channels.length; pl.attesa = false;
     await DB.put("playlists", pl);
-    if (S.pl && S.pl.id === pl.id) { const tab = S.tab; applyParsed(pl, parsed); S.tab = tab; renderTabs(); render(true); }
+    if (S.pl && S.pl.id === pl.id) { const tab = S.tab; applyParsed(pl, parsed); S.tab = tabsList().some(t => t.id === tab) ? tab : TAB_ALL; renderTabs(); renderFermo(); }
     setStatus(""); if (!quiet) toast("Playlist aggiornata: " + parsed.channels.length + " canali");
   } catch (e) {
     setStatus(e.empty ? "L'indirizzo non contiene canali M3U." : "Aggiornamento non riuscito. " + friendlyFetchError(pl.url, e), 10000);
   } finally { busy(-1); if (S.pl && S.pl.id === pl.id) loadEpgSoon(pl); }
 }
 function playlistSheet(pl) {
-  const head = h("div", { class: "sh-head" }, icon("playlist"), h("div", { class: "tx" }, h("b", { text: pl.name }), h("small", { text: pl.src === "mac" ? (pl.attesa ? "In attesa che il fornitore attivi il MAC" : "Attivata col MAC " + (pl.mac || "")) : pl.url || (pl.src === "demo" ? "Playlist di esempio inclusa" : "Caricata dal telefono") })));
+  const head = h("div", { class: "sh-head" }, icon("playlist"), h("div", { class: "tx" }, h("b", { text: pl.name }), h("small", { text: pl.src === "mac" ? (pl.attesa ? "In attesa che il fornitore attivi il MAC" : "Attivata col MAC " + (pl.mac || "")) : (pl.url || "").replace(/((?:user(?:name)?|pass(?:word)?|token)=)[^&]*/gi, "$1•••") || (pl.src === "demo" ? "Playlist di esempio inclusa" : "Caricata dal telefono") })));
   const items = [{ icon: "tv", label: "Apri", run: () => selectPlaylist(pl) }];
   if (pl.url || pl.src === "mac") items.push({ icon: "refresh", label: "Aggiorna ora", run: () => refreshPlaylist(pl) });
   if (pl.src === "mac") items.push({ icon: "copy", label: "Copia il MAC (" + (pl.mac || macAddr()) + ")", run: () => copyText(pl.mac || macAddr()) });
@@ -1911,7 +1935,7 @@ function dayLabel(t) {
 function progSheet(ch, p, inPanel) {
   const t = Date.now(), on = p.s <= t && p.e > t;
   const body = h("div", { style: "padding:4px 20px 12px" },
-    h("p", { style: "margin:0 0 6px;color:var(--muted);font-size:13.5px", text: dayLabel(p.s) + " · " + hm(p.s) + "–" + hm(p.e) + " · " + durLabel(p) + (on ? " · in onda" : " · tra " + leftLabel(p.s - t).replace(/^ancora /, "")) }),
+    h("p", { style: "margin:0 0 6px;color:var(--muted);font-size:13.5px", text: dayLabel(p.s) + " · " + hm(p.s) + "–" + hm(p.e) + " · " + durLabel(p) + (on ? " · in onda" : (p.s - t < 60000 ? " · sta per iniziare" : " · tra " + leftLabel(p.s - t).replace(/^ancora /, ""))) }),
     p.d ? h("p", { style: "margin:0;line-height:1.5", text: p.d }) : h("p", { style: "margin:0;color:var(--muted)", text: "Nessuna descrizione." }));
   const items = [{ node: body }];
   if (!inPanel || ch !== P.ch) items.push({ icon: "play", label: on ? "Guarda adesso" : "Guarda " + ch.name, run: () => openChannel(ch) });
@@ -2185,7 +2209,8 @@ function aDelay(ch) {
 }
 function aDelaySet(ch, ms) {
   const m = store.get("adelay") || {};
-  if (!ms) delete m[ch.key]; else m[ch.key] = ms;
+  const cons = FONTI && FONTI[ch.key] && FONTI[ch.key].a;
+  if (!ms && !cons) delete m[ch.key]; else m[ch.key] = ms;   // zero scelto a mano vale piu' del consiglio
   const ks = Object.keys(m); if (ks.length > 200) delete m[ks[0]];
   store.set("adelay", m);
 }
@@ -2341,7 +2366,7 @@ function openPlayer(list, idx) {
   if ($("player").hidden) {
     $("player").hidden = false; document.body.style.overflow = "hidden";
     P.layer = pushLayer(playerLayerClose);
-    try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { P.wake = w; }, () => {}); } catch (e) {}
+    sveglio();
   }
   playIdx(idx);
 }
@@ -2368,6 +2393,8 @@ function pipNegata() {
 function closePlayer() { if (P.layer) closeLayer(P.layer); else closePlayerNow(); }
 // «indietro» mentre si guarda: il canale continua in una finestrella e si torna all'app
 function backFromPlayer() { if (CFG.autoPip && !P.pip && P.started && $("pMsg").hidden && pipPossible() && !video.paused && enterPip(true)) return; if (CFG.autoPip && pipPossible() && !video.paused) pipNegata(); closePlayer(); }
+function sveglio() { try { navigator.wakeLock && navigator.wakeLock.request("screen").then(w => { P.wake = w; }, () => {}); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !$("player").hidden) sveglio(); });   // il permesso cade quando si esce dalla pagina
 function closePlayerNow() {
   if (CH.open) closeChPanel();
   clearTimeout(prefT); clearInterval(prefIv); SEG_CACHE.clear();
@@ -2428,7 +2455,7 @@ function plan(url) {
   }
   return { steps: fatti, proxied, live: k !== "file" };
 }
-async function playIdx(idx) {
+async function playIdx(idx) { P.fermoIo = false;
   const ch = P.list[idx]; if (!ch) return;
   probeAt = 0; probeWait = 12000; probeLv = -1;
   freezeFrame();   // si tiene l'ultimo fotogramma al posto del nero, finche' il nuovo canale non parte
@@ -2956,7 +2983,7 @@ function focusFirstIn(box, preferito) {
 }
 function togglePlay() {
   if (NET.rebuf) { stopRebuffer(); setIcon($("pPlay"), "play"); spin(false); return; }   // in attesa della scorta: il tocco mette in pausa davvero
-  if (video.paused) { const p = video.play(); if (p && p.catch) p.catch(() => {}); } else video.pause(); }
+  if (video.paused) { const p = video.play(); if (p && p.catch) p.catch(() => {}); P.fermoIo = false; } else { video.pause(); P.fermoIo = true; } }
 const FITS = ["contain", "cover", "fill"], FIT_LABEL = { contain: "Adatta", cover: "Riempi (ritaglia)", fill: "Allunga" };
 let fit = store.get("fit", "contain");
 function applyFit() { const pl = $("player"); pl.classList.toggle("fit-cover", fit === "cover"); pl.classList.toggle("fit-fill", fit === "fill"); }
@@ -3126,7 +3153,7 @@ function helpDialog() {
         li("Decodificatore avanzato:", "converte al volo con FFmpeg i canali con audio Dolby (AC-3/E-AC-3), MP2 o video MPEG-2. La prima volta scarica circa 10 MB."),
         li("Guida TV:", "XMLTV, anche compressa .gz, collegata ai canali con tvg-id o con il nome."),
         li("Tastiera:", "↑ ↓ cambia canale, Spazio pausa, F schermo intero, M audio, Esc chiude."))),
-    h("p", { text: "Tivù Player non fornisce canali: riproduce le playlist che aggiungi tu. Usa solo contenuti che hai il diritto di guardare." }),
+    h("p", { text: "Tivù Player non trasmette nulla: apre i flussi in chiaro che i canali pubblicano su internet e le playlist che aggiungi tu. Usa solo contenuti che hai il diritto di guardare." }),
   ], actions: [{ label: "Ho capito", primary: true }] });
 }
 
@@ -3152,7 +3179,7 @@ async function loadNews() {
   return null;
 }
 async function checkUpdate(force) {
-  if (FRAMED || !navigator.onLine) return;
+  return;   // versione classica: non propone aggiornamenti
   if (!force && Date.now() - updCheck < 10 * 60e3) return;
   updCheck = Date.now();
   const d = await loadNews(); if (!d) return;
@@ -3546,7 +3573,7 @@ function backFromBackground() {
       // la finestrella non c'e' piu': si ingrandisce o si chiude, secondo come e' finita
       if (P.pip && !document.pictureInPictureElement && video.webkitPresentationMode !== "picture-in-picture") pipFinita();
       else if (P.pip) updateMini();
-      if (!$("player").hidden && !P.pip && P.started && video.paused && !NET.rebuf) { const pr = video.play(); if (pr && pr.catch) pr.catch(() => {}); }
+      if (!$("player").hidden && !P.pip && P.started && video.paused && !P.fermoIo && !NET.rebuf) { const pr = video.play(); if (pr && pr.catch) pr.catch(() => {}); }
       if (S.pl && !$("list").children.length) render(true);   // elenco sparito: si ridisegna
       const r = document.documentElement;
       r.style.opacity = "0.999"; requestAnimationFrame(() => { r.style.opacity = ""; });
@@ -4143,7 +4170,7 @@ async function headAlive(u, ms) {
 }
 async function proveUrl(u) {
   const k = kindOf(u);
-  if (k === "hls" || k === "ignoto") return await plProbe(u, 7000, true);
+  if (k === "hls" || k === "unknown") return await plProbe(u, 7000, true);
   return await headAlive(u);
 }
 const ESITI = {
