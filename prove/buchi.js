@@ -1,7 +1,7 @@
 // Il passato di un canale non e' sempre intero: buchi di minuti, pezzi che spariscono mentre si guarda, qualita' contate in modo diverso.
 // Uso: node buchi.js voragine|sparito|resto|avanti|scala
 const { avvia, TV, B, dormi } = require('./comune'); const quale = process.argv[2] || 'voragine'; let ok = 0, ko = 0; const vero = (n, c, x) => { c ? ok++ : ko++; if (!c) console.log('  KO', quale, n, x === undefined ? '' : JSON.stringify(x)); };
-const T0 = Math.floor(Date.now() / 1000) - 1200 - ['voragine', 'sparito', 'resto', 'avanti', 'scala'].indexOf(quale) * 7, X = `${B}live/20/x4/master.m3u8`, U = `${B}passato/${T0}/${quale === 'scala' ? 'scala' : 'num'}/`;
+const T0 = Math.floor(Date.now() / 1000) - 1200 - ['voragine', 'sparito', 'resto', 'avanti', 'scala'].indexOf(quale) * 7, X = `${B}live/20/x4/master.m3u8`, U = `${B}passato/${T0}/${quale === 'scala' ? 'scala' : 'bucato'}/`;
 (async () => {
   const { b, p, errs } = await avvia(TV, { lista: `#EXTM3U\n#EXTINF:-1 group-title="Nazionali",Rai 1\n${X}\n#EXTINF:-1 group-title="Nazionali",Rai 3\n${U}master.m3u8`, mem: { 'v3.chiesto': true, 'v3.dettoCapo': 1, 'v3.dettoBarra': 9 } });
   await p.addInitScript(() => { let V; window.__liste = {}; Object.defineProperty(window, 'Hls', { configurable: true, get: () => V, set(H) { V = class extends H { constructor(o) { super(o); window.__h = this; this.on('hlsLevelUpdated', (e, d) => { if (window.T && T.lettore.dietro()) __liste[d.level] = [d.details.startSN, d.details.edge - d.details.fragmentStart]; }); } }; } }); });

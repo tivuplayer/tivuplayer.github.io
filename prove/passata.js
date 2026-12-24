@@ -4,11 +4,11 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto'), D 
 const due = n => String(n).padStart(2, '0'), data = s => { const d = new Date(Math.floor(s) * 1000); return `${d.getUTCFullYear()}${due(d.getUTCMonth() + 1)}${due(d.getUTCDate())}T${due(d.getUTCHours())}${due(d.getUTCMinutes())}${due(d.getUTCSeconds())}`; };
 function quadri() { if (aac) return aac; const b = fs.readFileSync(D + 'a.adts'); aac = []; for (let i = 0; i + 7 <= b.length;) { const l = (b[i + 3] & 3) << 11 | b[i + 4] << 3 | b[i + 5] >> 5; aac.push(b.subarray(i, i + l)); i += l; } return aac; }
 const qa = i => Math.round(i * 187.5), id3 = pts => { const d = Buffer.concat([Buffer.from('com.apple.streaming.transportStreamTimestamp\0', 'latin1'), Buffer.alloc(8)]); d.writeBigUInt64BE(BigInt(Math.round(pts * 90000)), d.length - 8); const p = Buffer.concat([Buffer.from('PRIV'), Buffer.from([0, 0, 0, d.length, 0, 0]), d]), n = p.length; return Buffer.concat([Buffer.from([73, 68, 51, 4, 0, 0, n >> 21 & 127, n >> 14 & 127, n >> 7 & 127, n & 127]), p]); };
-const buchi = {};   // pezzi spariti dal server: /passato/<istante>/num/buca-<da>-<a>
+const buchi = {};   // pezzi spariti dal server: /passato/<istante>/<come chiama i pezzi>/buca-<da>-<a>
 exports.passato = (p, h, s) => {
   const m = /^\/passato\/(\d+)\/(\w+)\/(.+)$/.exec(p); if (!m) return false; const t0 = +m[1], st = m[2], f = m[3], pos = Date.now() / 1000 - t0, ora = Math.floor(pos / 4), S0 = 1000;
   const manda = (c, tipo, d) => { h['Content-Type'] = tipo; s.writeHead(c, h); s.end(d); }, no = () => manda(404, 'text/plain', 'no');
-  const bu = /^buca-(\d+)-(\d+)$/.exec(f); if (bu) { buchi[t0] = [+bu[1], +bu[2]]; return manda(200, 'text/plain', 'fatto'), true; } const buco = i => !!buchi[t0] && i >= buchi[t0][0] && i < buchi[t0][1];
+  const bu = /^buca-(\d+)-(\d+)$/.exec(f); if (bu) { buchi[t0 + st] = [+bu[1], +bu[2]]; return manda(200, 'text/plain', 'fatto'), true; } const buco = i => !!buchi[t0 + st] && i >= buchi[t0 + st][0] && i < buchi[t0 + st][1];
   // gli orari nei nomi non sono mai precisi: qualche pezzo vecchio risulta un secondo dopo
   const nome = (v, i) => { const a = v === 'a' ? 'aac' : v; return st === 'ora' ? `Live_${a === 'aac' ? 'aac' : (a === '0' ? '1080_5000k' : '408_900k')}_${data(t0 + i * 4 + 0.4 + (i < ora - 8 && i % 3 === 0 ? 1 : 0))}_${S0 + i}.${v === 'a' ? 'aac' : 'ts'}` : st === 'caso' ? `x${v}_${crypto.createHash('md5').update(v + i).digest('hex').replace(/\d/g, 'z')}.ts` : st === 'fmp4' ? `segment_${v === 'a' ? 9 : v}_${S0 + i}.m4s` : `p${v}_${S0 + i}.ts`; };
   if (st === 'dash') {
