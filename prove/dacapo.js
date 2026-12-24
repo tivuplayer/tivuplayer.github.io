@@ -6,6 +6,7 @@ const stile = { tv: 'num', tel: 'num', guida: 'fmp4', torna: 'num', sinc: 'ora',
   // Rai 2 ha la correzione dell'audio: con «sinc» si provano insieme
   const due = quale === 'sinc' ? 'Rai 2' : 'Rai 3', { b, p, errs } = await avvia(quale === 'tel' ? TEL : TV, { lista: `#EXTM3U\n#EXTINF:-1 group-title="Nazionali",Rai 1\n${X}\n#EXTINF:-1 group-title="Nazionali",${due}\n${U}`, mem: { 'v3.chiesto': true, 'v3.dettoCapo': 1 } });
   const chieste = []; p.on('response', r => { const m = /\/passato\/\d+\/\w+\/(.+)$/.exec(r.url()); if (m && !/m3u8|mpd/.test(m[1])) chieste.push([m[1], r.status()]); });
+  if (quale === 'sinc') { const f = { x: { n: 'Rai 2', u: U, a: 1750, da: U } }; await p.route('**/fonti.json*', r => r.fulfill({ contentType: 'application/json', body: JSON.stringify(f) })); await p.addInitScript(f => { if (!localStorage.getItem('tivu.v3.fonti')) localStorage.setItem('tivu.v3.fonti', JSON.stringify(f)); }, f); }
   await p.goto(B); const parte = () => p.waitForFunction(() => window.T && T.lettore.partito && T.lettore.canale === T.schermo.canale && T.lettore.video.currentTime > 0, null, { timeout: 12000 }).then(() => true, () => false), V = () => p.vista(), k = async (t, ms) => { await p.keyboard.press(t); await dormi(ms || 150); };
   const attendi = (f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 9000 }).then(() => true, () => false);
   await parte(); await p.waitForFunction(() => T.guida.dati, null, { timeout: 8000 }).catch(() => {});

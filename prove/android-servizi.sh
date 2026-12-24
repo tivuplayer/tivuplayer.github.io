@@ -3,7 +3,7 @@
 # Uso: prove/android-servizi.sh file.apk [nome] [pacchetto/attivita']
 Q=${3:-io.github.tivuplayer.telefono/.Telefono}; P=${Q%%/*}; N=${2:-app}; ok=0; ko=0
 vero() { if [ "$2" = 1 ]; then ok=$((ok+1)); echo "  ok   $N: $1"; else ko=$((ko+1)); echo "  KO   $N: $1 $3"; fi; }
-adb root >/dev/null; sleep 4; adb wait-for-device; adb shell id | grep -q 'uid=0' && ROOT=1; echo "MODO ${ROOT:+root}${ROOT:-senza root: si ferma Play Services}"; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
+adb root >/dev/null; sleep 4; adb wait-for-device; adb shell id | grep -q 'uid=0' && ROOT=1; [ "$ROOT" = 1 ] || echo "MODO senza root: si ferma Play Services"; adb shell settings put global hide_error_dialogs 1; adb shell settings put secure immersive_mode_confirmations confirmed
 adb shell pm uninstall $P >/dev/null; adb install -r "$1" >/dev/null || exit 2; adb logcat -c; adb logcat -b events -c
 conta() { adb shell dumpsys activity providers | grep -E -- "->.*$P" | grep -oE " s[0-9]+/[0-9]+ u[0-9]+/[0-9]+" | sort -u | tr '\n' ' '; }   # s = legami forti: con uno solo di questi si viene chiusi insieme a Play Services
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $Q >/dev/null; t0=$(date +%s); while [ $(( $(date +%s) - t0 )) -lt 32 ]; do echo "NEL TEMPO $N $(( $(date +%s) - t0 )) s: $(conta)"; sleep 2; done
