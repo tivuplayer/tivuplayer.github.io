@@ -241,6 +241,7 @@
       else {
         // certi televisori non caricano niente finche' non si dice «parti», e altri non capiscono che e' una diretta se
         // l'indirizzo non finisce in .m3u8 (la Rai): glielo si dice subito, e solo se lo rifiutano si prova senza dirlo.
+        T.svuota(video);   // l'indirizzo del canale di prima, se era dichiarato cosi', vincerebbe su quello nuovo
         const cambia = () => { video.src = p.url; video.load(); parti(); };
         if (!tipo(p.url) && video.canPlayType(HLS)) {
           const s = document.createElement("source"); let detto = true; s.src = p.url; s.type = HLS;
