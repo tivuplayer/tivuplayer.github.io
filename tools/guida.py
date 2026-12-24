@@ -6,7 +6,8 @@
   guida.json  {"v":1,"t":secondi,"nomi":{nome:id},"c":{id:[[inizio,durata,titolo,genere,nota],...]}}   inizio e durata in minuti
   trame.json  {id:{inizio:"trama"}}   si scarica solo quando si apre la scheda di un programma
 
-I primi file in elenco hanno la precedenza: gli altri riempiono solo i canali che mancano (o che non hanno programmi)."""
+I primi file in elenco hanno la precedenza. Dagli altri si prendono solo i canali della nostra lista: quelli che mancano,
+e la continuazione di quelli la cui guida sta per finire (se la prima fonte si ferma, la guida va avanti lo stesso)."""
 import glob, gzip, html, json, os, re, sys, time, unicodedata
 
 def chiave(s):
@@ -73,10 +74,24 @@ def leggi(percorso):
     if d[:2] == b"\x1f\x8b": d = gzip.decompress(d)
     return d.decode("utf-8", "replace")
 
-def prepara(files, adesso):
+def voluti():
+    """Nomi e codici dei canali che l'app ha davvero (lista.m3u e app/canali.js)."""
+    r = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."); v = set()
+    try:
+        for m in re.finditer(r"^#EXTINF:([^\n]*),([^\n]*)$", open(os.path.join(r, "lista.m3u"), encoding="utf-8").read(), re.M):
+            v.add(chiave(nome_pulito(m[2]))); i = re.search(r'tvg-id="([^"]*)"', m[1])
+            if i and i[1]: v.add(i[1].lower())
+        t = open(os.path.join(r, "app", "canali.js"), encoding="utf-8").read(); t = json.loads(t[t.index("{"):t.rindex("}") + 1])
+        for k, c in t["nomi"].items():
+            v.add(k); v.add(chiave(c.get("m", "")))
+            if c.get("e", "-") != "-": v.add(c["e"].lower())
+    except (OSError, ValueError) as e: print("::warning::elenco canali non letto:", e); return None
+    v.discard(""); return v
+
+def prepara(files, adesso, nostri=None):
     da, a = adesso // 60 - 4 * 60, adesso // 60 + 60 * 60
     canali, trame, nomi = {}, {}, {}
-    for f in files:
+    for giro, f in enumerate(files):
         try: x = leggi(f)
         except Exception as e: print("::warning::guida illeggibile:", f, e); continue
         ids, nuovi, tr = {}, {}, {}
@@ -99,21 +114,30 @@ def prepara(files, adesso):
             nuovi.setdefault(i, {})[s] = [s, e - s, t[:110], genere([html.unescape(k) for k in re.findall(r"<category[^>]*>(.*?)</category>", m[2], re.S)], t0), nota[:110]]
             d = re.sub(r"\s*-?\s*EPG by .*$", "", testo(m[2], "desc"), flags=re.I)
             if len(d) > 12: tr.setdefault(i, {})[s] = d[:600]
-        presi = 0
+        presi = seguiti = 0
         for i0, dn in ids.items():
             i = i0.lower(); pr = nuovi.get(i)
             if not pr: continue
-            chiavi = [k for k in {chiave(nome_pulito(n)) for n in dn} if k]
-            if i in canali or any(k in nomi for k in chiavi): continue   # c'e' gia' in una guida precedente
-            pr = [pr[k] for k in sorted(pr)]
+            chiavi = [k for k in {chiave(nome_pulito(n)) for n in dn if "+" not in n} if k]   # «+1» e' un altro canale
+            if giro and (not chiavi or nostri is not None and i not in nostri and not any(k in nostri for k in chiavi)): continue
+            gia = i if i in canali else next((nomi[k] for k in chiavi if k in nomi), None); pr = [pr[k] for k in sorted(pr)]
+            if gia:   # c'e' gia' in una guida precedente: se sta per finire, questa la continua
+                u = canali[gia][-1]; fine = u[0] + u[1]
+                if fine > adesso // 60 + 8 * 60: continue
+                pr = [p for p in pr if p[0] >= fine]
+                if not pr: continue
             for j in range(len(pr) - 1):   # niente sovrapposizioni: un programma finisce quando comincia il successivo
                 pr[j][1] = min(pr[j][1], pr[j + 1][0] - pr[j][0])
             for p in pr:
                 while len(p) > 3 and not p[-1]: p.pop()
+            if gia:
+                canali[gia] += pr; seguiti += 1
+                if i in tr: trame.setdefault(gia, {}).update({k: d for k, d in tr[i].items() if k >= fine})
+                continue
             canali[i] = pr; presi += 1
             if i in tr: trame[i] = tr[i]
             for k in chiavi: nomi.setdefault(k, i)
-        print(os.path.basename(f), "->", presi, "canali")
+        print(os.path.basename(f), "->", presi, "canali" + (", %d continuati" % seguiti if seguiti else ""))
     return {"v": 1, "t": adesso, "nomi": nomi, "c": canali}, trame
 
 if __name__ == "__main__":
@@ -121,7 +145,7 @@ if __name__ == "__main__":
     ordine = [l.strip() for l in open(os.path.join(cart, "ordine.txt"))] if os.path.exists(os.path.join(cart, "ordine.txt")) else []
     files = [os.path.join(cart, f) for f in ordine if os.path.exists(os.path.join(cart, f))]
     files += [f for f in sorted(glob.glob(os.path.join(cart, "*xml*"))) if f not in files]
-    g, tr = prepara(files, adesso)
+    g, tr = prepara(files, adesso, voluti())
     if not g["c"]: sys.exit("::error::guida vuota")
     os.makedirs(usc, exist_ok=True)
     for nome, d in (("guida.json", g), ("trame.json", tr)):

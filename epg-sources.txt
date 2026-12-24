@@ -1,2 +1,4 @@
 # Guide TV da copiare ogni poche ore nel ramo «epg» (un indirizzo per riga).
 # Le guide indicate in lista.m3u (url-tvg / x-tvg-url) si aggiungono da sole.
+# Riserva: riempie i canali che mancano nella prima (Sky TG24, HGTV, Sportitalia...) e la sostituisce se si ferma.
+https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz

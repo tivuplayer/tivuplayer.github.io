@@ -161,7 +161,7 @@
     rete: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."], tempo: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."],
     stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
     formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
-    misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano. Nell'app per Android TV funziona."]
+    misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."]
   };
   T.su("stato", x => {
     clearTimeout(S.sT); const a = $("attesa");
@@ -175,6 +175,7 @@
     if (!pila.length) mostra(8000);
   });
   T.su("muto", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per l'audio" : S.tel ? "Tocca per l'audio" : "Clicca per l'audio"; azioni(); });
+  T.su("trasmetti", () => { if (!$("fascia").hidden) azioni(); });
   T.su("tocca", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per accendere" : "Tocca per accendere"; S.daToccare = si; });
   S.sveglia = () => {   // il primo tasto o tocco sblocca l'audio: i browser non lo permettono prima
     let r = false; if (S.daToccare) { S.daToccare = false; $("audioTocca").hidden = true; if (L.video) { L.video.muted = false; L.muto = false; L.video.play().catch(() => {}); } r = true; } if (L.muto) r = L.audioOn() || r; return r;
