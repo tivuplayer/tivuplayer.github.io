@@ -129,7 +129,7 @@ public class Tv extends Activity {
         @JavascriptInterface public void audio(int i) { mano.post(() -> tv.traccia(true, i)); }
         @JavascriptInterface public void sottotitoli(int i) { mano.post(() -> tv.traccia(false, i)); }
         @JavascriptInterface public void formato(String f) { mano.post(() -> tv.formato(f)); }
-        @JavascriptInterface public void riquadro(double x, double y, double w, double h) { mano.post(() -> { boolean piccolo = tv.riquadro(x, y, w, h); if (!piccolo && pagina != null) { pagina.bringToFront(); avviso.bringToFront(); } if (pagina != null) pagina.requestFocus(); }); }
+        @JavascriptInterface public void riquadro(double x, double y, double w, double h) { mano.post(() -> { boolean piccolo = tv.riquadro(x, y, w, h); Log.i(TAG, piccolo ? "video piccolo" : "video intero"); if (!piccolo && pagina != null) { pagina.bringToFront(); avviso.bringToFront(); } if (pagina != null) pagina.requestFocus(); }); }
         @JavascriptInterface public String finestra() { return tv.finestra; }
         @JavascriptInterface public String tracce() { return tv.tracce; }
         @JavascriptInterface public int altezza() { return tv.altezza; }

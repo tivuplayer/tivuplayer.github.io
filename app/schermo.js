@@ -202,7 +202,6 @@
   }
 
   // ---------- tasti ----------
-  let okGiu = 0;
   S.tasto = (k, e) => {
     if (S.spento) { S.accendi(); return true; }
     if (/^[0-9]$/.test(k) && !(S.sopra() && S.sopra().scrive)) { S.cifra(k); return true; }

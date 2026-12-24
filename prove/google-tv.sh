@@ -13,7 +13,7 @@ aspetta "in onda" 1 120; vero "si accende e trasmette" $?; sleep 2; foto 1-acces
 sleep 4; tasto KEYCODE_BACK; sleep 1; tasto KEYCODE_DPAD_UP; aspetta "in onda" 2; vero "freccia su: canale dopo" $?; tasto KEYCODE_CHANNEL_UP; aspetta "in onda" 3; vero "CH+: canale dopo" $?; sleep 1; foto 2-canale
 tasto KEYCODE_5; sleep 3; aspetta "in onda" 4; vero "tasto 5" $?
 tasto KEYCODE_DPAD_RIGHT; sleep 3; foto 3-guida; tasto KEYCODE_BACK; sleep 1; tasto KEYCODE_DPAD_LEFT; sleep 2; foto 4-elenco; tasto KEYCODE_DPAD_DOWN; tasto KEYCODE_DPAD_CENTER; aspetta "in onda" 5; vero "elenco e OK" $?
-sleep 1; tasto KEYCODE_DPAD_CENTER; sleep 1; foto 5-comandi; tasto KEYCODE_BACK; sleep 1
+sleep 6; g=$(conta "video piccolo"); tasto KEYCODE_DPAD_CENTER; sleep 3; foto 5-comandi; tasto KEYCODE_DPAD_RIGHT; sleep 1; tasto KEYCODE_DPAD_CENTER; aspetta "video piccolo" $((g+1)); vero "OK, comandi, Guida TV" $?; sleep 1; g=$(conta "video intero"); tasto KEYCODE_BACK; aspetta "video intero" $((g+1)); vero "Indietro: video di nuovo intero" $?
 n=$(conta "in onda"); tasto KEYCODE_HOME; sleep 3; adb shell am start -n $P/.Tv >/dev/null; aspetta "in onda" $((n+1)); vero "si esce e si rientra: riparte" $?; sleep 1; foto 6-rientro
 adb logcat -d | grep -A12 "FATAL EXCEPTION" && ko=1; adb logcat -d -s Tivu:V | grep -v "vivo\|attesa" | tail -60 > lavoro/gtv-diario.txt; grep "in onda" lavoro/gtv-diario.txt | tail -8; grep -iE "pagina: .*error" lavoro/gtv-diario.txt | head -5
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | head -1; adb shell dumpsys package $P | grep versionName
