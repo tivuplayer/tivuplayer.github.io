@@ -91,7 +91,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk; A=$?; node prove/android-ritrova.js /tmp/vecchia-prova.apk /tmp/nuova-prova.apk && exit $A
+          script: bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk; A=$?; for i in 1 2 3; do node prove/android-ritrova.js /tmp/vecchia-prova.apk /tmp/nuova-prova.apk || A=1; done; exit $A
   pubblica:
     if: github.ref == 'refs/heads/main'
     needs: costruisci
