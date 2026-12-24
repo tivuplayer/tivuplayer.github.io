@@ -10,16 +10,16 @@ on:
 permissions:
   contents: read
 env:
-  CANALI: ${{ inputs.canali || 'Rai1=https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8 Rai2=https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8 Rai3=https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8 RaiNews24=https://d3k8wzt41aflvx.cloudfront.net/RAINEWS24/Live.m3u8 RaiStoria=https://d3k8wzt41aflvx.cloudfront.net/RAIStoria/Live.m3u8 RaiScuola=https://d3k8wzt41aflvx.cloudfront.net/RAIScuola/Live.m3u8 TGCOM24=https://d3k8wzt41aflvx.cloudfront.net/TGCOM24/Live.m3u8' }}
-  SECONDI: ${{ inputs.secondi || '420' }}
+  CANALI: ${{ inputs.canali || 'Rai2=https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8 TGCOM24=https://d3k8wzt41aflvx.cloudfront.net/TGCOM24/Live.m3u8' }}
+  SECONDI: ${{ inputs.secondi || '1320' }}
 jobs:
   sincronia:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
-      - env: { PASSATO: 100 }
+      - env: { PASSATO: 100, DATI: 1 }
         run: node tools/sincronia.js "$SECONDI" $CANALI
