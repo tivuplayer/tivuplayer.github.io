@@ -111,7 +111,7 @@
   // Se si guarda «dall'inizio» (d) la lista arriva gia' allungata coi pezzi trasmessi prima
   function caricatori(o, d) {
     const vesti = (x, testo, url) => {
-      if (!d || x.type === "subtitleTrack" || !/#EXTINF/.test(testo)) return testo; const m = d.m[x.url] = d.m[x.url] || {}, t = T.passato.allunga(testo, m, (l, r) => primoPezzo(l, r, d));
+      if (!d || x.type === "subtitleTrack" || !/#EXTINF/.test(testo)) return testo; const m = d.m[x.url] = d.m[x.url] || {}, t = T.passato.allunga(testo, m, (l, r) => primoPezzo(l, r, d, m, x.url));
       if (m.altri && !m.pronti) { m.pronti = 1; Object.keys(m.altri).forEach(k => { d.altri[new URL(k, url).href] = m.altri[k].map(v => new URL(v, url).href); }); } return t;
     };
     const Base = window.Hls.DefaultConfig.loader, st = n => { const t = performance.now(); return { aborted: false, loaded: n, total: n, retry: 0, chunkCount: 1, bwEstimate: 0, loading: { start: t, first: t, end: t }, parsing: { start: 0, end: 0 }, buffering: { start: 0, first: 0, end: 0 } }; };
@@ -148,21 +148,49 @@
   const ANTICIPO = 5;
   let dietro = null; L.dietro = () => !!dietro;
   const P = T.passato, passati = {};
-  function primoPezzo(x, r, d) {
-    if (!r) return x.seq; const n = Math.max(0, Math.ceil(((Date.now() - d.t) / 1000 + ANTICIPO - x.durata) / r.dur)); let da = Math.max(0, x.seq - n);
+  // le durate vere misurate da «sonda», per lista. Una lista mai misurata (altra qualita') usa quelle di una coi numeri uguali
+  const misure = {}, nuda = u => String(u).split("?")[0];
+  function tempiDi(u, x, r) { const qui = Date.now(), m = misure[nuda(u)]; if (m) return m.quando && qui - m.t < 12e5 ? m : null; for (const k in misure) { const m = misure[k]; if (m.quando && qui - m.t < 12e5 && k.split("/")[2] === nuda(u).split("/")[2] && Math.abs(m.dur - r.dur) < m.dur * 0.03 && Math.abs(x.seq - m.base - (qui - m.t) / 1000 / m.dur) < 5) return m; } return null; }
+  function primoPezzo(x, r, d, m, u) {
+    if (!r) return x.seq; const s = (Date.now() - d.t) / 1000 + ANTICIPO - x.durata, t = d.piatto ? null : m.tempi = tempiDi(u, x, r), n = Math.max(0, Math.ceil(t ? x.seq - t.quale(t.quando(x.seq) + s) : s / r.dur)); let da = Math.max(0, x.seq - n);
     if (d.primo == null) d.primo = da; else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);   // qualita' e audio partono dallo stesso pezzo
   }
-  // c'e' quel pezzo? Bastano le prime righe della risposta
-  const esiste = u => new Promise(si => {
-    const x = new XMLHttpRequest(); let fatto = false; const fine = v => { if (fatto) return; fatto = true; clearTimeout(t); si(v); try { x.abort(); } catch (e) {} }, t = setTimeout(() => fine(false), 5000);
-    try { x.open("GET", u, true); x.onreadystatechange = () => { if (x.readyState >= 2) fine(x.status === 200 || x.status === 206); }; x.onerror = () => fine(false); x.send(); } catch (e) { fine(false); }
+  // c'e' quel pezzo, e che ore segna? Si leggono solo i primi byte. {si, ora}
+  const guarda = (u, scale, tutto) => new Promise(si => {
+    let fatto = false, k = null; const fine = (c, ora, b) => { if (fatto) return; fatto = true; clearTimeout(t); si({ si: c, ora: ora == null ? null : ora, b: b }); try { if (k) k.abort(); } catch (e) {} }, t = setTimeout(() => fine(ci, null), 5000); let ci = false;
+    try {
+      if (window.fetch && window.AbortController && window.ReadableStream) {
+        k = new AbortController(); fetch(u, { signal: k.signal }).then(r => {
+          if (!(r.status === 200 || r.status === 206)) return fine(false); ci = true; if (!r.body || !r.body.getReader) return fine(true); const l = r.body.getReader(); let b = new Uint8Array(0);
+          const via = () => l.read().then(q => { if (q.value) { const n = new Uint8Array(b.length + q.value.length); n.set(b); n.set(q.value, b.length); b = n; } if (tutto) return q.done || b.length > 65536 ? fine(true, null, b) : via(); const o = b.length > 400 || q.done ? P.orologio(b, scale) : null; if (o != null || q.done || b.length > 65536) return fine(true, o); return via(); }); return via();
+        }).catch(() => fine(ci)); return;
+      }
+      const x = k = new XMLHttpRequest(); x.open("GET", u, true); x.onreadystatechange = () => { if (x.readyState >= 2) fine(x.status === 200 || x.status === 206); }; x.onerror = () => fine(false); x.send();
+    } catch (e) { fine(false); }
   });
   // fin dove arrivano i pezzi di questa lista, al massimo «sec» secondi fa. Uno solo non basta: a volte ne sopravvive qualcuno
-  // isolato, percio' si guarda anche appena prima della lista e a meta' strada
+  // isolato, percio' si guarda anche appena prima della lista e a meta' strada. Intanto si leggono i loro orologi
   function sonda(l, sec) {
     const x = P.leggi(l.testo), qui = Math.max(0, x.durata - 3 * (x.td || 4)); if (x.fine || !x.segs.length) return Promise.resolve(0); if (qui >= sec) return Promise.resolve(sec);
-    const r = P.regola(x); if (!r) return Promise.resolve(qui); const c = n => r.nomi(n).reduce((q, u) => q.then(si => si || esiste(new URL(u, l.url).href)), Promise.resolve(false)), n = Math.ceil((sec + ANTICIPO - x.durata) / r.dur) + 1, qua = Math.min(n, Math.ceil(60 / r.dur)), mezzo = Math.max(qua, n >> 1);
-    return Promise.all([qua, mezzo, n].map(c)).then(q => { if (!q[0]) return qui; if (q[1] && q[2]) return sec; let a = q[1] ? mezzo : qua, b = q[1] ? n : mezzo, giri = 6; const meta = () => { if (!giri-- || b - a < 2) return Math.max(qui, x.durata + a * r.dur - 60); const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta(); });
+    const r = P.regola(x); if (!r) return Promise.resolve(qui); const quale = u => new URL(u, l.url).href, t0 = Date.now(), giu = sec + ANTICIPO - x.durata, n = Math.ceil(giu / r.dur) + 1, qua = Math.min(n, Math.ceil(60 / r.dur)), mezzo = Math.max(qua, n >> 1), punti = {}; let zero = null, scale = null; delete misure[nuda(l.url)];
+    const mappa = /^#EXT-X-MAP:.*URI="([^"]+)"/im.exec(l.testo), inizio = mappa ? guarda(quale(mappa[1]), null, true).then(q => { if (q.b) scale = P.scale(q.b); }) : Promise.resolve();
+    const c = n => r.nomi(n).reduce((q, u) => q.then(a => a.si ? a : guarda(quale(u), scale)), Promise.resolve({ si: false })).then(a => { if (a.si && a.ora != null) punti[n] = a.ora; return a.si; });
+    // quanti secondi prima della lista comincia il pezzo n, dal suo orologio. Se dice cose strane (orologio ripartito) non vale
+    const vera = n => { if (zero == null || punti[n] == null) return null; const d = P.prima(zero, punti[n]), a = n * r.dur; return Math.abs(d - a) <= Math.max(20, a * 0.4) ? d : null; };
+    const fissa = () => { const p = Object.keys(punti).map(Number).filter(n => n > 0 && vera(n) != null).map(n => [x.seq - n, vera(n)]).sort((a, b) => a[0] - b[0]); return p.length && p.every((a, i) => !i || a[1] < p[i - 1][1]) ? Object.assign(P.tempi(x.seq, r.dur, p), { t: t0 }) : { base: x.seq, dur: r.dur, t: t0 }; };
+    const precisa = giri => {   // il pezzo «n» non e' dove dovrebbe: si misura anche in mezzo e si corregge
+      const t = misure[nuda(l.url)] = fissa(), v = vera(n); if (!t.quando || v == null || Math.abs(v - n * r.dur) < 4) return Promise.resolve(sec); const m = x.seq - Math.floor(t.quale(giu)), altri = [n >> 2, n - (n >> 2), m].filter(a => a > qua && punti[a] == null);
+      return Promise.all(altri.map(c)).then(q => { const t = fissa(); if (m > n && !q[altri.indexOf(m)] && punti[m] == null) { misure[nuda(l.url)] = t; return Math.min(sec, x.durata + (vera(n) || 0) - ANTICIPO); } const w = vera(m); if (giri && w != null && Math.abs(w - giu) > 8) { const z = m + Math.round((giu - w) / r.dur); return c(z).then(() => { misure[nuda(l.url)] = fissa(); return sec; }); } misure[nuda(l.url)] = t; return sec; });
+    };
+    return inizio.then(() => Promise.all([guarda(quale(x.segs[0].u), scale).then(a => { zero = a.ora; })].concat([qua, mezzo, n].map(c)))).then(q => {
+      if (!q[1]) return qui; if (q[2] && q[3]) return precisa(1); let a = q[2] ? mezzo : qua, b = q[2] ? n : mezzo, giri = 6;
+      const meta = () => { if (!giri-- || b - a < 2) { misure[nuda(l.url)] = fissa(); const v = vera(a); return Math.max(qui, x.durata + (v == null ? a * r.dur : v) - 60); } const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta();
+    });
+  }
+  // video e audio devono partire dallo stesso istante: o si conoscono le durate vere di tutti e due, o di nessuno
+  function insieme(l) {
+    const m = l.map(u => misure[nuda(u)]); if (m.length < 2 || m.every(a => a && a.quando)) return; const b = m.find(a => a && a.quando); if (!b) return;
+    if (m.every(a => a && Math.abs(a.base - b.base) < 3 && Math.abs(a.dur - b.dur) < b.dur * 0.03)) l.forEach(u => { misure[nuda(u)] = b; }); else l.forEach((u, i) => { misure[nuda(u)] = { base: 0, dur: 0, t: 0 }; if (m[i]) m[i].quando = null; });
   }
   function esplora(p, sec) {
     if (p.e === "dash") return T.prendi(p.url, { ms: 6000 }).then(r => { const m = r.ok && /type="dynamic"/.test(r.testo) && /timeShiftBufferDepth="P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?"/.exec(r.testo); return m ? Math.min(sec, (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) - 30) : 0; });
@@ -170,7 +198,7 @@
       if (!x) return 0; if (!x.madre) return sonda(x, sec); const v = variante(x); if (!v) return 0;
       const r = x.testo.split(/\r?\n/), i = r.findIndex(a => a.trim() && a[0] !== "#" && new URL(a.trim(), x.url).href === v), g = i > 0 && (/AUDIO="([^"]+)"/.exec(r.slice(0, i).reverse().find(a => /^#EXT-X-STREAM-INF/i.test(a)) || "") || [])[1];
       const a = g ? r.filter(q => /^#EXT-X-MEDIA/i.test(q) && /TYPE=AUDIO/.test(q) && q.indexOf('GROUP-ID="' + g + '"') >= 0 && /URI="/.test(q)) : [], s = a.find(q => /DEFAULT=YES/.test(q)) || a[0];
-      return Promise.all([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : []).map(u => leggiLista(u).then(y => y && !y.madre ? sonda(y, sec) : 0))).then(q => Math.min.apply(null, q));
+      return Promise.all([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : []).map(u => leggiLista(u).then(y => { if (!y || y.madre) return 0; return sonda(y, sec).then(q => { const m = misure[nuda(y.url)]; if (m) misure[nuda(u)] = m; return q; }); }))).then(q => { insieme([v].concat(s ? [new URL(/URI="([^"]+)"/.exec(s)[1], x.url).href] : [])); return Math.min.apply(null, q); });
     });
   }
   // quanti secondi indietro si puo' andare su un canale, e con quale fonte: prima quella in onda, poi le altre. Vale qualche minuto
@@ -181,11 +209,19 @@
     return Promise.resolve(via(0)).then(() => { passati[c.k] = { t: Date.now(), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
   };
   // apre il canale «sec» secondi fa; la promessa dice se ce l'ha fatta, altrimenti si resta sulla diretta
-  L.indietro = (c, sec) => L.quanto(c, sec).then(q => {
+  L.indietro = (c, sec, nuovo) => L.quanto(c, sec).then(q => {
     if (!q || q.sec < Math.min(sec, 60) || L.canale !== c) return 0;
-    const f = L.finestra(); if (L.passo && L.passo.url === q.passo.url && f && f.fine - q.sec > f.inizio) { L.vaiA(f.fine - q.sec); return q.sec; }
+    const f = !nuovo && L.finestra(); if (L.passo && L.passo.url === q.passo.url && f && f.fine - q.sec > f.inizio) { L.vaiA(f.fine - q.sec); L.aggiusta(c, q.sec, 2); return q.sec; }
     return new Promise(si => { L.apri(c, { dasolo: true, dietro: { t: Date.now() - q.sec * 1000, passo: q.passo }, esito: ok => { if (!ok) passati[c.k] = { t: Date.now(), sec: 0, chiesti: 1e9, passo: null }; si(ok ? q.sec : 0); } }); });
   });
+  // dopo un salto nella lista allungata i conti si rifanno sull'orologio del pezzo arrivato: se si e' finiti altrove ci si sposta
+  let salto = 0; L.aggiusta = (c, sec, giri) => {
+    if (T.app || !hls || !dietro) return; let n = salto, k = 0;
+    const via = () => {
+      if (n !== salto || L.canale !== c || !dietro || inPausa || ++k > 60) return; if (!L.partito || !video || video.seeking || video.readyState < 3) return void setTimeout(via, 250);
+      const f = L.finestra(), e = f ? f.ritardo - sec : 0; if (Math.abs(e) < 12) return; if (giri-- > 0 && Math.abs(e) < 600) { L.vaiA(f.fine - sec); n = salto; k = 0; return void setTimeout(via, 500); } L.indietro(c, sec, true);
+    }; setTimeout(via, 500);
+  };
   const riapri = () => L.apri(L.canale, { dasolo: true, dietro: dietro && { t: dietro.t, passo: dietro.passo } });
 
   // ---------- audio in ritardo, per i canali fuori sincrono ----------
@@ -430,7 +466,7 @@
     if (dash && b - a > 60) { let d = 0; try { d = dash.getTargetLiveDelay(); } catch (e) {} b -= T.dentro(d || 12, 6, 40); }   // proprio sul filo della diretta i pezzi non ci sono ancora
     if (!isFinite(b) || b <= a) return null; return { inizio: a, fine: b, pos: video.currentTime, ritardo: Math.max(0, b - video.currentTime), durata: b - a };
   };
-  L.vaiA = t => { const f = L.finestra(); if (!f) return false; t = T.dentro(t, f.inizio + 1, f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
+  L.vaiA = t => { salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, f.inizio + 1, f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
   L.diretta = () => { if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
   L.registrato = () => !T.app && !!video && isFinite(video.duration) && video.duration > 0 && !(hls && hls.liveSyncPosition != null) && !dash;

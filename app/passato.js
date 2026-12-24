@@ -63,17 +63,42 @@
     return { dur: dur, incerta: incerta, nomi: n => { const l = [scrivi(n, 0)]; if (incerta) l.push(scrivi(n, -1), scrivi(n, 1)); return l.filter(Boolean); } };
   };
 
-  function vecchio(m, q) { const n = m.r.nomi(m.base - q); if (n.length > 1) m.altri[n[0]] = n.slice(1); m.prima.push("#EXTINF:" + m.r.dur.toFixed(5) + ",\n" + (n[0] || "mancante.ts")); }
+  // ---------- l'orologio dentro i pezzi ----------
+  // I pezzi non durano tutti uguale (attorno alla pubblicita' ce ne sono di corti): su un'ora si sbaglierebbe di minuti.
+  // Ma ognuno porta scritto il suo orologio: PTS nei TS, tfdt negli mp4, un'etichetta ID3 nell'audio. Bastano i primi byte.
+  const GIRO = 8589934592 / 90000, u32 = (b, i) => ((b[i] << 24) | (b[i + 1] << 16) | (b[i + 2] << 8) | b[i + 3]) >>> 0, u64 = (b, i) => u32(b, i) * 4294967296 + u32(b, i + 4);
+  const cerca = (b, t, da) => { const w = [0, 1, 2, 3].map(k => t.charCodeAt(k)); for (let i = da || 0; i + 4 <= b.length; i++) if (b[i] === w[0] && b[i + 1] === w[1] && b[i + 2] === w[2] && b[i + 3] === w[3]) return i; return -1; };
+  P.scale = b => { const r = {}; let i = -1; while ((i = cerca(b, "tkhd", i + 1)) >= 0) { const id = u32(b, i + (b[i + 4] ? 24 : 16)), m = cerca(b, "mdhd", i); if (m < 0 || m + 28 > b.length) break; r[id] = u32(b, m + (b[m + 4] ? 24 : 16)); } return r; };
+  P.orologio = (b, scale) => {   // in secondi, oppure null
+    if (b[0] === 0x47 && b[188] === 0x47) {
+      for (let i = 0; i + 188 <= b.length && b[i] === 0x47; i += 188) {
+        if (!(b[i + 1] & 0x40) || !(b[i + 3] & 0x10)) continue; const p = i + 4 + (b[i + 3] & 0x20 ? 1 + b[i + 4] : 0); if (p + 14 > i + 188 || b[p] || b[p + 1] || b[p + 2] !== 1 || b[p + 3] < 0xc0 || b[p + 3] > 0xef || !(b[p + 7] & 0x80)) continue;
+        return ((b[p + 9] & 14) * 536870912 + b[p + 10] * 4194304 + (b[p + 11] & 254) * 16384 + b[p + 12] * 128 + (b[p + 13] >> 1)) / 90000;
+      } return null;
+    }
+    if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) { let i = cerca(b, "PRIV"); for (; i >= 0 && i < 400; i++) if (b[i] === 0 && b[i - 1] === 0x70 && b[i - 2] === 0x6d && b[i - 3] === 0x61) return u64(b, i + 1) / 90000; return null; }   // «…Timestamp»
+    const h = cerca(b, "tfhd"), t = h < 0 ? -1 : cerca(b, "tfdt", h); if (t < 0 || t + 16 > b.length || !scale) return null; const s = scale[u32(b, h + 8)]; return s ? (b[t + 4] ? u64(b, t + 8) : u32(b, t + 8)) / s : null;
+  };
+  P.prima = (a, b) => { let d = a - b; if (d < -GIRO / 2) d += GIRO; return d; };   // secondi da b ad a; l'orologio dei TS ricomincia ogni 26 ore
+  // da qualche pezzo misurato [numero, secondi prima del pezzo «base»] a tutti gli altri; fuori dalle misure vale la durata media
+  P.tempi = (base, dur, punti) => {
+    const p = punti.concat([[base, 0]]).sort((a, b) => a[0] - b[0]);
+    const quando = n => { if (n >= base) return (base - n) * dur; if (n <= p[0][0]) return p[0][1] + (p[0][0] - n) * dur; let i = 0; while (p[i + 1][0] < n) i++; return p[i][1] + (p[i + 1][1] - p[i][1]) * (n - p[i][0]) / (p[i + 1][0] - p[i][0]); };
+    const quale = s => { if (s <= 0) return base - s / dur; if (s >= p[0][1]) return p[0][0] - (s - p[0][1]) / dur; let i = 0; while (p[i + 1][1] > s) i++; return p[i + 1][0] - (p[i + 1][0] - p[i][0]) * (s - p[i + 1][1]) / (p[i][1] - p[i + 1][1]); };
+    return { base: base, dur: dur, quando: quando, quale: quale, dura: n => Math.max(0.1, quando(n) - quando(n + 1)) };
+  };
+
+  function vecchio(m, q) { const n = m.r.nomi(m.base - q); if (n.length > 1) m.altri[n[0]] = n.slice(1); m.prima.push("#EXTINF:" + (m.tempi && q < m.base ? m.tempi.dura(q) : m.r.dur).toFixed(5) + ",\n" + (n[0] || "mancante.ts")); }
   // la lista con davanti i pezzi da «da» (numero di sequenza) in poi. «m» e' la memoria di quella lista: regola e pezzi gia' visti
   P.allunga = (testo, m, da) => {
     const x = P.leggi(testo); if (x.fine || x.no || !x.segs.length) return testo;
     if (!m.r) { m.r = P.regola(x); m.base = x.seq; m.da = da(x, m.r); m.prima = []; m.altri = {}; m.mappa = m.mappaOra = (x.segs[0].tag.filter(r => /^#EXT-X-MAP/i.test(r))[0]) || ""; if (!m.r) return testo;
       for (let q = m.da; q < m.base; q++) vecchio(m, q); m.visto = m.base - 1;
-      const g = /^#EXT-X-PROGRAM-DATE-TIME:(.+)$/im.exec(x.segs[0].tag.join("\n")), t = g ? Date.parse(g[1]) : NaN; m.data = t ? "#EXT-X-PROGRAM-DATE-TIME:" + new Date(t - (m.base - m.da) * m.r.dur * 1000).toISOString() : ""; }
+      const g = /^#EXT-X-PROGRAM-DATE-TIME:(.+)$/im.exec(x.segs[0].tag.join("\n")), t = g ? Date.parse(g[1]) : NaN; m.data = t ? "#EXT-X-PROGRAM-DATE-TIME:" + new Date(t - (m.tempi ? m.tempi.quando(m.da) - m.tempi.quando(m.base) : (m.base - m.da) * m.r.dur) * 1000).toISOString() : ""; }
     // quelli usciti dalla lista mentre si guardava si tengono com'erano, senza indovinarli
     x.segs.forEach((s, i) => { const q = x.seq + i; if (q <= m.visto) return; while (m.visto + 1 < q) vecchio(m, ++m.visto); m.visto = q;
       const mappa = s.tag.filter(r => /^#EXT-X-MAP/i.test(r))[0], t = s.tag.filter(r => !/^#EXT-X-MAP/i.test(r)); if (mappa && mappa !== m.mappaOra) t.unshift(m.mappaOra = mappa); m.prima.push(t.join("\n") + "\n" + s.u); });
-    if (x.seq < m.da) return testo; const td = Math.max(x.td, Math.ceil(m.r.dur)), testa = x.testa.filter(r => !/^#EXT-X-(TARGETDURATION|START)/i.test(r));
+    if (x.seq < m.da) return testo; const td = Math.max(x.td, Math.ceil(m.r.dur * (m.tempi ? 1.5 : 1))), testa = x.testa.filter(r => !/^#EXT-X-(TARGETDURATION|START)/i.test(r));
     return testa.concat(["#EXT-X-TARGETDURATION:" + td, "#EXT-X-MEDIA-SEQUENCE:" + m.da], m.mappa ? [m.mappa] : [], m.data ? [m.data] : [], m.prima.slice(0, x.seq + x.segs.length - m.da)).join("\n") + "\n";
   };
 })();

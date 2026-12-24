@@ -49,7 +49,7 @@
     const a = B.arco(), c = S.canale; B.cur = null; if (!a) return ridisegna(); min = T.dentro(min, a.vecchio, a.ora); const sec = (a.ora - min) * 60, p = a.p;
     if (sec < 20) { if (S.ritardo || L.dietro()) S.inDiretta(true); return ridisegna(); }
     S.riparti(p && min < p[0] ? p : null); if (L.inPausa()) L.pausa(false); const f = L.finestra(), n = ++tV;
-    if (f && f.fine - sec > f.inizio + 1) { L.vaiA(f.fine - sec); S.ritardo = sec; return ridisegna(); }
+    if (f && f.fine - sec > f.inizio + 1) { L.vaiA(f.fine - sec); L.aggiusta(c, sec, 2); S.ritardo = sec; return ridisegna(); }
     va = { c: c, min: min }; ridisegna();
     L.indietro(c, sec).then(si => { if (n !== tV || S.canale !== c) return; va = null; S.tempo(); if (!si) { S.notaPassato(c, 0, 0); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } else if (si < sec - 45) T.avviso("Più indietro non si può: riparto da " + Math.floor(si / 60) + " minuti fa", 4500); ridisegna(); });
   };

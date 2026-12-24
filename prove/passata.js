@@ -17,6 +17,11 @@ exports.passato = (p, h, s) => {
     if (f === 'master.m3u8') { const r = ['#EXTM3U', '#EXT-X-VERSION:7', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:' + (S0 + ora - 6), '#EXT-X-MAP:URI="i' + w + '.mp4"']; for (let i = ora - 6; i < ora; i++) r.push('#EXTINF:4.00000,', `${w}_${S0 + i}.m4s`); return manda(200, 'application/vnd.apple.mpegurl', r.join('\n') + '\n'), true; }
     const n = +(/^[wz]_(\d+)/.exec(f) || [])[1] - S0; if (n >= ora) return no(), true; return fs.readFile(D + (f === 'i' + w + '.mp4' ? f : `${w}_${String(n).padStart(5, '0')}.m4s`), (e, d) => e ? no() : manda(200, 'video/mp4', d)), true;
   }
+  if (st === 'storto' && f !== 'master.m3u8') {   // pezzi da 8 secondi, ma attorno alla pubblicita' (dal decimo al quattordicesimo minuto) da 4: il conto «numero per durata» sbaglia di minuti
+    const P = []; for (let k = 0; k < 375;) { const n = k >= 150 && k < 210 ? 1 : 2; P.push([k, n]); k += n; } let u = 0; while (P[u + 1] && P[u + 1][0] + P[u + 1][1] <= ora) u++; const l = /^([01a])\.m3u8$/.exec(f);
+    if (l) { const r = ['#EXTM3U', '#EXT-X-VERSION:6', '#EXT-X-TARGETDURATION:8', '#EXT-X-MEDIA-SEQUENCE:' + (S0 + u - 5)]; for (let i = u - 5; i <= u; i++) r.push(`#EXTINF:${(P[i][1] * 4).toFixed(5)},`, `q${l[1]}_${S0 + i}.ts`); return manda(200, 'application/vnd.apple.mpegurl', r.join('\n') + '\n'), true; }
+    const g = /^q([01a])_(\d+)\.ts$/.exec(f), i = g ? +g[2] - S0 : -1; if (!(i >= 0 && i <= u)) return no(), true; const b = []; for (let k = 0; k < P[i][1]; k++) b.push(fs.readFileSync(D + `ts${g[1] === 'a' ? 2 : g[1]}_${String(P[i][0] + k).padStart(5, '0')}.ts`)); return manda(200, 'video/mp2t', Buffer.concat(b)), true;
+  }
   if (f === 'master.m3u8') return manda(200, 'application/vnd.apple.mpegurl', `#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Italiano",LANGUAGE="ita",DEFAULT=YES,AUTOSELECT=YES,URI="a.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=160x90,CODECS="avc1.42c00b,mp4a.40.2",AUDIO="aud"\n1.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=320x180,CODECS="avc1.42c00d,mp4a.40.2",AUDIO="aud"\n0.m3u8\n`), true;
   // «data»: l'orologio scritto per l'audio e' un po' avanti, come su Nove, Boing e le radio Mediaset. «isole»: del passato resta solo qualche pezzo
   const l = /^([01a])\.m3u8$/.exec(f);

@@ -175,7 +175,7 @@
   let avT = 4000; const seMai = (c, sec) => { const n = mem.leggi("v3.dettoBarra", 0), f = L.finestra(), va = n < 4 && (S.passatoSec(c) > sec + 90 || (f && f.fine - f.inizio > sec + 90)); avT = va ? 9000 : 4000; if (!va) return ""; mem.scrivi("v3.dettoBarra", n + 1); return T.inTv() ? ". Se era già cominciato: OK, freccia su, e vai più indietro" : ". Se era già cominciato, vai più indietro sulla barra"; };
   S.daCapo = () => {
     const c = S.canale, k = S.capo(); if (!k) return; const f = L.finestra(), t = k.p[2], detto = () => { if (k.tutto) riparte = k.p; tempo(); S.aggiorna(); azioni(); T.avviso(k.tutto ? "«" + t + "» dall'inizio" + seMai(c, k.sec) : "Indietro di " + Math.floor(k.sec / 60) + " minuti", avT); }; nascondi();
-    if (f && f.fine - k.sec + MARGINE > f.inizio - 5) { L.vaiA(f.fine - k.sec); return detto(); }
+    if (f && f.fine - k.sec + MARGINE > f.inizio - 5) { L.vaiA(f.fine - k.sec); L.aggiusta(c, k.sec, 2); return detto(); }
     T.avviso("Torno all'inizio…", 9000); L.indietro(c, k.sec).then(si => { if (S.canale !== c) return; if (si) detto(); else { S.notaPassato(c, 0, 0); azioni(); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } });
   };
   // dalla guida o dall'elenco: si va sul canale e si riparte dall'inizio di quello che c'e' in onda
