@@ -78,7 +78,7 @@ public class Telefono extends Activity {
                 Uri u = r.getUrl(); if (u.toString().startsWith("file:///android_asset/tivu/")) return false;
                 if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { Log.w(TAG, "niente apre " + u.getHost()); } return true;
             }
-            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }   // poca memoria: si riaccende da sola sull'ultimo canale
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { Log.w(TAG, "pagina persa, si riaccende"); recreate(); return true; }   // poca memoria: si riaccende da sola sull'ultimo canale
         });
         radice.addView(pagina, new FrameLayout.LayoutParams(-1, -1)); pagina.loadUrl(PAGINA);
     }
@@ -113,7 +113,7 @@ public class Telefono extends Activity {
     @Override public void onPictureInPictureModeChanged(boolean si, Configuration c) { super.onPictureInPictureModeChanged(si, c); mini = si; radice.requestApplyInsets(); js("window.__tivuGuscio&&__tivuGuscio('mini'," + si + ")", null); }
 
     // ---------- Indietro, file, accensione ----------
-    @SuppressWarnings("deprecation") @Override public void onBackPressed() { js("window.__tivuGuscio?(__tivuGuscio('indietro'),1):0", r -> { if (!"1".equals(r)) finish(); }); }
+    @SuppressWarnings("deprecation") @Override public void onBackPressed() { js("(function(){if(!window.__tivuGuscio)return 0;try{__tivuGuscio('indietro')}catch(e){console.log('indietro '+e)}return 1})()", r -> { Log.i(TAG, "Indietro, la pagina risponde " + r); if (!"1".equals(r)) finish(); }); }
     @Override protected void onActivityResult(int n, int esito, Intent d) { super.onActivityResult(n, esito, d); if (n != FILE || scelta == null) return; scelta.onReceiveValue(esito == RESULT_OK && d != null && d.getData() != null ? new Uri[] { d.getData() } : null); scelta = null; }
     @Override protected void onStart() { super.onStart(); if (pagina != null) pagina.onResume(); }
     @Override protected void onStop() { super.onStop(); if (pagina != null) pagina.onPause(); }
@@ -126,7 +126,7 @@ public class Telefono extends Activity {
         @JavascriptInterface public void accesa(boolean si) { runOnUiThread(() -> Telefono.this.accesa(si)); }
         @JavascriptInterface public boolean finestrella() { return puoRidursi(); }
         @JavascriptInterface public void riduci() { runOnUiThread(Telefono.this::riduci); }
-        @JavascriptInterface public void esci() { runOnUiThread(Telefono.this::finish); }
+        @JavascriptInterface public void esci() { Log.i(TAG, "la pagina chiede di uscire"); runOnUiThread(Telefono.this::finish); }
         @JavascriptInterface public String versione() { return BuildConfig.VERSION_NAME; }
     }
 }
