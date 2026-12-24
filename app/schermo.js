@@ -47,7 +47,7 @@
   S.indietro = da => {   // un solo Indietro puo' arrivare per piu' strade (tasto, storia del browser, uscita dallo schermo intero): vale la prima
     const t = Date.now(); da = da || "tasto"; for (const x in visto) if (x !== da && t - visto[x] < 400) return; visto[da] = t;
     if (numero) return annullaNumero(); const s = S.sopra(); if (s) { if (s.indietro && s.indietro()) return; return S.chiudi(s); }
-    if (S.aperta) return nascondi(); if (!$("fascia").hidden && !S.vert && T.inTv()) return nascondi();
+    if (T.barra && T.barra.annulla()) return; if (S.aperta) return nascondi(); if (!$("fascia").hidden && !S.vert && T.inTv()) return nascondi();
     if ((document.fullscreenElement || S.largo) && !T.inTv()) return S.pieno(false);
     if (!T.inTv() && !S.tel) return nascondi();
     if (t - chiedeUscita < 3500) { S.uscito = true; return T.esci(); }
@@ -62,9 +62,10 @@
   let fT = 0;
   const minuti = m => m < 1 ? "sta per finire" : m < 60 ? "ancora " + Math.round(m) + " min" : "ancora " + Math.floor(m / 60) + " h" + (Math.round(m % 60) ? " " + Math.round(m % 60) + " min" : "");
   // l'ora di quello che si vede: indietro rispetto a adesso se si guarda dall'inizio. Si riparte un po' prima del titolo, e quel poco non conta
-  let riparte = null; const oraVista = () => { const m = T.adessoMin() - (S.ritardo || 0) / 60; return riparte && m < riparte[0] && m > riparte[0] - 2.5 ? riparte[0] : m; };
+  S.PRIMA = 15; let riparte = null; const oraVista = () => { const b = T.barra && T.barra.oraProg(); if (b != null) return b; const m = T.adessoMin() - (S.ritardo || 0) / 60; return riparte && m < riparte[0] && m > riparte[0] - S.PRIMA - 1 ? riparte[0] : m; };
+  S.riparti = p => { riparte = p; };
   S.aggiorna = () => {
-    const c = S.canale; $("fOra").textContent = T.ora(); $("orologio").textContent = T.ora(); if (!c) return;
+    const c = S.canale; $("fOra").textContent = T.ora(); $("orologio").textContent = T.ora(); if (!c) return; if (T.barra) T.barra.disegna();
     const m = oraVista(), x = G.ora(c, m), p = x.p, n = String(c.num);
     $("fNum").textContent = n; $("fNum").className = n.length > 3 ? "lungo" : ""; $("fNome").textContent = p ? c.nome : c.gruppo === "Nazionali" ? "" : c.gruppi.join(" · "); T.logo($("fLogo"), c);
     const st = $("fStella"); st.hidden = !D.ePref(c); if (!st.firstChild) st.appendChild(T.icona("stella"));
@@ -89,7 +90,7 @@
     if (S.azioneSotto && f.querySelector(".az:hover")) { fT = setTimeout(nascondi, 2500); return; }
     f.hidden = true; $("orologio").hidden = !T.cfg.orologio || !!pila.length; if (S.mouse) H.className += " fermo";
   }
-  S.nascondi = nascondi;
+  S.nascondi = nascondi; S.tieniSu = () => { if (S.aperta || $("fascia").hidden || S.vert) return; clearTimeout(fT); fT = setTimeout(scade, 4500); };
   function via() { $("orologio").hidden = true; }
   // OK: la fascia si apre, con la trama e i comandi
   S.dettagli = () => {
@@ -153,32 +154,39 @@
   // Si puo' ripartire dall'inizio del programma? Basta la memoria della diretta, oppure i pezzi gia' trasmessi che il canale conserva
   // (L.quanto): si guarda in sottofondo appena il canale parte, cosi' il comando c'e' anche se il canale e' stato appena messo.
   const MARGINE = 30; let passato = null;
+  // «sec» secondi di passato, misurati adesso. Se c'era tutto quello chiesto, il punto piu' vecchio resta quello e la distanza cresce col tempo
+  S.notaPassato = (c, sec, chiesti) => { passato = { c: c, sec: sec, t: Date.now(), pieno: sec > 0 && sec >= chiesti - 1 }; };
+  S.passatoSec = c => passato && passato.c === c ? passato.sec + (passato.pieno ? (Date.now() - passato.t) / 1000 : 0) : 0;
   const daQuando = p => (T.adessoMin() - p[0]) * 60 + MARGINE;   // la guida non e' al secondo: si parte un po' prima
   S.capo = () => {
     const c = S.canale, p = c && G.ora(c, oraVista()).p, f = L.finestra(); if (!p || T.trasmetti && T.trasmetti.attiva) return null; const sec = daQuando(p);
     if (f && f.fine - f.inizio > 60 && f.fine - sec + MARGINE > f.inizio - 5) return { p: p, sec: sec, tutto: true };
-    const q = passato && passato.c === c ? passato.sec : 0, m = Math.max(q, f ? f.fine - f.inizio - 5 : 0); if (q >= sec - 10) return { p: p, sec: sec, tutto: true };
+    const q = S.passatoSec(c), m = Math.max(q, f ? f.fine - f.inizio - 5 : 0); if (q >= sec - 10) return { p: p, sec: sec, tutto: true };
     return m >= 300 ? { p: p, sec: m, tutto: false } : null;
   };
   let pT = 0; const guardaPrima = (c, ms) => { clearTimeout(pT); pT = setTimeout(() => {
     const p = S.canale === c && L.partito && !T.app && !document.hidden && G.ora(c).p; if (!p || L.dietro()) return;
-    L.quanto(c, Math.min(daQuando(p) + 60, 6 * 3600)).then(q => { if (S.canale !== c) return; passato = { c: c, sec: q ? q.sec : 0 }; if (!$("fascia").hidden) azioni(); suggerisci(); });
+    const sec = Math.min(daQuando(p) + S.PRIMA * 60, 6 * 3600); L.quanto(c, sec).then(q => { if (S.canale !== c) return; S.notaPassato(c, q ? q.sec : 0, sec); if (!$("fascia").hidden) { S.aggiorna(); azioni(); } suggerisci(); });
   }, ms); };
   T.su("parte", c => { if (passato && passato.c !== c) passato = null; guardaPrima(c, 1200); }); T.su("guida", () => { if (S.canale && !passato) guardaPrima(S.canale, 500); }); setInterval(() => { if (S.canale && L.partito) guardaPrima(S.canale, 0); }, 11 * 60000);
   // si dice una volta sola, la prima volta che serve: programma cominciato da un pezzo su un canale appena messo
   function suggerisci() { const k = S.capo(); if (!k || !k.tutto || k.sec < 300 || mem.leggi("v3.dettoCapo") || pila.length || S.aperta) return; mem.scrivi("v3.dettoCapo", 1); T.avviso("Vuoi vederlo dall'inizio? " + (T.inTv() ? "Premi OK e scegli Dall'inizio" : "C'è il comando Dall'inizio"), 7000); }
+  // la guida sbaglia, a volte di dieci minuti: le prime volte si dice come andare ancora piu' indietro
+  let avT = 4000; const seMai = (c, sec) => { const n = mem.leggi("v3.dettoBarra", 0), f = L.finestra(), va = n < 4 && (S.passatoSec(c) > sec + 90 || (f && f.fine - f.inizio > sec + 90)); avT = va ? 9000 : 4000; if (!va) return ""; mem.scrivi("v3.dettoBarra", n + 1); return T.inTv() ? ". Se era già cominciato: OK, freccia su, e vai più indietro" : ". Se era già cominciato, vai più indietro sulla barra"; };
   S.daCapo = () => {
-    const c = S.canale, k = S.capo(); if (!k) return; const f = L.finestra(), t = k.p[2], detto = () => { if (k.tutto) riparte = k.p; tempo(); S.aggiorna(); azioni(); T.avviso(k.tutto ? "«" + t + "» dall'inizio" : "Indietro di " + Math.floor(k.sec / 60) + " minuti", 4000); }; nascondi();
+    const c = S.canale, k = S.capo(); if (!k) return; const f = L.finestra(), t = k.p[2], detto = () => { if (k.tutto) riparte = k.p; tempo(); S.aggiorna(); azioni(); T.avviso(k.tutto ? "«" + t + "» dall'inizio" + seMai(c, k.sec) : "Indietro di " + Math.floor(k.sec / 60) + " minuti", avT); }; nascondi();
     if (f && f.fine - k.sec + MARGINE > f.inizio - 5) { L.vaiA(f.fine - k.sec); return detto(); }
-    T.avviso("Torno all'inizio…", 9000); L.indietro(c, k.sec).then(si => { if (S.canale !== c) return; if (si) detto(); else { passato = { c: c, sec: 0 }; azioni(); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } });
+    T.avviso("Torno all'inizio…", 9000); L.indietro(c, k.sec).then(si => { if (S.canale !== c) return; if (si) detto(); else { S.notaPassato(c, 0, 0); azioni(); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } });
   };
   // dalla guida o dall'elenco: si va sul canale e si riparte dall'inizio di quello che c'e' in onda
   S.dallInizio = c => {
     S.vai(c, { subito: true }); const p = G.ora(c).p; if (!p || T.app) return; const sec = daQuando(p); T.avviso("Cerco l'inizio di «" + p[2] + "»…", 9000);
-    L.quanto(c, sec).then(q => { if (S.canale !== c) return 0; passato = { c: c, sec: q ? q.sec : 0 }; return q && q.sec >= 60 ? L.indietro(c, Math.min(sec, q.sec)) : 0; }).then(si => { if (S.canale !== c) return; if (si >= sec - 10) riparte = p; tempo(); S.aggiorna(); azioni(); T.avviso(si >= sec - 10 ? "«" + p[2] + "» dall'inizio" : si ? "L'inizio non c'è più: riparto da " + Math.floor(si / 60) + " minuti fa" : c.nome + " non conserva l'inizio: lo vedi in diretta", 5000); });
+    const chiesti = Math.min(sec + (S.PRIMA - 0.5) * 60, 6 * 3600); L.quanto(c, chiesti).then(q => { if (S.canale !== c) return 0; S.notaPassato(c, q ? q.sec : 0, chiesti); return q && q.sec >= 60 ? L.indietro(c, Math.min(sec, q.sec)) : 0; }).then(si => { if (S.canale !== c) return; if (si >= sec - 10) riparte = p; tempo(); S.aggiorna(); azioni(); T.avviso(si >= sec - 10 ? "«" + p[2] + "» dall'inizio" + seMai(c, sec) : si ? "L'inizio non c'è più: riparto da " + Math.floor(si / 60) + " minuti fa" : c.nome + " non conserva l'inizio: lo vedi in diretta", Math.max(5000, avT)); });
   };
-  S.inDiretta = () => { riparte = null; L.diretta(); S.ritardo = 0; nascondi(); T.avviso("Sei in diretta"); };
-  S.sposta = s => { if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };
+  S.inDiretta = resta => { riparte = null; L.diretta(); S.ritardo = 0; if (resta !== true) nascondi(); T.avviso("Sei in diretta"); };
+  S.sposta = s => {
+    const f = L.finestra(); if (s < 0 && f && T.barra && f.pos + s < f.inizio && S.canale && S.passatoSec(S.canale) > f.ritardo - s) return T.barra.vai(T.adessoMin() - (f.ritardo - s) / 60);   // oltre la memoria della diretta
+    if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };
   T.su("dietro", () => { if (S.canale) T.avviso("Da qui in poi " + S.canale.nome + " si vede in diretta"); });
   S.pip = () => { const v = L.video; try { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => T.avviso("La finestrella non è disponibile adesso")); } catch (e) {} };
   S.pieno = si => {
@@ -269,10 +277,10 @@
   T.su("pausa", () => { azioni(); tempo(); }); T.su("tracce", () => { dati(); if (!S.aperta) azioni(); }); T.su("volume", azioni); T.su("pref", () => { S.aggiorna(); azioni(); });
   T.su("guida", S.aggiorna); T.su("loghi", S.aggiorna); T.su("canali", () => { if (S.canale && D.perChiave[S.canale.k]) S.canale = D.perChiave[S.canale.k]; S.aggiorna(); });
   function tempo() {   // pausa e ritardo rispetto alla diretta
-    const f = L.finestra(), b = $("tempoPausa"), p = L.inPausa(); S.ritardo = f && f.ritardo > 20 ? f.ritardo : 0;
+    const f = L.finestra(), b = $("tempoPausa"), p = L.inPausa(); if (f || !L.dietro()) S.ritardo = f && f.ritardo > 20 ? f.ritardo : 0;
     const r = Math.floor(S.ritardo), t = r >= 60 ? Math.floor(r / 60) + " min " + T.due(r % 60) + " s" : r + " s"; b.hidden = !(p || (S.ritardo && !$("fascia").hidden)) || !!S.guida; if (!b.hidden) b.textContent = p ? "In pausa" + (S.ritardo ? " · " + t + " dietro la diretta" : "") : t + " dietro la diretta";
   }
-  T.su("tempo", tempo);
+  T.su("tempo", tempo); S.tempo = tempo;
   setInterval(() => { if (document.hidden) return; if (L.partito) tempo(); if (!$("fascia").hidden || !$("orologio").hidden) S.aggiorna(); }, 1000);
 
   // schermo sempre acceso, tasti multimediali del sistema
@@ -295,6 +303,7 @@
     if (k === "indietro") { S.indietro(); return true; }
     if (S.promemoria && k === "ok") { const p = S.promemoria; S.promemoria = null; $("avviso").hidden = true; S.chiudiTutto(); S.vai(p, { subito: true }); return true; }
     const s = S.sopra(); if (s) return s.tasto ? s.tasto(k, e) : false;
+    if (T.barra && !S.sopra() && T.barra.tasto(k)) return true;
     if (S.aperta) {
       if (k === "sx" || k === "dx") { S.az += k === "dx" ? 1 : -1; segnaAz(); return true; }
       if (k === "ok") { const a = S.azs[S.az]; if (a && a.f) a.f(); return true; }
@@ -309,7 +318,7 @@
       case "rosso": S.preferito(); return true; case "giallo": case "precedente": S.scambia(); return true;
       case "blu": case "menu": T.menu.apri(); return true;
       case " ": case "playpausa": case "k": L.pausa(); mostra(); return true; case "play": L.pausa(false); return true; case "pausa": L.pausa(true); mostra(); return true; case "stop": if (S.ritardo) S.inDiretta(); return true;
-      case "riavvolgi": case "j": S.sposta(-15); mostra(); return true; case "avanti": S.sposta(15); mostra(); return true;
+      case "riavvolgi": case "j": case "avanti": { const d = k === "avanti" ? 1 : -1; if (T.inTv() && T.barra && T.barra.corri(d)) return true; S.sposta(d * 15); mostra(); return true; }
       case "m": case "muto": L.silenzio(); mostra(); return true; case "f": S.pieno(); return true; case "/": case "c": T.cercaTv.apri(); return true;
       case "+": case "-": L.volume(L.volume() + (k === "+" ? 0.05 : -0.05)); mostra(); return true;
     } return false;

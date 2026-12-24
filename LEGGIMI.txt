@@ -4,6 +4,9 @@ Si apre e sei gia' sull'ultimo canale visto. Su e giu' cambiano canale, i numeri
 8 TV8...), OK mostra programma e comandi, sinistra l'elenco, destra la guida TV, 0 il canale precedente, Indietro chiude.
 Tra i comandi, «Dall'inizio» fa ripartire il programma da capo anche su un canale appena messo: l'app prova a prendere i pezzi
 gia' trasmessi che il canale conserva ancora (app/passato.js). Dove non ci sono il comando non compare.
+La barra del tempo (app/barra.js) porta a un punto qualsiasi, fin dove il canale lo permette: sul televisore OK, freccia su, sinistra e destra,
+OK; sul telefono e sul computer si tocca o si trascina. Parte un po' prima dell'orario in guida, perche' i canali a volte anticipano.
+La guida di Rai e La7 viene dai canali stessi (tools/ufficiali.py), quella degli altri dalle guide generali.
 
 COSA C'È IN QUESTA CARTELLA
   index.html, app/       l'app

@@ -58,6 +58,18 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .az.sel, .con-mouse .az:hover { background: var(--luce); color: var(--suluce); }
 .az.attiva svg { color: var(--acceso); }
 .tv #azioni { display: none; } .tv .aperta #azioni { display: block; }
+/* barra del tempo: chiaro fin dove si puo' andare, acceso fin dove si e' visto; la tacca e' l'inizio secondo la guida */
+#scorri { clear: both; position: relative; height: 2.6rem; padding: 0 5.2rem; margin-top: .9rem; cursor: pointer; font-size: 1.15rem; line-height: 2.6rem; color: var(--quieto); font-variant-numeric: tabular-nums; }
+#rDa, #rA { position: absolute; top: 0; } #rDa { left: 0; } #rA { right: 0; }
+#rPista { position: relative; height: 100%; } .r-fondo { position: absolute; top: 50%; left: 0; right: 0; height: .5rem; margin-top: -.25rem; border-radius: .25rem; background: rgba(246,240,230,.14); overflow: hidden; }
+.r-fondo i { position: absolute; top: 0; bottom: 0; } #rZona { background: rgba(246,240,230,.36); } #rVisto { background: var(--acceso); }
+#rInizio { position: absolute; top: 50%; width: .2rem; height: 1.1rem; margin: -.55rem 0 0 -.1rem; background: var(--testo); }
+#rPomo { position: absolute; top: 50%; width: 1.1rem; height: 1.1rem; margin: -.55rem 0 0 -.55rem; border-radius: 50%; background: var(--luce); }
+#rNuvola { position: absolute; bottom: 100%; left: 0; -webkit-transform: translateX(-50%); transform: translateX(-50%); padding: .35rem .9rem .45rem; border-radius: .5rem; background: var(--luce); color: var(--suluce); font-style: normal; line-height: 1.35; text-align: center; white-space: pre; pointer-events: none; } #rNuvola b { display: block; font-size: 1.5rem; } #rNuvola span { font-size: 1.05rem; }
+#rAiuto { position: absolute; right: 0; bottom: 100%; margin: 0; font-size: 1.1rem; line-height: 1.5rem; color: var(--quieto); } .tv #fascia[data-scorri] #fPoi { margin-right: 9rem; }
+.su-barra #scorri { margin-top: 3.4rem; } .su-barra #rAiuto { left: 5.2rem; right: 5.2rem; top: 100%; bottom: auto; text-align: center; }
+.su-barra #rPomo { width: 1.7rem; height: 1.7rem; margin: -.85rem 0 0 -.85rem; } .su-barra .r-fondo { height: .7rem; margin-top: -.35rem; } .su-barra #azioni { opacity: .35; padding-top: 2rem; } .su-barra .az.sel { background: rgba(246,240,230,.1); color: inherit; } .su-barra #fTrama, .su-barra #fPoi { visibility: hidden; }
+#fascia[data-scorri] .f-tempo .barra { display: none; } #fascia[data-scorri] #fDa::after { content: " – "; }
 .vol { display: inline-block; vertical-align: top; width: 8rem; height: 2.6rem; padding: 1.1rem .4rem; margin-right: .5rem; cursor: pointer; } .vol i { display: block; height: .4rem; border-radius: .2rem; background: rgba(246,240,230,.25); } .vol i b { display: block; height: 100%; border-radius: .2rem; background: var(--luce); }
 
 #numero { position: fixed; top: var(--by); right: var(--bx); z-index: 9; padding: .5rem 1.4rem .7rem; border-radius: .6rem; background: rgba(12,10,8,.94); text-align: right; }
@@ -171,6 +183,8 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 /* telefono: «Dall'inizio» e «In diretta» con la scritta, accanto al programma */
 #fCapo { position: absolute; right: 1rem; top: 6.7rem; z-index: 1; height: 1.8rem; padding: 0 .8rem 0 .6rem; border-radius: .9rem; background: var(--luce); color: var(--suluce); font-size: .9rem; font-weight: 600; line-height: 1.8rem; white-space: nowrap; }
 #fCapo svg { display: inline-block; width: 1.2rem; height: 1.2rem; margin-right: .35rem; vertical-align: -.26rem; } .verticale #fCapo { top: 5.4rem; } #fCapo::after { content: ""; position: absolute; top: -.5rem; right: -.6rem; bottom: -.4rem; left: -.6rem; } .con-capo #fPoi { padding-right: 9.6rem; }
+.tel #scorri { height: 2.2rem; margin-top: .2rem; padding: 0 3.4rem; font-size: .88rem; line-height: 2.2rem; } .tel #rPomo { width: 1rem; height: 1rem; margin: -.5rem 0 0 -.5rem; } .tel #rNuvola b { font-size: 1.1rem; } .tel #rNuvola span { font-size: .85rem; } .tel #rNuvola { padding: .25rem .7rem .3rem; }
+.verticale #scorri { position: absolute; top: -1.15rem; left: 0; right: 0; z-index: 2; height: 2.3rem; margin: 0; padding: 0; } .verticale #rDa, .verticale #rA { display: none; } .verticale .r-fondo { height: .28rem; margin-top: -.14rem; border-radius: 0; } .verticale #rInizio { height: .7rem; margin-top: -.35rem; }
 /* telefono: comandi sopra il video. La fascia che compare da sola al cambio di canale resta senza pulsanti */
 .tel:not(.verticale):not(.toccato) #azioni { display: none; }
 .tel, .tel body { overscroll-behavior: none; }
