@@ -16,4 +16,4 @@ jobs:
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
           node prove/https.js & sleep 3
-          for i in 1 2 3; do STORIA=1 INSIEME=3 SOLO='Rai [12]$|Sony One Azione|Espansione|Boing|LaC TV' node prove/barra-veri.js; done
+          for i in 1 2 3; do STORIA=1 INSIEME=3 SOLO='Rai [123]$|Rai Scuola|Rai 1 Europa' node prove/barra-veri.js; done
