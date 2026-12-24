@@ -5,7 +5,7 @@
 name: App Android
 on:
   push:
-    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-Android.apk", "prove/android-tel.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", ".github/workflows/app-android.yml"]
+    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-Android.apk", "prove/android-tel.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", "prove/android-ritrova.js", ".github/workflows/app-android.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -75,8 +75,9 @@ jobs:
       - name: Costruisci, anche una versione prima e una con un'altra firma
         run: |   # sempre chiavi usa e getta: la chiave vera serve solo per il file da distribuire
           V=android-tel/app/build/outputs/apk/release/app-release.apk; pacco() { gradle --no-daemon -q -p android-tel "$@"; }
-          GITHUB_ENV=/tmp/a tools/firma.sh prepara; . /tmp/a; export TIVU_KS_FILE TIVU_KS_PASS; GITHUB_RUN_NUMBER=1 pacco assembleRelease; cp $V /tmp/vecchia.apk
-          pacco assembleRelease; cp $V /tmp/nuova.apk
+          GITHUB_ENV=/tmp/a tools/firma.sh prepara; . /tmp/a; export TIVU_KS_FILE TIVU_KS_PASS; G=android-tel/app/build/outputs/apk/debug/app-debug.apk
+          GITHUB_RUN_NUMBER=1 pacco assembleDebug assembleRelease; cp $V /tmp/vecchia.apk; cp $G /tmp/vecchia-prova.apk
+          pacco assembleDebug assembleRelease; cp $V /tmp/nuova.apk; cp $G /tmp/nuova-prova.apk; npm install --no-save --no-package-lock --silent playwright@1
           GITHUB_ENV=/tmp/b tools/firma.sh prepara; pacco assembleRelease; cp $V /tmp/altra.apk; cp /tmp/nuova.apk $V
           for f in vecchia nuova altra; do tools/firma.sh controlla /tmp/$f.apk; done
       - run: |
@@ -90,7 +91,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk
+          script: bash prove/android-aggiorna.sh /tmp/vecchia.apk /tmp/nuova.apk /tmp/altra.apk; A=$?; node prove/android-ritrova.js /tmp/vecchia-prova.apk /tmp/nuova-prova.apk && exit $A
   pubblica:
     if: github.ref == 'refs/heads/main'
     needs: costruisci
