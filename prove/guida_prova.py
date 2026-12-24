@@ -20,5 +20,8 @@ open(v, "w").write("<tv>" + can("LA7.HD.it", "La 7") + can("Rai3.it", "Rai 3") +
 g, t = G.prepara([u, v, b], ora, G.voluti()); c = g["c"]; l = c["la7"]
 vero("vince il canale", [p[2] for p in l] == ["Hook: Capitan Uncino", "TG La7", "Film della notte"], l); vero("un canale solo", "la7.hd.it" not in c, list(c)); vero("trama dalle altre", "direttore" in t.get("la7", {}).get(m(1), ""), t.get("la7"))
 l = c["rai3.it"]; vero("blocco enorme sostituito", not any(p[2] == "RaiNews" for p in l) and [p[2] for p in l[:3]] == ["Geo", "Ora -1", "Ora 0"] and l[-1][2] == "Domani", l); vero("senza accavallarsi", all(x[0] + x[1] <= y[0] for x, y in zip(l, l[1:])), l)
+# i film di La7 hanno la durata senza pubblicita': il buco prima del programma dopo si chiude; un buco lungo resta (il canale non trasmette)
+open(u, "w").write("<tv>" + can("la7", "La7") + prog("la7", -1, 0.4, "Hook: Capitan Uncino") + prog("la7", 1, 2, "TG La7") + prog("la7", 5, 6, "Film") + "</tv>")
+l = G.prepara([u], ora, G.voluti())[0]["c"]["la7"]; vero("niente buchi corti", l[0][0] + l[0][1] == l[1][0] and l[1][1] == 60, l)
 import ufficiali as U
 vero("titoli", U.bello("SERENDIPITY - QUANDO L'AMORE E' MAGIA") == "Serendipity: Quando l'Amore è Magia" and U.pulito("Rai 4", "Fire Country S3E4 - Mantenere la calma") == ("Fire Country", "S3 E4 · Mantenere la calma") and U.pulito("Rai 1", "Storie italiane - Puntata del 24/12/2026") == ("Storie italiane", "")); print("guida", "tutto a posto" if not ko else str(ko) + " ko"); sys.exit(1 if ko else 0)

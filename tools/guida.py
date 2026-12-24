@@ -164,6 +164,12 @@ def prepara(files, adesso, nostri=None):
             if i in tr: trame[i] = tr[i]
             for k in chiavi: nomi.setdefault(k, i)
         print(os.path.basename(f), "->", presi, "canali" + (", %d continuati" % seguiti if seguiti else ""))
+    # La7 da' ai film la durata senza pubblicita': «Hook» finiva 40 minuti prima del TG e nel frattempo sembrava non esserci niente in onda
+    n = 0
+    for l in canali.values():
+        for p, q in zip(l, l[1:]):
+            if 0 < q[0] - p[0] - p[1] <= 60: p[1] = q[0] - p[0]; n += 1
+    if n: print("buchi chiusi fra un programma e l'altro:", n)
     return {"v": 1, "t": adesso, "nomi": nomi, "c": canali}, trame
 
 if __name__ == "__main__":
