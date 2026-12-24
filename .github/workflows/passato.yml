@@ -1,0 +1,17 @@
+# Quanto passato conserva ogni canale, per «Da capo». Si lancia a mano da Actions; stampa e non cambia niente.
+name: Passato
+on:
+  workflow_dispatch:
+  push:
+    paths: [tools/passato.js, .github/workflows/passato.yml]
+permissions:
+  contents: read
+jobs:
+  passato:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node tools/passato.js 10 lista.m3u altri.m3u
