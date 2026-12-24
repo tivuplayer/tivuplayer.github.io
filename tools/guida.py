@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Prepara la guida TV per l'app: da file XMLTV enormi a due file piccoli che una TV legge in un istante.
+
+  python3 tools/guida.py CARTELLA_CON_LE_GUIDE CARTELLA_DI_USCITA
+
+  guida.json  {"v":1,"t":secondi,"nomi":{nome:id},"c":{id:[[inizio,durata,titolo,genere,nota],...]}}   inizio e durata in minuti
+  trame.json  {id:{inizio:"trama"}}   si scarica solo quando si apre la scheda di un programma
+
+I primi file in elenco hanno la precedenza: gli altri riempiono solo i canali che mancano (o che non hanno programmi)."""
+import glob, gzip, html, json, os, re, sys, time, unicodedata
+
+def chiave(s):
+    s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)).lower()
+    return re.sub(r"[^a-z0-9]", "", s)
+
+def nome_pulito(s):
+    s = re.sub(r"^\s*(IT|ITA|ITALY)\s*[-:|]\s*", "", s, flags=re.I)
+    return re.sub(r"\b(F?HD|UHD|SD|HEVC)\b|\.it$", "", s, flags=re.I).strip()
+
+def minuti(t):
+    m = re.match(r"(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(?:\d\d)?\s*([+-])?(\d\d)?(\d\d)?", t or "")
+    if not m: return None
+    a = [int(x) for x in m.groups()[:5]]
+    import calendar
+    sec = calendar.timegm((a[0], a[1], a[2], a[3], a[4], 0))
+    if m[6]: sec -= (1 if m[6] == "+" else -1) * (int(m[7]) * 3600 + int(m[8] or 0) * 60)
+    return sec // 60
+
+# generi: n notizie, f film, s serie, c bambini, p sport, d documentari, m musica, i intrattenimento
+GENERI = [("c", r"cartoni|kids|bimbi|bambini|ragazzi|animazione|anime"), ("p", r"\bsports?\b|calcio|tennis"),
+          ("n", r"notizi|news|informazione|telegiornale|attualit|meteo"), ("f", r"\bfilm\b|cinema|movie"),
+          ("s", r"serie|telefilm|series|soap|sit-?\s?com|fiction|poliziesco|crime"), ("d", r"document|scoperta|educat|cultura|storia|natura"),
+          ("m", r"music"), ("i", r"intratten|show|reality|variet|lifestyle|entertain|rubrica|talk|magazine|mondo e tend")]
+def genere(cat, titolo):
+    c = " ".join(cat).lower()
+    for g, r in GENERI:
+        if re.search(r, c): return g
+    t = titolo.lower()
+    if re.match(r"(tg|telegiornale|gr)\b|tg\d|.*\b(meteo|traffico|previsioni)\b", t): return "n"
+    return ""
+
+def accenti(t):   # le guide scrivono «Mercoledi'» e «Citta'»: si rimette l'accento
+    t = re.sub(r"(?<!\w)([eE])'(?=\s)", lambda x: "è" if x[1] == "e" else "È", t)
+    return re.sub(r"(?<=\w)([aeiou])'(?=[\s:,.;!?]|$)", lambda x: dict(zip("aeiou", "àèìòù"))[x[1]], t)
+
+EPIS = re.compile(r"\s*[-(–]*\s*(?:S(?:t)?\.?\s?(\d+))?\s*[,-]?\s*Ep\.?\s?(\d+)\)?", re.I)
+def titolo_nota(t):
+    """«Segreti di famiglia - PrimaTv - S3 Ep42» -> («Segreti di famiglia», «Prima TV · S3 E42»)"""
+    note = []
+    if re.search(r"\s*-\s*prima\s?(visione )?tv\b", t, re.I):
+        t = re.sub(r"\s*-\s*prima\s?(visione )?tv\b", "", t, flags=re.I); note.append("Prima TV")
+    m = EPIS.search(t)
+    if m:
+        note.append(("S%s " % m[1] if m[1] else "") + "E" + m[2]); t = (t[:m.start()] + t[m.end():]).strip()
+    m = re.search(r"\s*\(([^()]{3,70}(?:\([^()]*\))?)\)\s*$", t)
+    if m: note.append(m[1].strip()); t = t[:m.start()]
+    else:
+        m = re.match(r"(.{4,}?)\s+-\s+(.{3,70})$", t)
+        if m: t = m[1]; note.append(m[2])
+    t = accenti(t.strip(" -–·"))
+    if t.isupper() and len(t) > 4: t = t[0] + t[1:].lower()
+    note = [accenti(n[:1].upper() + n[1:]) for n in note if n]
+    return t, " · ".join(note)
+
+def testo(blk, tag):
+    m = re.search(r"<%s\b[^>]*>(.*?)</%s>" % (tag, tag), blk, re.S)
+    if not m: return ""
+    s = re.sub(r"<!\[CDATA\[|\]\]>", "", m[1])
+    return re.sub(r"\s+", " ", html.unescape(html.unescape(s))).strip()
+
+def leggi(percorso):
+    d = open(percorso, "rb").read()
+    if d[:2] == b"\x1f\x8b": d = gzip.decompress(d)
+    return d.decode("utf-8", "replace")
+
+def prepara(files, adesso):
+    da, a = adesso // 60 - 4 * 60, adesso // 60 + 60 * 60
+    canali, trame, nomi = {}, {}, {}
+    for f in files:
+        try: x = leggi(f)
+        except Exception as e: print("::warning::guida illeggibile:", f, e); continue
+        ids, nuovi, tr = {}, {}, {}
+        for m in re.finditer(r'<channel\b[^>]*\bid="([^"]*)"[^>]*>(.*?)</channel>', x, re.S):
+            i = html.unescape(m[1])
+            ids[i] = [html.unescape(n) for n in re.findall(r"<display-name[^>]*>(.*?)</display-name>", m[2], re.S)]
+        for m in re.finditer(r"<programme\b([^>]*)>(.*?)</programme>", x, re.S):
+            c = re.search(r'\bchannel="([^"]*)"', m[1]); s = re.search(r'\bstart="([^"]*)"', m[1]); e = re.search(r'\bstop="([^"]*)"', m[1])
+            if not c or not s: continue
+            s, e = minuti(s[1]), minuti(e[1]) if e else None
+            if s is None: continue
+            if e is None or e <= s: e = s + 60
+            if e < da or s > a: continue
+            t0 = testo(m[2], "title")
+            if not t0 or re.search(r"epg non disponibile|no (epg|information)|programmazione non disp|to be announced", t0, re.I): continue
+            t, nota = titolo_nota(t0); sub = testo(m[2], "sub-title")
+            if sub and sub.lower() not in (t.lower(), nota.lower()): nota = (nota + " · " if nota else "") + sub[:80]
+            if not t: t = t0
+            i = html.unescape(c[1]).lower()
+            nuovi.setdefault(i, {})[s] = [s, e - s, t[:110], genere([html.unescape(k) for k in re.findall(r"<category[^>]*>(.*?)</category>", m[2], re.S)], t0), nota[:110]]
+            d = re.sub(r"\s*-?\s*EPG by .*$", "", testo(m[2], "desc"), flags=re.I)
+            if len(d) > 12: tr.setdefault(i, {})[s] = d[:600]
+        presi = 0
+        for i0, dn in ids.items():
+            i = i0.lower(); pr = nuovi.get(i)
+            if not pr: continue
+            chiavi = [k for k in {chiave(nome_pulito(n)) for n in dn} if k]
+            if i in canali or any(k in nomi for k in chiavi): continue   # c'e' gia' in una guida precedente
+            pr = [pr[k] for k in sorted(pr)]
+            for j in range(len(pr) - 1):   # niente sovrapposizioni: un programma finisce quando comincia il successivo
+                pr[j][1] = min(pr[j][1], pr[j + 1][0] - pr[j][0])
+            for p in pr:
+                while len(p) > 3 and not p[-1]: p.pop()
+            canali[i] = pr; presi += 1
+            if i in tr: trame[i] = tr[i]
+            for k in chiavi: nomi.setdefault(k, i)
+        print(os.path.basename(f), "->", presi, "canali")
+    return {"v": 1, "t": adesso, "nomi": nomi, "c": canali}, trame
+
+if __name__ == "__main__":
+    cart, usc = sys.argv[1], sys.argv[2]; adesso = int(sys.argv[3]) if len(sys.argv) > 3 else int(time.time())
+    ordine = [l.strip() for l in open(os.path.join(cart, "ordine.txt"))] if os.path.exists(os.path.join(cart, "ordine.txt")) else []
+    files = [os.path.join(cart, f) for f in ordine if os.path.exists(os.path.join(cart, f))]
+    files += [f for f in sorted(glob.glob(os.path.join(cart, "*xml*"))) if f not in files]
+    g, tr = prepara(files, adesso)
+    if not g["c"]: sys.exit("::error::guida vuota")
+    os.makedirs(usc, exist_ok=True)
+    for nome, d in (("guida.json", g), ("trame.json", tr)):
+        s = json.dumps(d, ensure_ascii=False, separators=(",", ":")); open(os.path.join(usc, nome), "w", encoding="utf-8").write(s)
+        print(nome, len(s.encode()) // 1024, "KB,", len(gzip.compress(s.encode())) // 1024, "KB compresso")
+    print(len(g["c"]), "canali,", sum(map(len, g["c"].values())), "programmi")

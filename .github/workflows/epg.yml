@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [lista.m3u, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py]
+    paths: [lista.m3u, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py]
 permissions:
   contents: write
 concurrency: epg
@@ -39,6 +39,12 @@ jobs:
         run: |
           pip install --quiet pillow
           python3 tools/logos.py lista.m3u out
+      - name: Prepara la guida leggera per l'app
+        run: |
+          # la guida indicata nella lista ha la precedenza, le altre riempiono i canali che mancano
+          grep -o -E '(url-tvg|x-tvg-url)="[^"]+"' lista.m3u | sed -E 's/^[^"]*"//; s/"$//; s#^https?://##; s/[?#].*$//; s/[^A-Za-z0-9.]+/_/g' | sort -u > out/ordine.txt
+          python3 tools/guida.py out out
+          rm -f out/ordine.txt
       - name: Pubblica nel ramo epg
         run: |
           cd out

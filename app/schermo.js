@@ -1,0 +1,270 @@
+/* Tivù Player - lo schermo: fascia del canale, cambio canale, numeri del telecomando, avvisi, tasto Indietro. */
+(function () {
+  "use strict";
+  const T = window.T, $ = T.$, D = T.dati, L = T.lettore, G = T.guida, mem = T.mem;
+  const S = T.schermo = { canale: null };
+  const H = document.documentElement;
+
+  // ---------- icone (Material Icons, Apache 2.0) ----------
+  const ICO = {
+    play: "M8 5v14l11-7z", pausa: "M6 19h4V5H6v14zm8-14v14h4V5h-4z", lista: "M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z",
+    guida: "M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z",
+    stella: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z", stellaV: "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z",
+    audio: "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z", muto: "M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.77v2.06A7 7 0 0 1 19 12zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z",
+    pieno: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z", ridotto: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z", pip: "M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14c0 1.1.9 1.98 2 1.98h18A2 2 0 0 0 23 19V5a2 2 0 0 0-2-2zm0 16.01H3V4.98h18v14.03z",
+    menu: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z", dacapo: "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z", cerca: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
+    lingua: "M20 4H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z", cast: "M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"
+  };
+  T.icona = n => { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS("http://www.w3.org/2000/svg", "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", ICO[n]); s.appendChild(p); return s; };
+  T.metti = (box, figli) => { T.svuota(box); figli.forEach(f => f && box.appendChild(f)); return box; };
+  // logo del canale; finche' non c'e' (o se manca) il nome scritto
+  T.logo = (box, c) => {
+    const u = c ? D.logo(c) : ""; if (box._u === (u || c.k)) return; box._u = u || c.k; T.svuota(box); box.style.backgroundImage = "";
+    const nome = () => { T.svuota(box); box.appendChild(T.el("span", "", c.nome)); }; if (!u) return nome();
+    const i = new Image(); i.onload = () => { if (box._u === u) { T.svuota(box); box.style.backgroundImage = 'url("' + u + '")'; } }; i.onerror = () => { if (box._u === u) nome(); }; i.src = u; if (!i.complete) nome();
+  };
+
+  // ---------- grandezza: sulla TV tutto e' proporzionale allo schermo, a qualsiasi risoluzione ----------
+  S.misura = () => {
+    const w = window.innerWidth || 1280, h = window.innerHeight || 720, tv = T.inTv(), tel = !tv && (T.piatta.tel || w < 700), vert = tel && h > w; let b;
+    if (tv) b = Math.min(w / 96, h / 54) * T.cfg.testo; else if (tel) b = T.dentro(Math.min(w, h) / 25, 13, 18) * T.cfg.testo; else b = T.dentro(Math.min(w / 90, h / 50), 11, 26) * T.cfg.testo;
+    H.style.fontSize = b.toFixed(2) + "px"; H.className = (tv ? "tv" : tel ? "tel" : "pc") + (vert ? " verticale" : "") + (T.app ? " nativa" : "") + (S.mouse && !tv ? " con-mouse" : "") + (S.guida ? " con-guida" : "");
+    S.vert = vert; S.tel = tel; H.style.setProperty("--bx", ""); if (tv && !T.cfg.bordo) { H.style.setProperty("--bx", "1.2rem"); H.style.setProperty("--by", ".8rem"); } else H.style.setProperty("--by", "");
+    T.di("misura");
+  };
+  let mT = 0; window.addEventListener("resize", () => { clearTimeout(mT); mT = setTimeout(S.misura, 60); });
+
+  // ---------- strati: quello in cima riceve i tasti, Indietro lo chiude ----------
+  const pila = S.pila = [];
+  S.sopra = () => pila[pila.length - 1] || null;
+  S.apri = s => { if (pila.indexOf(s) < 0) pila.push(s); if (s.el) s.el.hidden = false; via(); if (!S.vert) nascondi(); return s; };
+  S.chiudi = s => { const i = pila.indexOf(s); if (i < 0) return; pila.splice(i, 1); if (s.el) s.el.hidden = true; if (s.alChiudere) s.alChiudere(); const x = S.sopra(); if (x && x.torna) x.torna(); };
+  S.chiudiTutto = () => { while (pila.length) S.chiudi(pila[pila.length - 1]); };
+  let ultimoInd = 0, chiedeUscita = 0;
+  S.indietro = () => {
+    const t = Date.now(); if (t - ultimoInd < 250) return; ultimoInd = t;   // alcune TV mandano il tasto e anche il «torna indietro» del browser
+    if (numero) return annullaNumero(); const s = S.sopra(); if (s) { if (s.indietro && s.indietro()) return; return S.chiudi(s); }
+    if (S.aperta) return nascondi(); if (!$("fascia").hidden && !S.vert && T.inTv()) return nascondi();
+    if (document.fullscreenElement && !T.inTv()) return S.pieno(false);
+    if (!T.inTv() && !S.tel) return nascondi();
+    if (t - chiedeUscita < 3500) { S.uscito = true; return T.esci(); }
+    chiedeUscita = t; T.avviso(T.inTv() ? "Premi ancora Indietro per spegnere Tivù" : "Premi ancora Indietro per uscire", 3500);
+  };
+  if (T.piatta.tv || T.piatta.tel) try { history.replaceState({ t: 0 }, ""); history.pushState({ t: 1 }, ""); window.addEventListener("popstate", () => { if (S.uscito) return; history.pushState({ t: 1 }, ""); S.indietro(); }); } catch (e) {}
+
+  // ---------- avvisi ----------
+  let aT = 0; T.avviso = (testo, ms) => { const a = $("avviso"); a.textContent = testo; a.hidden = false; clearTimeout(aT); aT = setTimeout(() => { a.hidden = true; }, ms || 3000); };
+
+  // ---------- fascia ----------
+  let fT = 0;
+  const minuti = m => m < 1 ? "sta per finire" : m < 60 ? "ancora " + Math.round(m) + " min" : "ancora " + Math.floor(m / 60) + " h" + (Math.round(m % 60) ? " " + Math.round(m % 60) + " min" : "");
+  S.aggiorna = () => {
+    const c = S.canale; $("fOra").textContent = T.ora(); $("orologio").textContent = T.ora(); if (!c) return;
+    const m = T.adessoMin() - (S.ritardo || 0) / 60, x = G.ora(c, m), p = x.p, n = String(c.num);
+    $("fNum").textContent = n; $("fNum").className = n.length > 3 ? "lungo" : ""; $("fNome").textContent = c.nome; T.logo($("fLogo"), c);
+    const st = $("fStella"); st.hidden = !D.ePref(c); if (!st.firstChild) st.appendChild(T.icona("stella"));
+    $("fCat").textContent = D.cat !== "tutti" && D.cat !== "nascosti" ? D.nomeCat(D.cat) : ""; dati();
+    $("fTitolo").textContent = p ? p[2] : c.gruppo === "Nazionali" || G.ha(c) ? c.nome : c.gruppi.join(" · ") === "Web TV" ? c.nome : c.nome + " · " + c.gruppi.join(", ");
+    const tempo = !!p; $("fDa").textContent = p ? T.oraMin(p[0]) : ""; $("fA").textContent = p ? T.oraMin(p[0] + p[1]) : ""; $("fBarra").parentNode.style.display = tempo ? "" : "none";
+    if (p) { $("fBarra").style.width = T.dentro((m - p[0]) / p[1] * 100, 1, 100) + "%"; $("fNota").textContent = [p[4], minuti(p[0] + p[1] - m)].filter(Boolean).join(" · "); } else $("fNota").textContent = G.dati ? "Programmi non disponibili" : "";
+    $("fPoi").textContent = x.poi ? T.oraMin(x.poi[0]) + "  " + x.poi[2] : "";
+  };
+  function dati() {
+    const b = $("fDati"), h = L.partito ? L.altezza() : 0, v = [h >= 2000 ? "4K" : h >= 1000 ? "FULL HD" : h >= 700 ? "HD" : ""].filter(Boolean), t = L.partito ? L.tracce() : null;
+    if (t && t.sub.length) v.push("SOTT."); if (t && t.audio.length > 1) v.push("AUDIO " + t.audio.length); const s = v.join("|"); if (b._s === s) return; b._s = s; T.metti(b, v.map(x => T.el("i", "", x)));
+  }
+  const mostra = S.mostra = ms => {
+    S.aggiorna(); const f = $("fascia"); f.hidden = false; f.style.opacity = ""; $("orologio").hidden = true; clearTimeout(fT);
+    if (!S.aperta && !S.vert) fT = setTimeout(nascondi, ms || (T.inTv() ? 5000 : 3500));
+  };
+  function nascondi() {
+    clearTimeout(fT); const f = $("fascia"); S.aperta = false; f.className = ""; $("fTrama").hidden = true; if (S.vert) return S.aggiorna();
+    if (S.azioneSotto && f.querySelector(".az:hover")) { fT = setTimeout(nascondi, 2500); return; }
+    f.hidden = true; $("orologio").hidden = !T.cfg.orologio || !!pila.length; if (S.mouse) H.className += " fermo";
+  }
+  S.nascondi = nascondi;
+  function via() { $("orologio").hidden = true; }
+  // OK: la fascia si apre, con la trama e i comandi
+  S.dettagli = () => {
+    if (!S.canale) return; S.aperta = true; const f = $("fascia"); f.className = "aperta"; mostra(); clearTimeout(fT); azioni(); S.az = 0; segnaAz();
+    const c = S.canale, p = G.ora(c, T.adessoMin() - (S.ritardo || 0) / 60).p, t = $("fTrama"); t.hidden = true;
+    if (p) G.trama(c, p).then(x => { if (S.aperta && S.canale === c) { t.textContent = x; t.hidden = !x; } });
+  };
+  function elencoAzioni() {
+    const c = S.canale, t = L.partito ? L.tracce() : { audio: [], sub: [] }, f = L.finestra(), p = c && G.ora(c).p, tv = T.inTv(), l = [];
+    const daCapo = f && p && f.fine - f.inizio > 60 && f.fine - (T.adessoMin() - p[0]) * 60 > f.inizio - 5;
+    if (tv) l.push({ i: "lista", n: "Canali", f: () => T.elenco.apri() }, { i: "guida", n: "Guida TV", f: () => T.guidaTv.apri() });
+    if (daCapo) l.push({ i: "dacapo", n: "Da capo", f: S.daCapo });
+    if (S.ritardo > 20) l.push({ i: "play", n: "Torna in diretta", f: () => { L.diretta(); nascondi(); } });
+    l.push({ id: "pausa", i: L.inPausa() ? "play" : "pausa", n: L.inPausa() ? "Riprendi" : "Pausa", muta: !tv, f: () => { L.pausa(); if (S.aperta) azioni(); } });
+    if (!tv) { l.push({ i: L.zitto() ? "muto" : "audio", n: "Audio", muta: 1, f: () => { L.silenzio(); azioni(); } }); if (!S.tel) l.push({ vol: 1 }); }
+    if (!tv && !S.vert) l.push({ i: "lista", n: "Canali", f: () => T.elenco.apri() }); if (!tv && !S.tel) l.push({ i: "guida", n: "Guida TV", f: () => T.guidaTv.apri() });
+    l.push({ i: c && D.ePref(c) ? "stella" : "stellaV", n: tv ? (c && D.ePref(c) ? "Togli dai preferiti" : "Aggiungi ai preferiti") : "Preferito", muta: !tv, attiva: c && D.ePref(c), f: S.preferito });
+    if (t.audio.length > 1 || t.sub.length) l.push({ i: "lingua", n: "Audio e sottotitoli", muta: !tv, f: () => T.menu.tracce() });
+    if (!tv && T.trasmetti && T.trasmetti.pronta) l.push({ i: "cast", n: "Trasmetti", muta: 1, attiva: T.trasmetti.attiva, f: () => T.trasmetti.apri() });
+    if (!tv && document.pictureInPictureEnabled && L.video && L.video.requestPictureInPicture) l.push({ i: "pip", n: "Finestrella", muta: 1, f: S.pip });
+    if (!tv && (H.requestFullscreen || H.webkitRequestFullscreen || (L.video && L.video.webkitEnterFullscreen))) l.push({ i: document.fullscreenElement ? "ridotto" : "pieno", n: "Schermo intero", muta: 1, f: () => S.pieno() });
+    l.push({ i: "menu", n: "Menu", muta: S.tel, f: () => T.menu.apri() });
+    return l;
+  }
+  function azioni() {
+    const b = $("azioni"); if (T.inTv() && !S.aperta) return; S.azs = elencoAzioni();
+    T.metti(b, S.azs.map((a, i) => {
+      if (a.vol) { const v = T.el("div", "vol"), x = T.el("i"), y = T.el("b"); y.style.width = (L.zitto() ? 0 : L.volume() * 100) + "%"; x.appendChild(y); v.appendChild(x); v.title = "Volume"; const m = e => { const r = x.getBoundingClientRect(); L.volume(T.dentro((e.clientX - r.left) / r.width, 0, 1)); y.style.width = L.volume() * 100 + "%"; }; v.addEventListener("mousedown", e => { m(e); const su = () => { document.removeEventListener("mousemove", m); document.removeEventListener("mouseup", su); }; document.addEventListener("mousemove", m); document.addEventListener("mouseup", su); }); return v; }
+      const e = T.el("button", "az" + (a.attiva ? " attiva" : "")); e.type = "button"; e.appendChild(T.icona(a.i)); if (!a.muta) e.appendChild(T.el("span", "", a.n)); e.title = a.n; e.setAttribute("aria-label", a.n); e.addEventListener("click", ev => { ev.stopPropagation(); e.blur(); a.f(); }); a.el = e; return e;
+    })); if (S.aperta && T.inTv()) segnaAz();
+  }
+  S.azioni = azioni;
+  function segnaAz() { if (!T.inTv() || !S.azs) return; S.az = T.dentro(S.az || 0, 0, S.azs.length - 1); S.azs.forEach((a, i) => { if (a.el) a.el.className = "az" + (a.attiva ? " attiva" : "") + (i === S.az ? " sel" : ""); }); }
+  S.preferito = () => { const c = S.canale; if (!c) return; const si = D.cambiaPref(c); T.avviso(si ? c.nome + " è tra i preferiti" : c.nome + " tolto dai preferiti"); S.aggiorna(); azioni(); };
+  S.daCapo = () => { const p = G.ora(S.canale).p, f = L.finestra(); if (!p || !f) return; L.vaiA(f.fine - (T.adessoMin() - p[0]) * 60); T.avviso("«" + p[2] + "» dall'inizio"); nascondi(); };
+  S.pip = () => { const v = L.video; try { if (document.pictureInPictureElement) document.exitPictureInPicture(); else v.requestPictureInPicture().catch(() => T.avviso("La finestrella non è disponibile adesso")); } catch (e) {} };
+  S.pieno = si => {
+    const v = L.video, ora = !!(document.fullscreenElement || document.webkitFullscreenElement); if (si === undefined) si = !ora;
+    try {
+      if (si && !ora) { const q = H.requestFullscreen ? H.requestFullscreen({ navigationUI: "hide" }) : H.webkitRequestFullscreen ? H.webkitRequestFullscreen() : v.webkitEnterFullscreen(); if (q && q.then) q.then(() => { try { if (S.tel) screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => {}); }
+      if (!si && ora) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    } catch (e) {}
+  };
+  document.addEventListener("fullscreenchange", () => { azioni(); if (!document.fullscreenElement) try { screen.orientation.unlock(); } catch (e) {} });
+
+  // ---------- cambio canale ----------
+  // La fascia del nuovo canale compare subito; se tieni premuto il tasto si apre solo il canale su cui ti fermi.
+  let zT = 0, zA = 0;
+  S.vai = (c, o) => {
+    if (!c) return; o = o || {}; const prima = S.canale; if (prima && prima !== c && L.canale === prima) S.precedente = prima;
+    S.canale = c; S.ritardo = 0; S.aperta = false; $("fascia").className = ""; $("fTrama").hidden = true; $("segnale").hidden = true; mostra(); azioni();
+    clearTimeout(zT); const t = Date.now(), fretta = t - zA < 400 && !o.subito; zA = t;
+    if (fretta) zT = setTimeout(() => sintonizza(c), 350); else sintonizza(c);
+  };
+  function sintonizza(c) { if (T.trasmetti && T.trasmetti.attiva) { T.trasmetti.manda(c); D.visto(c); return; } if (L.canale === c && (L.partito || L.stato === "cerco")) return; L.apri(c); }
+  S.passo = d => { if (T.cfg.inverti) d = -d; const v = D.vicino(S.canale, d); if (v && v !== S.canale) S.vai(v); else mostra(); };
+  S.scambia = () => { const p = S.precedente || D.perChiave[D.recenti[1]]; if (p) S.vai(p, { subito: true }); else mostra(); };
+  T.su("parte", c => { D.visto(c); mem.scrivi("v3.ultimo", c.k); $("segnale").hidden = true; if (S.canale === c && !pila.length) mostra(S.vert ? 0 : 4000); azioni(); sessione(c); });
+
+  // ---------- numeri del telecomando ----------
+  let numero = "", nT = 0;
+  function annullaNumero() { numero = ""; clearTimeout(nT); $("numero").hidden = true; }
+  S.cifra = k => {
+    numero = (numero + k).slice(-4); const b = $("numero"), n = +numero, c = numero === "0" ? null : D.numero(n);
+    b.firstElementChild.textContent = numero; b.lastElementChild.textContent = numero === "0" ? "Canale precedente" : c ? c.nome : ""; b.hidden = false; clearTimeout(nT);
+    nT = setTimeout(S.confermaNumero, numero.length >= 3 ? 1000 : 1900);
+  };
+  S.confermaNumero = () => {
+    if (!numero) return false; const n = +numero, zero = numero === "0"; annullaNumero(); if (zero) { S.scambia(); return true; } const c = D.numero(n);
+    if (c) { S.chiudiTutto(); if (D.giro.indexOf(c) < 0) D.scegliCat("tutti"); S.vai(c, { subito: true }); } else T.avviso("Il canale " + n + " non c'è"); return true;
+  };
+
+  // ---------- segnale ----------
+  const MOTIVI = {
+    rete: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."], tempo: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."],
+    stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
+    formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
+    misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano. Nell'app per Android TV funziona."]
+  };
+  T.su("stato", x => {
+    clearTimeout(S.sT); const a = $("attesa");
+    if (x.s === "cerco" || x.s === "attesa") S.sT = setTimeout(() => { a.hidden = false; }, x.s === "cerco" ? 900 : 300); else a.hidden = true;
+    if (x.s !== "errore") { if (x.s === "ok") $("segnale").hidden = true; return; }
+    const e = x.errore || {}, senza = navigator.onLine === false, m = senza ? ["Sei senza connessione", "Il canale riparte da solo appena torna internet."] : MOTIVI[e.tipo] || MOTIVI.rete;
+    $("sTitolo").textContent = m[0]; $("sTesto").textContent = m[1]; $("segnale").hidden = false;
+    const b = $("sAzioni"); T.svuota(b); const t = (n, f) => { const y = T.el("button", "tasto", n); y.type = "button"; y.addEventListener("click", ev => { ev.stopPropagation(); f(); }); b.appendChild(y); return y; };
+    if (T.inTv()) $("sTesto").textContent = m[1] + " Su e giù cambiano canale.";
+    else { t("Riprova", () => L.apri(L.canale, { dasolo: true })); t("Canale successivo", () => S.passo(1)); if (e.tipo === "formato") t("Versione classica", () => { location.href = "classica.html"; }); }
+    if (!pila.length) mostra(8000);
+  });
+  T.su("muto", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per l'audio" : S.tel ? "Tocca per l'audio" : "Clicca per l'audio"; azioni(); });
+  T.su("tocca", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per accendere" : "Tocca per accendere"; S.daToccare = si; });
+  S.sveglia = () => {   // il primo tasto o tocco sblocca l'audio: i browser non lo permettono prima
+    let r = false; if (S.daToccare) { S.daToccare = false; $("audioTocca").hidden = true; if (L.video) { L.video.muted = false; L.muto = false; L.video.play().catch(() => {}); } r = true; } if (L.muto) r = L.audioOn() || r; return r;
+  };
+  $("audioTocca").addEventListener("click", e => { e.stopPropagation(); S.sveglia(); });
+  T.su("pausa", () => { azioni(); tempo(); }); T.su("tracce", () => { dati(); if (!S.aperta) azioni(); }); T.su("volume", azioni); T.su("pref", () => { S.aggiorna(); azioni(); });
+  T.su("guida", S.aggiorna); T.su("loghi", S.aggiorna); T.su("canali", () => { if (S.canale && D.perChiave[S.canale.k]) S.canale = D.perChiave[S.canale.k]; S.aggiorna(); });
+  function tempo() {   // pausa e ritardo rispetto alla diretta
+    const f = L.finestra(), b = $("tempoPausa"), p = L.inPausa(); S.ritardo = f && f.ritardo > 20 ? f.ritardo : 0;
+    const r = Math.floor(S.ritardo), t = r >= 60 ? Math.floor(r / 60) + " min " + T.due(r % 60) + " s" : r + " s"; b.hidden = !(p || S.ritardo) || !!S.guida; if (!b.hidden) b.textContent = p ? "In pausa" + (S.ritardo ? " · " + t + " dietro la diretta" : "") : t + " dietro la diretta";
+  }
+  T.su("tempo", tempo);
+  setInterval(() => { if (document.hidden) return; if (L.partito) tempo(); if (!$("fascia").hidden || !$("orologio").hidden) S.aggiorna(); }, 1000);
+
+  // schermo sempre acceso, tasti multimediali del sistema
+  let luce = null; const accendi = () => { try { if (navigator.wakeLock && !document.hidden && !luce) navigator.wakeLock.request("screen").then(l => { luce = l; l.addEventListener("release", () => { luce = null; }); }).catch(() => {}); } catch (e) {} };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && L.partito) accendi(); }); T.su("parte", accendi);
+  function sessione(c) {
+    const m = navigator.mediaSession; if (!m || !window.MediaMetadata) return; const p = G.ora(c).p, u = D.logo(c);
+    try {
+      m.metadata = new window.MediaMetadata({ title: p ? p[2] : c.nome, artist: p ? c.nome : "Tivù", artwork: u ? [{ src: u, sizes: "192x108", type: "image/webp" }] : [] });
+      const h = { play: () => L.pausa(false), pause: () => L.pausa(true), nexttrack: () => S.passo(1), previoustrack: () => S.passo(-1) }; Object.keys(h).forEach(k => { try { m.setActionHandler(k, h[k]); } catch (e) {} });
+    } catch (e) {}
+  }
+
+  // ---------- tasti ----------
+  let okGiu = 0;
+  S.tasto = (k, e) => {
+    if (S.spento) { S.accendi(); return true; }
+    if (/^[0-9]$/.test(k) && !(S.sopra() && S.sopra().scrive)) { S.cifra(k); return true; }
+    if (numero && k === "ok") return S.confermaNumero();
+    if (S.sveglia() && k === "ok") return true;
+    if (k === "indietro") { S.indietro(); return true; }
+    if (S.promemoria && k === "ok") { const p = S.promemoria; S.promemoria = null; $("avviso").hidden = true; S.chiudiTutto(); S.vai(p, { subito: true }); return true; }
+    const s = S.sopra(); if (s) return s.tasto ? s.tasto(k, e) : false;
+    if (S.aperta) {
+      if (k === "sx" || k === "dx") { S.az += k === "dx" ? 1 : -1; segnaAz(); return true; }
+      if (k === "ok") { const a = S.azs[S.az]; if (a && a.f) a.f(); return true; }
+      if (k === "su" || k === "giu") { nascondi(); return true; }
+    }
+    switch (k) {
+      case "su": case "ch+": S.passo(k === "ch+" && T.cfg.inverti ? -1 : 1); return true;
+      case "giu": case "ch-": S.passo(k === "ch-" && T.cfg.inverti ? 1 : -1); return true;
+      case "sx": case "lista": case "l": T.elenco.apri(); return true;
+      case "dx": case "guida": case "verde": case "g": T.guidaTv.apri(); return true;
+      case "ok": case "info": case "i": if (T.inTv()) S.dettagli(); else mostra(6000); return true;
+      case "rosso": S.preferito(); return true; case "giallo": case "precedente": S.scambia(); return true;
+      case "blu": case "menu": T.menu.apri(); return true;
+      case " ": case "playpausa": case "k": L.pausa(); mostra(); return true; case "play": L.pausa(false); return true; case "pausa": L.pausa(true); mostra(); return true; case "stop": L.diretta(); return true;
+      case "riavvolgi": case "j": if (!L.salta(-15)) T.avviso("Questo canale non permette di tornare indietro"); return true; case "avanti": L.salta(15); return true;
+      case "m": case "muto": L.silenzio(); mostra(); return true; case "f": S.pieno(); return true; case "/": case "c": T.cercaTv.apri(); return true;
+      case "+": case "-": L.volume(L.volume() + (k === "+" ? 0.05 : -0.05)); mostra(); return true;
+    } return false;
+  };
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return; const k = T.tasto(e), campo = /^(INPUT|TEXTAREA)$/.test((e.target && e.target.tagName) || "");
+    if (campo && k !== "indietro" && k !== "su" && k !== "giu" && k !== "ok") return; if (campo && k === "indietro" && e.keyCode === 8) return;
+    if (S.tasto(k, e)) { e.preventDefault(); e.stopPropagation(); }
+  }, true);
+
+  // ---------- mouse e dita ----------
+  const zona = $("sopra"); let toc = null, clicT = 0, ultimoTocco = 0;
+  const muovi = e => { if (e.pointerType === "touch" || Date.now() - ultimoTocco < 800) return; if (!S.mouse) { S.mouse = true; S.misura(); } H.className = H.className.replace(" fermo", ""); if (!pila.length && !T.inTv()) { S.azioneSotto = true; if ($("fascia").hidden) { mostra(3000); azioni(); } else { clearTimeout(fT); if (!S.aperta) fT = setTimeout(nascondi, 3000); } } };
+  let mx = 0, my = 0; document.addEventListener("mousemove", e => { if (Math.abs(e.clientX - mx) + Math.abs(e.clientY - my) < 4) return; mx = e.clientX; my = e.clientY; muovi(e); });
+  document.addEventListener("wheel", e => { if (pila.length || S.vert) return; L.volume(L.volume() + (e.deltaY < 0 ? 0.05 : -0.05)); mostra(); }, { passive: true });
+  document.addEventListener("mousedown", () => { S.sveglia(); });
+  zona.addEventListener("click", () => {
+    if (Date.now() - ultimoTocco < 700) return; if (S.guida) return S.chiudi(T.guidaTv); if (pila.length) return S.chiudiTutto(); if (T.inTv()) return S.dettagli();
+    if (clicT) { clearTimeout(clicT); clicT = 0; S.pieno(); return; } clicT = setTimeout(() => { clicT = 0; L.pausa(); mostra(); }, 260);
+  });
+  zona.addEventListener("touchstart", e => { const t = e.touches[0]; toc = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });
+  zona.addEventListener("touchmove", e => { if (toc && !S.vert && e.cancelable) e.preventDefault(); }, { passive: false });
+  zona.addEventListener("touchend", e => {
+    ultimoTocco = Date.now(); if (!toc) return; const t = e.changedTouches[0], dx = t.clientX - toc.x, dy = t.clientY - toc.y, ax = Math.abs(dx), ay = Math.abs(dy); toc = null; if (S.sveglia()) return;
+    if (ay > 45 && ay > ax * 1.3) return S.passo(dy < 0 ? 1 : -1); if (ax > 45 && ax > ay * 1.3) { if (S.vert) return S.passo(dx < 0 ? 1 : -1); return dx > 0 ? T.elenco.apri() : T.menu.apri(); }
+    if (ax + ay > 24) return; if (clicT) { clearTimeout(clicT); clicT = 0; return S.pieno(); } clicT = setTimeout(() => { clicT = 0; if (S.vert) return S.pieno(true); if ($("fascia").hidden) { mostra(4500); azioni(); } else nascondi(); }, 240);
+  });
+
+  // ---------- timer di spegnimento ----------
+  let spT = 0; S.timer = min => { clearTimeout(spT); S.spegneAlle = min ? Date.now() + min * 6e4 : 0; if (min) spT = setTimeout(() => { T.avviso("Buonanotte. Premi un tasto per restare", 20000); S.saluto = setTimeout(S.spegni, 20000); }, Math.max(1000, min * 6e4 - 20000)); };
+  S.spegni = () => { S.spento = true; L.ferma(); L.stato = "spento"; S.chiudiTutto(); nascondi(); $("avviso").hidden = true; $("attesa").hidden = true; $("segnale").hidden = true; try { if (T.app && T.app.dormi) T.app.dormi(); if (luce) luce.release(); } catch (e) {} };
+  S.accendi = () => { S.spento = false; if (S.canale) { L.canale = null; S.vai(S.canale, { subito: true }); } };
+  document.addEventListener("keydown", () => { if (S.saluto) { clearTimeout(S.saluto); S.saluto = 0; S.spegneAlle = 0; $("avviso").hidden = true; } }, true);
+  zona.addEventListener("pointerdown", () => { if (S.spento) S.accendi(); if (S.saluto) { clearTimeout(S.saluto); S.saluto = 0; S.spegneAlle = 0; } });
+
+  // ---------- promemoria ----------
+  S.prom = mem.leggi("v3.promemoria", []);
+  S.eProm = (c, p) => S.prom.some(x => x.k === c.k && x.s === p[0]);
+  S.ricorda = (c, p) => { const era = S.eProm(c, p); S.prom = S.prom.filter(x => !(x.k === c.k && x.s === p[0])); if (!era) S.prom.push({ k: c.k, s: p[0], t: p[2] }); mem.scrivi("v3.promemoria", S.prom); T.avviso(era ? "Promemoria tolto" : "Te lo ricordo alle " + T.oraMin(p[0]) + ", mentre guardi la TV"); };
+  setInterval(() => {
+    const m = T.adessoMin(); let cambia = false; S.prom = S.prom.filter(x => { if (x.s - m > 1) return true; cambia = true; const c = D.perChiave[x.k]; if (!c || m - x.s > 5 || c === S.canale) return false; S.promemoria = c; T.avviso("Sta per iniziare «" + x.t + "» su " + c.nome + (T.inTv() ? ". Premi OK per vederlo" : ""), 25000); setTimeout(() => { if (S.promemoria === c) S.promemoria = null; }, 25000); return false; }); if (cambia) mem.scrivi("v3.promemoria", S.prom);
+  }, 15000);
+  $("avviso").addEventListener("click", () => { $("avviso").hidden = true; if (S.promemoria) { const c = S.promemoria; S.promemoria = null; S.vai(c, { subito: true }); } });
+})();
