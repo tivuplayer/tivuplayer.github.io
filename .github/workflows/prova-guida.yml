@@ -1,0 +1,27 @@
+# Prova temporanea: confronta una seconda fonte della guida. Non pubblica niente.
+name: Prova guida
+on:
+  push:
+    branches: [tv-3.0]
+    paths: [.github/workflows/prova-guida.yml]
+permissions:
+  contents: read
+jobs:
+  prova:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p a b
+          curl -fsSL --max-time 120 -o a/uno.xml.gz "$(grep -oE '(url-tvg|x-tvg-url)="[^"]+"' lista.m3u | head -1 | sed -E 's/^[^"]*"//; s/"$//')" && ls -l a || echo "prima fonte no"
+          curl -fsSL --max-time 120 -A "Mozilla/5.0" -o b/due.xml.gz https://epgshare01.online/epgshare01/epg_ripper_IT1.xml.gz && ls -l b || echo "seconda fonte no"
+          for d in a b; do echo "== $d"; python3 tools/guida.py $d $d || true; done
+          python3 - <<'P'
+          import json,os
+          for d in 'ab':
+              f=d+'/guida.json'
+              if os.path.exists(f):
+                  g=json.load(open(f)); print(d,len(g['c']),'canali'); print(', '.join(sorted(g['nomi']))[:3500])
+          P
+          zcat b/due.xml.gz 2>/dev/null | grep -oE '<channel id="[^"]+"' | sed 's/.*="//; s/"//' | tr '\n' ' ' | head -c 6000 || true
