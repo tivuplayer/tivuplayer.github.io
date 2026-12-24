@@ -24,6 +24,35 @@
     setTimeout(() => D.avvia().then(parti).catch(guasto), 6000);
   }
   D.avvia().then(parti).catch(e => { if (e && e.message !== "lista" && e.message !== "nessun canale") setTimeout(() => { throw e; }, 0); guasto(); });
+  // ---------- versione nuova ----------
+  // La copia salvata si aggiorna da sola ma vale dalla pagina dopo, e il browser di molti televisori riprende la pagina di ieri
+  // senza ricaricarla. Qui ci si accorge della versione nuova e, quando e' scaricata tutta, ci si passa senza disturbare: subito se
+  // il televisore e' appena acceso e nessuno ha premuto niente, altrimenti al ritorno dallo standby o da un'altra app, o dal menu.
+  const N = T.nuova = { v: "" }, nata = Date.now(); let toccato = false, vista = 0, via = 0;
+  ["keydown", "pointerdown", "touchstart"].forEach(e => document.addEventListener(e, () => { toccato = true; }, true));
+  const num = v => String(v).split(".").reduce((a, x) => a * 1000 + (+x || 0), 0), quale = t => (/versione: "([\d.]+)"/.exec(t || "") || [])[1] || "0";
+  const gia = () => { try { return sessionStorage.getItem("tivu.passata") === N.v; } catch (e) { return true; } };   // una volta sola per versione: mai in tondo
+  N.passa = () => { try { sessionStorage.setItem("tivu.passata", N.v); } catch (e) {} location.reload(); };
+  function pronta(v) {
+    if (N.v) return; N.v = v;
+    if (T.piatta.tv && !toccato && !S.pila.length && !document.hidden && Date.now() - nata < 9e4 && !gia()) return N.passa();
+    if (T.inTv() && !gia()) T.avviso("Tivù " + v + " è pronta: Menu, Aggiorna Tivù", 7000);
+  }
+  N.cerca = () => {
+    if (T.sede || N.v || navigator.onLine === false || Date.now() - vista < 6e4) return; vista = Date.now();
+    T.prendi("app/base.js?t=" + Date.now()).then(r => {
+      const v = r.ok ? quale(r.testo) : "0"; if (num(v) <= num(T.versione)) return;
+      const sw = navigator.serviceWorker && navigator.serviceWorker.controller; if (!sw || !window.caches) return pronta(v);
+      let n = 0; const chiedi = () => sw.postMessage({ t: "aggiorna" }); chiedi();
+      const iv = setInterval(() => { if (++n > 40) return clearInterval(iv); if (n % 12 === 0) chiedi(); caches.match("./app/base.js").then(x => x ? x.text() : "").then(t => { if (num(quale(t)) >= num(v)) { clearInterval(iv); pronta(quale(t)); } }).catch(() => clearInterval(iv)); }, 1500);
+    });
+  };
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { via = Date.now(); return; } if (!via || Date.now() - via < 6e4) return; via = 0;
+    if (N.v && !gia() && (T.inTv() || !L.partito)) N.passa(); else N.cerca();
+  });
+  const accendi = S.accendi; S.accendi = () => { if (N.v && !gia()) N.passa(); else accendi(); };
+  setTimeout(N.cerca, 12000);
   // la guida si tiene aggiornata da sola anche se la TV resta accesa per giorni
-  setInterval(() => { if (!document.hidden && navigator.onLine !== false) { G.carica(); D.caricaStato(); } }, 20 * 60000);
+  setInterval(() => { if (!document.hidden && navigator.onLine !== false) { G.carica(); D.caricaStato(); N.cerca(); } }, 20 * 60000);
 })();
