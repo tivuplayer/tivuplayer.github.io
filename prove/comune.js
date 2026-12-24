@@ -6,7 +6,7 @@ exports.dormi = ms => new Promise(r => setTimeout(r, ms));
 exports.avvia = async (ctx, o = {}) => {
   const b = await chromium.launch({ args: ['--autoplay-policy=' + (o.autoplay === false ? 'document-user-activation-required' : 'no-user-gesture-required')] });
   const c = await b.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', serviceWorkers: 'block', ...ctx }); const errs = [], fuori = [];
-  await c.route(u => u.hostname !== 'localhost' && u.protocol !== 'file:', r => { const u = r.request().url(); if (u.startsWith(RAMO) && !o.senzaGuida) { const f = SP + 'epg/' + u.slice(RAMO.length); if (fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'Access-Control-Allow-Origin': '*' } }).catch(() => {}); } fuori.push(u); return r.abort(); });
+  await c.route(u => !/(^|\.)localhost$|^127\./.test(u.hostname) && u.protocol !== 'file:', r => { const u = r.request().url(); if (u.startsWith(RAMO) && !o.senzaGuida) { const f = SP + 'epg/' + u.slice(RAMO.length); if (fs.existsSync(f)) return r.fulfill({ path: f, headers: { 'Access-Control-Allow-Origin': '*' } }).catch(() => {}); } fuori.push(u); return r.abort(); });
   if (o.lista) await c.route('**/lista.m3u', r => r.fulfill({ body: o.lista, contentType: 'text/plain' }));
   if (o.mem) await c.addInitScript(m => { try { if (!localStorage.getItem('tivu.__prova')) { localStorage.setItem('tivu.__prova', '1'); for (const k in m) localStorage.setItem('tivu.' + k, JSON.stringify(m[k])); } } catch (e) {} }, o.mem);
   if (o.init) await c.addInitScript(o.init);

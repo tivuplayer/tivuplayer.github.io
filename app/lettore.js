@@ -24,8 +24,13 @@
     return "";
   }
   // il lettore dell'apparecchio si scarta solo quando lo stesso indirizzo parte con un altro motore: un canale spento da' lo stesso errore
+  // il lettore dell'apparecchio non apre i canali di questo sito: dove c'e' una riserva si comincia da quella
+  const HLS = "application/vnd.apple.mpegurl", sito = u => u.split("/")[2], sordi = mem.leggi("v3.sordi", {}), sordo = s => s.e === "nativo" && Date.now() - (sordi[sito(s.url)] || 0) < 3 * 864e5;
+  const segnaSordo = (u, no) => { const k = sito(u); if (no === (Date.now() - (sordi[k] || 0) < 864e5)) return; if (no) sordi[k] = Date.now(); else if (sordi[k]) delete sordi[k]; else return; mem.scrivi("v3.sordi", sordi); };
   const natNo = {}; let natFalliti = mem.leggi("v3.natNo", 0);
   const nativo = u => !!video.canPlayType("application/vnd.apple.mpegurl") && natFalliti < 3 && !natNo[u];
+  // lo smistatore della Rai non da' mai ai siti il permesso di leggere: inutile bussare con hls.js, lo apre il lettore dell'apparecchio
+  const chiuso = u => esiti[u] === "chiuso" || /\/relinker\/relinkerServlet/i.test(u);
   function passiDi(u0) {
     const u = misto(u0) ? u0.replace(/^http:/i, "https:").replace(/^(https:\/\/[^/]+):80(?=[/?#]|$)/i, "$1") : u0;
     if (T.app) return [{ e: "app", url: u0, fonte: u0 }];   // il lettore del televisore apre tutto, senza i limiti dei siti web
@@ -33,17 +38,16 @@
     if (k === "dash") { if (MSE) m("dash"); }
     else if (k === "file") m("nativo");
     else if (k === "ts") { if (MSE) m("ts"); if (/\.ts(\?|$)/i.test(u)) l.push({ e: "hls", url: u.replace(/\.ts(\?|$)/i, ".m3u8$1"), fonte: u0 }); }
+    else if (chiuso(u) && nativo(u)) m("nativo");
     else { if (MSE) m("hls"); if (nativo(u) || !MSE) m("nativo"); if (!k && MSE) m("ts"); }
     return l;
   }
   function scaletta(c) {
     let l = []; c.fonti.forEach(u => { l = l.concat(passiDi(u)); });
-    // se si sa gia' che un server non si lascia leggere dai siti, si comincia dal lettore dell'apparecchio
-    const peso = s => esiti[s.url] === "chiuso" ? (s.e === "nativo" ? 0 : 1) : 0;
-    if (l.length > 1 && peso(l[0])) { const n = l.findIndex(s => s.url === l[0].url && s.e === "nativo"); if (n > 0) l.unshift(l.splice(n, 1)[0]); }
     const metti = (e, u) => { const i = l.findIndex(s => s.fonte === u && (!e || s.e === e)); if (i > 0) l.unshift(l.splice(i, 1)[0]); return i >= 0; };
     const v = (mem.leggi("v3.strade", {}))[c.k], f = T.dati.consiglio(c);
     if (!(v && metti(v.e, v.u)) && f && f.u) metti({ native: "nativo", hls: "hls", dash: "dash", ts: "ts" }[f.e], f.u);
+    const rotti = v && v.e === "nativo" ? [] : l.filter(sordo).map(s => s.fonte); if (rotti.length && l.some(s => rotti.indexOf(s.fonte) < 0)) l = l.filter(s => rotti.indexOf(s.fonte) < 0).concat(l.filter(s => rotti.indexOf(s.fonte) >= 0));
     const mia = (mem.leggi("v3.fonteScelta", {}))[c.k];
     if (mia) { const su = l.filter(s => s.fonte === mia); if (su.length) l = su.concat(l.filter(s => s.fonte !== mia)); }
     return l;
@@ -124,7 +128,7 @@
   }
 
   // ---------- audio in ritardo, per i canali fuori sincrono ----------
-  let aud = null;
+  let aud = null, onda = null;
   L.ritardo = c => { const m = mem.leggi("v3.ritardi", {}); if (c.k in m) return m[c.k]; const f = T.dati.consiglio(c); return (f && f.a) || 0; };
   L.mettiRitardo = (c, ms) => { const m = mem.leggi("v3.ritardi", {}); m[c.k] = T.dentro(ms, 0, 3000); mem.scrivi("v3.ritardi", m); if (L.canale === c) applicaRitardo(); };
   L.puoRitardare = () => !!(window.AudioContext || window.webkitAudioContext) && !!L.passo && L.passo.e !== "nativo" && L.passo.e !== "app";
@@ -132,16 +136,21 @@
     const ms = L.canale && L.puoRitardare() ? L.ritardo(L.canale) : 0;
     try {
       if (!ms) { if (aud) aud.d.delayTime.value = 0; return; }
-      if (!aud) { const C = window.AudioContext || window.webkitAudioContext, x = new C(), s = x.createMediaElementSource(video), d = x.createDelay(3); s.connect(d); d.connect(x.destination); aud = { x: x, d: d }; }
-      if (aud.x.state === "suspended" && aud.x.resume) aud.x.resume(); aud.d.delayTime.value = ms / 1000;
+      if (!onda) { onda = new (window.AudioContext || window.webkitAudioContext)(); onda.onstatechange = applicaRitardo; }
+      L.sblocca(); if (!aud && onda.state !== "running") return;   // prima di un tasto il browser lo terrebbe muto: meglio sfasato che senza voce
+      if (!aud) { const s = onda.createMediaElementSource(video), d = onda.createDelay(3); s.connect(d); d.connect(onda.destination); aud = { s: s, d: d }; }
+      aud.d.delayTime.value = ms / 1000;
     } catch (e) {}
   }
+  L.sblocca = () => { if (onda && onda.state !== "running" && onda.resume) try { const q = onda.resume(); if (q && q.catch) q.catch(() => {}); } catch (e) {} };
 
   // ---------- video ----------
+  let usato = false; const da = p => " · " + p.url.split("/")[2];
   function nuovoVideo() {   // un video collegato al ritardo dell'audio resterebbe muto col lettore dell'apparecchio: si cambia
     const v = document.createElement("video"); v.id = "video"; v.setAttribute("playsinline", ""); v.setAttribute("webkit-playsinline", ""); v.autoplay = false; v.preload = "auto"; v.disableRemotePlayback = false;
     if (video) { v.muted = video.muted; v.volume = video.volume; video.parentNode.replaceChild(v, video); } else T.$("schermo").insertBefore(v, T.$("schermo").firstChild);
-    video = L.video = v; aud = null; formato();
+    if (aud) try { aud.s.disconnect(); aud.d.disconnect(); } catch (e) {}
+    video = L.video = v; aud = null; usato = false; formato();
     v.addEventListener("playing", () => { if (v !== video) return; if (L.partito) stato("ok"); });
     v.addEventListener("waiting", () => { if (v === video && L.partito && !inPausa) stato("attesa"); });
     v.addEventListener("pause", () => { if (v === video && L.partito && !v.ended) { T.di("pausa", true); } });
@@ -162,15 +171,15 @@
     if (T.app) try { T.app.ferma(); } catch (e) {}
     L.passo = null; L.tracceHls = null;
   }
-  function vuota() { try { video.removeAttribute("src"); video.load(); } catch (e) {} }
+  function vuota() { try { T.svuota(video); video.removeAttribute("src"); video.load(); } catch (e) {} }
 
   // ---------- un tentativo ----------
   const GRAVI = { stato: 6, protetto: 5, misto: 4, rete: 3, tempo: 2, formato: 1 };
   function prova(p, mio, limite) {
     return new Promise((si, no) => {
-      let fatto = false, t = 0, vita = Date.now(); const t0 = Date.now(), eventi = [];
+      let fatto = false, t = 0, vita = Date.now(), rifiuto = null; const t0 = Date.now(), eventi = [];
       const su = (e, f) => { video.addEventListener(e, f); eventi.push([e, f]); };
-      const chiudi = () => { fatto = true; clearTimeout(t); avanza = null; eventi.forEach(x => video.removeEventListener(x[0], x[1])); };
+      const chiudi = () => { fatto = true; clearTimeout(t); avanza = null; eventi.forEach(x => x[0] === "fine" ? x[1]() : video.removeEventListener(x[0], x[1])); };
       const ok = () => { if (!fatto) { chiudi(); si(); } }, ko = e => { if (!fatto) { chiudi(); no(e); } };
       avanza = () => { vita = Date.now(); };
       // il tempo misura l'immobilita': finche' arrivano dati si aspetta
@@ -186,7 +195,7 @@
       };
       if (p.e !== "app") {
         su("loadeddata", parti); su("playing", ok); su("timeupdate", () => { if (video.currentTime > 0 && !video.paused) ok(); }); su("progress", avanza); su("loadedmetadata", avanza);
-        su("error", () => { const c = video.error && video.error.code; ko({ tipo: p.misto ? "misto" : c === 2 ? "rete" : "formato", det: "video " + c }); });
+        su("error", () => { const c = video.error && video.error.code; if (rifiuto && rifiuto()) return; ko({ tipo: p.misto ? "misto" : c === 2 ? "rete" : "formato", det: "video " + c }); });
       }
       const vecchio = () => mio !== giro;
       if (p.e === "hls") T.copione(LIB.hls).then(() => {
@@ -229,7 +238,13 @@
         t2.on(M.Events.STATISTICS_INFO, () => { if (avanza) avanza(); }); t2.attachMediaElement(video); t2.load();
       }).catch(() => ko({ tipo: "rete" }));
       else if (p.e === "app") { L.daApp = (ev, x) => { if (vecchio()) return; if (ev === "parte") { L.partito ? stato("ok") : ok(); } else if (ev === "attesa") { if (avanza) avanza(); if (L.partito) stato("attesa"); } else if (ev === "vivo") { if (avanza) avanza(); } else if (ev === "errore") { const er = { tipo: x && x.tipo || "rete", det: x && x.det, codice: x && x.codice }; if (L.partito) perso(er); else ko(er); } }; L.nApp = T.app.apri(p.url); }
-      else { video.src = p.url; video.load(); }
+      else {
+        // certi televisori non caricano niente finche' non si dice «parti», e altri non capiscono che e' una diretta se
+        // l'indirizzo non finisce in .m3u8 (la Rai): al primo rifiuto, o dopo un po' di silenzio, glielo si dice chiaro.
+        let detto = !!tipo(p.url); const muto = limite > 15000 && !detto ? setTimeout(() => { if (!video.readyState) dillo(); }, 12000) : 0; eventi.push(["fine", () => clearTimeout(muto)]);
+        const dillo = () => { if (detto || fatto || vecchio() || !video.canPlayType(HLS)) return false; detto = true; vita = Date.now(); const s = document.createElement("source"); s.src = p.url; s.type = HLS; s.addEventListener("error", () => ko({ tipo: "formato", det: "video s" })); video.removeAttribute("src"); video.appendChild(s); video.load(); parti(); return true; };
+        rifiuto = dillo; video.src = p.url; video.load(); parti();
+      }
     });
   }
 
@@ -241,27 +256,31 @@
     inPausa = false; smonta(); L.canale = c; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
     stato("cerco");
-    const l = scaletta(c); let peggio = null, i = 0; const diario = L.diario = [], natDubbio = {};
+    const l = scaletta(c); let peggio = null, i = 0, negato = ""; const diario = L.diario = [], natDubbio = {};
     const avanti = () => {
       if (mio !== giro) return;
       if (i >= l.length) return finita(peggio || { tipo: "formato" });
-      const p = l[i++]; if (p.e === "nativo" && aud) nuovoVideo(); else if (i > 1) vuota();
-      const t1 = Date.now(), ultimo = i >= l.length;
-      prova(p, mio, ultimo ? 15000 : p.e === "nativo" ? 6000 : 5000).then(() => {
+      const p = l[i++]; if (p.e === "nativo" && (aud || (usato && T.piatta.tv))) nuovoVideo(); else if (i > 1) vuota();   // sui televisori il lettore di casa vuole un video mai usato da altri
+      if (p.e !== "nativo" && p.e !== "app") usato = true;
+      const t1 = Date.now(), ultimo = i >= l.length, sola = !l.slice(i).some(x => x.url !== p.url);
+      prova(p, mio, p.e === "nativo" && sola ? 22000 : ultimo ? 15000 : 5000).then(() => {
         if (mio !== giro) return;
-        L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms");
+        L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms" + da(p));
         const s = mem.leggi("v3.strade", {}); if (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
+        if (p.e === "nativo") segnaSordo(p.url, false); else if (negato && negato !== p.url) segnaSordo(negato, true);
         if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
         else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
         segnaGuasto(c, false); ultimoBuono = Date.now(); T.dati.esito(c, true); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
         // immagine senza audio: spesso e' un audio che il browser non sa decodificare ma il televisore si'
         if (p.e === "hls") setTimeout(() => { if (mio === giro && L.tracceHls && L.tracceHls.video && !L.tracceHls.audio && nativo(p.url) && !p.sordo) { p.sordo = true; const st = mem.leggi("v3.strade", {}); st[c.k] = { e: "nativo", u: p.fonte }; mem.scrivi("v3.strade", st); L.apri(c, { dasolo: true }); } }, 4000);
       }, e => {
-        if (mio !== giro) return; diario.push(p.e + " " + e.tipo + (e.det ? " (" + e.det + ")" : "") + " " + (Date.now() - t1) + " ms");
+        if (mio !== giro) return; diario.push(p.e + " " + e.tipo + (e.det ? " (" + e.det + ")" : "") + " " + (Date.now() - t1) + " ms" + da(p));
         if (!peggio || (GRAVI[e.tipo] || 0) >= (GRAVI[peggio.tipo] || 0)) peggio = e;
         if (p.e === "nativo" && e.tipo === "formato" && Date.now() - t1 < 2000) natDubbio[p.url] = 1;
-        smonta();
-        if (e.tipo === "stato" || e.tipo === "tempo" || e.tipo === "protetto") for (let j = l.length - 1; j >= i; j--) if (l[j].url === p.url) l.splice(j, 1);
+        if (p.e === "nativo") negato = p.url;
+        smonta(); const via = f => { for (let j = l.length - 1; j >= i; j--) if (l[j].url === p.url && f(l[j])) l.splice(j, 1); };
+        // indirizzo muto o rifiutato: inutile insistere con altri motori, tranne quello dell'apparecchio se il primo ha solo aspettato
+        if (chiuso(p.url)) via(x => x.e !== "nativo"); else if (e.tipo === "stato" || e.tipo === "protetto") via(() => true); else if (e.tipo === "tempo") via(x => p.e === "nativo" || x.e !== "nativo" || !!tipo(p.url));
         avanti();
       });
     };
@@ -321,7 +340,7 @@
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
   L.diretta = () => { const f = L.finestra(); if (f) L.vaiA(f.fine); };
   L.registrato = () => !T.app && !!video && isFinite(video.duration) && video.duration > 0 && !(hls && hls.liveSyncPosition != null) && !dash;
-  L.audioOn = () => { if (!L.muto) return false; L.muto = false; if (video) { video.muted = false; const q = video.play(); if (q && q.catch) q.catch(() => { video.muted = true; L.muto = true; T.di("muto", true); video.play(); }); } if (aud && aud.x.resume) aud.x.resume(); T.di("muto", false); return true; };
+  L.audioOn = () => { if (!L.muto) return false; L.muto = false; if (video) { video.muted = false; const q = video.play(); if (q && q.catch) q.catch(() => { video.muted = true; L.muto = true; T.di("muto", true); video.play(); }); } L.sblocca(); T.di("muto", false); return true; };
   L.silenzio = si => { if (si === undefined) si = !video.muted; L.muto = false; video.muted = si; if (T.app) T.app.muto(si); T.di("muto", false); T.di("volume"); };
   L.zitto = () => !!video && video.muted;
   L.volume = v => { if (v != null && video) { video.volume = T.cfg.volume = T.dentro(v, 0, 1); if (v > 0) { video.muted = false; L.muto = false; T.di("muto", false); } T.salvaCfg(); T.di("volume"); } return video ? video.volume : 1; };

@@ -134,15 +134,16 @@
   };
 
   // ---------- canali spenti: lo zapping li salta, l'elenco li segna, il numero li apre lo stesso ----------
-  // Lo dicono un controllo fatto ogni 4 ore (stato.json) e l'esperienza di questo apparecchio, che ha sempre l'ultima parola.
-  const TRE = 3 * 864e5, qui = mem.leggi("v3.qui", {}), leggeDaSolo = !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl"); let fuori = {};
+  // Lo dicono un controllo fatto ogni 4 ore (stato.json) e l'esperienza di questo apparecchio, che ha sempre l'ultima parola:
+  // se qui un canale e' partito vale tre giorni, se non parte tre volte di fila lo si salta per sei ore.
+  const TRE = 3 * 864e5, qui = mem.leggi("v3.provati", {}), leggeDaSolo = !!document.createElement("video").canPlayType("application/vnd.apple.mpegurl"); let fuori = {};
   const mettiStato = d => { fuori = {}; if (!d || Date.now() - d.t * 1000 > TRE) return; (d.spenti || []).forEach(u => { fuori[u] = 1; }); if (!T.app) (d.chiusi || []).forEach(u => { fuori[u] = 2; }); };
   mettiStato(mem.leggi("v3.stato", null));
   D.spento = c => {   // 0 acceso, 1 spento, 2 chiuso ai siti (se il browser ha un lettore suo si prova almeno una volta)
-    const q = qui[c.k], fresco = q && Date.now() - q.t < TRE; if (fresco && !q.n) return 0; if (fresco && q.n >= 3) return 1;
+    const q = qui[c.k], fresco = q && Date.now() - q.t < (q.n ? TRE / 12 : TRE); if (fresco && !q.n) return 0; if (fresco && q.n >= 3) return 1;
     let r = 0; for (let i = 0; i < c.fonti.length; i++) { const x = fuori[c.fonti[i]]; if (!x) return 0; r = Math.max(r, x); } return r === 2 && leggeDaSolo && !(fresco && q.n) ? 0 : r;
   };
-  D.esito = (c, ok) => { const q = qui[c.k], n = ok ? 0 : (q && q.n || 0) + 1; if (ok && q && !q.n && Date.now() - q.t < 432e5) return; qui[c.k] = { t: Date.now(), n: n }; mem.scrivi("v3.qui", qui); if (n === 3 || (q && q.n)) T.di("guasto", c); };
+  D.esito = (c, ok) => { const q = qui[c.k], n = ok ? 0 : (q && q.n || 0) + 1; if (ok && q && !q.n && Date.now() - q.t < 432e5) return; qui[c.k] = { t: Date.now(), n: n }; mem.scrivi("v3.provati", qui); if (n === 3 || (q && q.n)) T.di("guasto", c); };
   D.caricaStato = () => {
     if (Date.now() - mem.leggi("v3.statoAt", 0) < 3 * 36e5) return;
     T.prendi(RAMO + "stato.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d || !d.t) return; mem.scrivi("v3.stato", d); mem.scrivi("v3.statoAt", Date.now()); mettiStato(d); T.di("guasto"); });

@@ -41,9 +41,9 @@
   S.apri = s => { if (pila.indexOf(s) < 0) pila.push(s); if (s.el) s.el.hidden = false; via(); if (!S.vert) nascondi(); return s; };
   S.chiudi = s => { const i = pila.indexOf(s); if (i < 0) return; pila.splice(i, 1); if (s.el) s.el.hidden = true; if (s.alChiudere) s.alChiudere(); const x = S.sopra(); if (x && x.torna) x.torna(); };
   S.chiudiTutto = () => { while (pila.length) S.chiudi(pila[pila.length - 1]); };
-  let chiedeUscita = 0; const visto = { tasto: 0, storia: 0 };
-  S.indietro = storia => {   // alcune TV mandano il tasto e anche il «torna indietro» del browser: vale il primo dei due
-    const t = Date.now(); if (t - visto[storia ? "tasto" : "storia"] < 400) return; visto[storia ? "storia" : "tasto"] = t;
+  let chiedeUscita = 0; const visto = {};
+  S.indietro = da => {   // un solo Indietro puo' arrivare per piu' strade (tasto, storia del browser, uscita dallo schermo intero): vale la prima
+    const t = Date.now(); da = da || "tasto"; for (const x in visto) if (x !== da && t - visto[x] < 400) return; visto[da] = t;
     if (numero) return annullaNumero(); const s = S.sopra(); if (s) { if (s.indietro && s.indietro()) return; return S.chiudi(s); }
     if (S.aperta) return nascondi(); if (!$("fascia").hidden && !S.vert && T.inTv()) return nascondi();
     if (document.fullscreenElement && !T.inTv()) return S.pieno(false);
@@ -51,7 +51,7 @@
     if (t - chiedeUscita < 3500) { S.uscito = true; return T.esci(); }
     chiedeUscita = t; T.avviso(T.inTv() ? "Premi ancora Indietro per spegnere Tivù" : "Premi ancora Indietro per uscire", 3500);
   };
-  if (T.piatta.tv || T.piatta.tel) try { history.replaceState({ t: 0 }, ""); history.pushState({ t: 1 }, ""); window.addEventListener("popstate", () => { if (S.uscito) return; history.pushState({ t: 1 }, ""); S.indietro(true); }); } catch (e) {}
+  if (T.piatta.tv || T.piatta.tel) try { history.replaceState({ t: 0 }, ""); history.pushState({ t: 1 }, ""); window.addEventListener("popstate", () => { if (S.uscito) return; history.pushState({ t: 1 }, ""); S.indietro("storia"); }); } catch (e) {}
 
   // ---------- avvisi ----------
   let aT = 0; T.avviso = (testo, ms) => { const a = $("avviso"); a.textContent = testo; a.hidden = false; clearTimeout(aT); aT = setTimeout(() => { a.hidden = true; }, ms || 3000); };
@@ -124,9 +124,29 @@
     const v = L.video, ora = !!(document.fullscreenElement || document.webkitFullscreenElement); if (si === undefined) si = !ora;
     try {
       if (si && !ora) { const q = H.requestFullscreen ? H.requestFullscreen({ navigationUI: "hide" }) : H.webkitRequestFullscreen ? H.webkitRequestFullscreen() : v.webkitEnterFullscreen(); if (q && q.then) q.then(() => { try { if (S.tel) screen.orientation.lock("landscape").catch(() => {}); } catch (e) {} }).catch(() => {}); }
-      if (!si && ora) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      if (!si && ora) uscitoDaNoi = Date.now(), (document.exitFullscreen || document.webkitExitFullscreen).call(document);
     } catch (e) {}
   };
+  // ---------- televisore: via le barre del browser ----------
+  // Il browser concede lo schermo intero solo dopo un gesto: si prova subito, e se dice no si entra al primo tasto o clic.
+  const intera = () => !!(document.fullscreenElement || document.webkitFullscreenElement), chiedi = H.requestFullscreen || H.webkitRequestFullscreen;
+  const barre = () => !!chiedi && T.inTv() && !T.app && !T.sede && !S.uscito && !libero && !intera(); let entrato = 0, uscitoDaNoi = 0, libero = false, tI = 0;
+  S.togliBarre = () => { if (!barre()) return false; try { const q = H.requestFullscreen ? H.requestFullscreen({ navigationUI: "hide" }) : H.webkitRequestFullscreen(); if (q && q.catch) q.catch(() => {}); } catch (e) { return false; } return true; };
+  const invita = ms => { clearTimeout(tI); tI = setTimeout(() => { if (!barre()) return; S.invito = true; if (L.muto) $("audioTocca").firstChild.textContent = "Premi OK per audio e schermo intero"; else T.avviso("Premi OK per lo schermo intero", 15000); }, ms); };
+  let gesto = false; const primo = () => { const era = gesto && !S.invito; gesto = true; if (S.invito) { S.invito = false; $("avviso").hidden = true; } if (S.togliBarre() && !era) { entrato = Date.now(); return true; } return false; };
+  S.appenaIntero = () => Date.now() - entrato < 700;
+  document.addEventListener("keydown", e => { const k = T.tasto(e); if (k === "indietro" || !k) return; const invitato = S.invito; if (primo() && k === "ok" && invitato) { S.sveglia(); e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  ["pointerdown", "mousedown", "click"].forEach(n => document.addEventListener(n, primo, true));
+  const cambiato = () => {
+    if (intera()) { uscitoDaNoi = 0; return; } if (!T.inTv() || T.app || T.sede || S.uscito) return;
+    // Indietro del telecomando fa uscire dallo schermo intero senza dirlo alla pagina: vale come un Indietro, e si rientra
+    if (Date.now() - uscitoDaNoi < 1000) return; if (!T.piatta.tv) { libero = true; return; }   // un computer in modalita' TV: chi esce resta fuori
+    const aperto = !!S.sopra() || S.aperta; S.indietro("schermo"); if (aperto) setTimeout(S.togliBarre, 60); invita(aperto ? 900 : 4000);
+  };
+  document.addEventListener("fullscreenchange", cambiato); document.addEventListener("webkitfullscreenchange", () => { if (!("onfullscreenchange" in document)) cambiato(); });
+  S.fuoco = () => { if (!T.inTv() || T.app) return; try { window.focus(); const b = $("fuoco"), a = document.activeElement; if (b && (!a || a === document.body)) b.focus({ preventScroll: true }); } catch (e) {} };
+  T.su("parte", () => { if (S.provato) return; S.provato = true; S.togliBarre(); invita(900); });
+
   document.addEventListener("fullscreenchange", () => { azioni(); if (!document.fullscreenElement) try { screen.orientation.unlock(); } catch (e) {} });
 
   // ---------- cambio canale ----------
@@ -179,7 +199,7 @@
   T.su("trasmetti", () => { if (!$("fascia").hidden) azioni(); });
   T.su("tocca", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per accendere" : "Tocca per accendere"; S.daToccare = si; });
   S.sveglia = () => {   // il primo tasto o tocco sblocca l'audio: i browser non lo permettono prima
-    let r = false; if (S.daToccare) { S.daToccare = false; $("audioTocca").hidden = true; if (L.video) { L.video.muted = false; L.muto = false; L.video.play().catch(() => {}); } r = true; } if (L.muto) r = L.audioOn() || r; return r;
+    L.sblocca(); let r = false; if (S.daToccare) { S.daToccare = false; $("audioTocca").hidden = true; if (L.video) { L.video.muted = false; L.muto = false; L.video.play().catch(() => {}); } r = true; } if (L.muto) r = L.audioOn() || r; return r;
   };
   $("audioTocca").addEventListener("click", e => { e.stopPropagation(); S.sveglia(); });
   T.su("pausa", () => { azioni(); tempo(); }); T.su("tracce", () => { dati(); if (!S.aperta) azioni(); }); T.su("volume", azioni); T.su("pref", () => { S.aggiorna(); azioni(); });
@@ -243,7 +263,7 @@
   document.addEventListener("wheel", e => { if (pila.length || S.vert) return; L.volume(L.volume() + (e.deltaY < 0 ? 0.05 : -0.05)); mostra(); }, { passive: true });
   document.addEventListener("mousedown", () => { S.sveglia(); });
   zona.addEventListener("click", () => {
-    if (Date.now() - ultimoTocco < 700) return; if (S.guida) return S.chiudi(T.guidaTv); if (pila.length) return S.chiudiTutto(); if (T.inTv()) return S.dettagli();
+    if (Date.now() - ultimoTocco < 700 || S.appenaIntero()) return; if (S.guida) return S.chiudi(T.guidaTv); if (pila.length) return S.chiudiTutto(); if (T.inTv()) return S.dettagli();
     if (clicT) { clearTimeout(clicT); clicT = 0; S.pieno(); return; } clicT = setTimeout(() => { clicT = 0; L.pausa(); mostra(); }, 260);
   });
   zona.addEventListener("touchstart", e => { const t = e.touches[0]; toc = e.touches.length === 1 ? { x: t.clientX, y: t.clientY, t: Date.now() } : null; }, { passive: true });

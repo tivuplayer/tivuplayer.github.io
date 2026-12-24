@@ -124,6 +124,8 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .con-mouse .voce:hover, .con-mouse .cat:hover, .con-mouse .can:hover { background: var(--piano2); } .con-mouse .voce.sel:hover, .con-mouse .cat.sel:hover, .con-mouse .can.sel:hover { background: var(--luce); }
 .voce input { width: 100%; padding: .5rem .8rem; margin-top: .3rem; border-radius: .4rem; background: #fff; color: #111; -webkit-user-select: text; user-select: text; }
 
+#fuoco { position: fixed; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
 /* ---------- cerca ---------- */
 #cerca { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 12; background: rgba(15,12,10,.97); padding: var(--by) var(--bx); }
 .c-sin { position: absolute; top: var(--by); left: var(--bx); width: 26rem; } #cTesto { width: 100%; padding: .8rem 1rem; font-size: 1.7rem; border-bottom: .15rem solid var(--acceso); -webkit-user-select: text; user-select: text; -webkit-appearance: none; } #cTesto::placeholder { color: var(--fioco); }

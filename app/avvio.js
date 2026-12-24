@@ -3,6 +3,8 @@
   "use strict";
   const T = window.T, D = T.dati, L = T.lettore, S = T.schermo, G = T.guida, mem = T.mem;
   T.registraTasti(); S.misura(); L.avvia();
+  // il browser del televisore a volte consegna i tasti con calma: glieli si chiede per qualche secondo
+  if (T.inTv() && !T.app) { let n = 0; S.fuoco(); const iv = setInterval(() => { S.fuoco(); if (++n > 15) clearInterval(iv); }, 500); } else { const b = T.$("fuoco"); if (b) b.parentNode.removeChild(b); }
   function parti() {
     if (!D.giro.length) throw new Error("nessun canale");
     const p = T.param.canale, chiesto = p && (D.numero(+p) || D.perChiave[T.chiave(p)]);

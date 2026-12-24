@@ -6,8 +6,8 @@
 window.TIVU_CANALI = {
 "nomi":{
 "rai1":{"n":1,"m":"Rai 1","e":"rai1.it"},
-"rai2":{"n":2,"m":"Rai 2","e":"rai2.it"},
-"rai3":{"n":3,"m":"Rai 3","e":"rai3.it"},
+"rai2":{"n":2,"m":"Rai 2","e":"rai2.it","f":["https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8"]},
+"rai3":{"n":3,"m":"Rai 3","e":"rai3.it","f":["https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8"]},
 "rete4":{"n":4,"m":"Rete 4","e":"rete4"},
 "canale5":{"n":5,"m":"Canale 5","e":"canale5"},
 "italia1":{"n":6,"m":"Italia 1","e":"italia1"},

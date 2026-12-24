@@ -1,6 +1,6 @@
 {
   "id": "io.github.tivuplayer.tv",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "vendor": "Tivù Player",
   "type": "web",
   "main": "index.html",
