@@ -49,7 +49,7 @@
     const v = (mem.leggi("v3.strade", {}))[c.k], f = T.dati.consiglio(c);
     if (!(v && metti(v.e, v.u)) && f && f.u) metti({ native: "nativo", hls: "hls", dash: "dash", ts: "ts" }[f.e], f.u);
     const rotti = v && v.e === "nativo" ? [] : l.filter(sordo).map(s => s.fonte); if (rotti.length && l.some(s => rotti.indexOf(s.fonte) < 0)) l = l.filter(s => rotti.indexOf(s.fonte) < 0).concat(l.filter(s => rotti.indexOf(s.fonte) >= 0));
-    if (L.ritardo(c)) { const v = s => s.e !== "hls" ? 2 : f && f.da && s.fonte !== f.da ? 1 : 0; l = [0, 1, 2].reduce((a, n) => a.concat(l.filter(s => v(s) === n)), []); }   // l'audio si corregge solo li', e prima sulla fonte misurata
+    if (L.ritardo(c, f && f.da)) { const v = s => s.e !== "hls" ? 2 : f && f.da && s.fonte !== f.da ? 1 : 0; l = [0, 1, 2].reduce((a, n) => a.concat(l.filter(s => v(s) === n)), []); }   // l'audio si corregge solo li', e prima sulla fonte misurata
     const mia = (mem.leggi("v3.fonteScelta", {}))[c.k];
     if (mia) { const su = l.filter(s => s.fonte === mia); if (su.length) l = su.concat(l.filter(s => s.fonte !== mia)); }
     return l;
@@ -257,12 +257,13 @@
   // senza un tocco, anche sui televisori. Con dash.js e mpegts.js passa da un effetto audio, che il browser accende solo dopo un gesto.
   // Il lettore dell'apparecchio non lascia correggere niente: per questi canali si comincia da hls.js (scaletta).
   let aud = null, onda = null;
-  L.ritardo = c => { const m = mem.leggi("v3.ritardi", {}); if (c.k in m) return m[c.k]; const f = T.dati.consiglio(c); return (f && f.a) || 0; };
+  // quello regolato a mano vale sempre; quello consigliato solo per la fonte su cui e' stato misurato («da»): un'altra puo' essere gia' a posto
+  L.ritardo = (c, fonte) => { const m = mem.leggi("v3.ritardi", {}); if (c.k in m) return m[c.k]; const f = T.dati.consiglio(c); if (!fonte && c === L.canale && L.passo) fonte = L.passo.fonte; return f && f.a && (!f.da || !fonte || fonte === f.da) ? f.a : 0; };
   L.mettiRitardo = (c, ms) => { const m = mem.leggi("v3.ritardi", {}); m[c.k] = T.dentro(ms, 0, 3000); mem.scrivi("v3.ritardi", m); if (L.canale !== c) return; if (!L.passo || L.passo.e !== "hls") return applicaRitardo(); clearTimeout(rT); rT = setTimeout(() => { if (L.canale === c && L.ritardo(c) !== spostato) riapri(); }, 700); };
   L.puoRitardare = () => !!L.passo && (L.passo.e === "hls" || (!!(window.AudioContext || window.webkitAudioContext) && L.passo.e !== "nativo" && L.passo.e !== "app"));
   let spostato = 0, rT = 0; L.spostato = () => spostato;
-  function sposta(h, c) {
-    const ms = L.ritardo(c); spostato = 0; if (!ms) return;
+  function sposta(h, c, fonte) {
+    const ms = L.ritardo(c, fonte); spostato = 0; if (!ms) return;
     h.on(window.Hls.Events.BUFFER_CREATED, (_, d) => { const t = d.tracks || {}, b = t.audio && t.audio.buffer; if (!b || !t.video || b._sp) return;
       try {   // hls.js riscrive questo orologio a ogni pezzo: gli si lascia vedere il suo valore, e sotto se ne aggiunge un po'
         const P = Object.getOwnPropertyDescriptor(window.SourceBuffer.prototype, "timestampOffset") || Object.getOwnPropertyDescriptor(Object.getPrototypeOf(b), "timestampOffset"), piu = ms / 1000;
@@ -349,7 +350,7 @@
           startPosition: dietro ? ANTICIPO : -1, maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
           manifestLoadingMaxRetry: 1, manifestLoadingTimeOut: 10000, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 4, enableWebVTT: true, enableCEA708Captions: false, renderTextTracksNatively: true
         };
-        caricatori(o, dietro); const h = hls = new H(o), E = H.Events; if (L.canale) sposta(h, L.canale); const vivo = () => { if (avanza) avanza(); };
+        caricatori(o, dietro); const h = hls = new H(o), E = H.Events; if (L.canale) sposta(h, L.canale, p.fonte); const vivo = () => { if (avanza) avanza(); };
         h.on(E.MANIFEST_PARSED, () => { vivo(); try { h.startLevel = primo(h.levels); h.autoLevelCapping = tetto(h.levels); } catch (e) {}
           const v = dietro && fisse[p.url], i = v ? h.levels.findIndex(l => [].concat(l.url, l.uri).some(u => u && nuda(u) === nuda(v))) : -1; if (i >= 0) try { h.startLevel = i; h.loadLevel = i; } catch (e) {} });
         [E.LEVEL_LOADED, E.FRAG_LOADED, E.FRAG_BUFFERED].forEach(e => h.on(e, vivo));

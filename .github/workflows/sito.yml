@@ -48,7 +48,7 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: S=0; for i in 1 2 3; do bash prove/google-tv-vera.sh || S=1; adb shell pm uninstall io.github.tivuplayer.tv; done; bash prove/android-servizi.sh android/app/build/outputs/apk/release/app-release.apk tv io.github.tivuplayer.tv/.Tv || S=1; if [ -f /tmp/senza.apk ]; then bash prove/android-servizi.sh /tmp/senza.apk tv-senza io.github.tivuplayer.tv/.Tv; fi; exit $S
+          script: S=0; bash prove/google-tv-vera.sh || S=1; bash prove/android-servizi.sh android/app/build/outputs/apk/release/app-release.apk tv io.github.tivuplayer.tv/.Tv || S=1; if [ -f /tmp/senza.apk ]; then bash prove/android-servizi.sh /tmp/senza.apk tv-senza io.github.tivuplayer.tv/.Tv; fi; exit $S
   # l'APK per telefoni, preso dall'indirizzo che usa scarica.html
   telefono:
     continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario

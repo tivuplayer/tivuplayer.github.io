@@ -1,5 +1,13 @@
 [
   {
+    "v": "3.5.1",
+    "d": "2026-12-24",
+    "n": [
+      "Rai 2 nelle app installate: l'audio si corregge solo sulla fonte che ne ha bisogno",
+      "App per Google TV: resta aperta anche quando Google Play Services si aggiorna"
+    ]
+  },
+  {
     "v": "3.5.0",
     "d": "2026-12-24",
     "n": [
