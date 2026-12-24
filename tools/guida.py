@@ -9,6 +9,8 @@
 I primi file in elenco hanno la precedenza. Dagli altri si prendono solo i canali della nostra lista: quelli che mancano,
 e la continuazione di quelli la cui guida sta per finire (se la prima fonte si ferma, la guida va avanti lo stesso)."""
 import glob, gzip, html, json, os, re, sys, time, unicodedata
+sys.dont_write_bytecode = True; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ufficiali import simili
 
 def chiave(s):
     s = "".join(c for c in unicodedata.normalize("NFD", s) if not unicodedata.combining(c)).lower()
@@ -90,8 +92,9 @@ def voluti():
 
 def prepara(files, adesso, nostri=None):
     da, a = adesso // 60 - 4 * 60, adesso // 60 + 60 * 60
-    canali, trame, nomi = {}, {}, {}
+    canali, trame, nomi, uff = {}, {}, {}, set()
     for giro, f in enumerate(files):
+        propria = os.path.basename(f) == "ufficiali.xml"   # la guida del canale stesso (ufficiali.py) vince sempre; le altre la completano
         try: x = leggi(f)
         except Exception as e: print("::warning::guida illeggibile:", f, e); continue
         ids, nuovi, tr = {}, {}, {}
@@ -123,12 +126,29 @@ def prepara(files, adesso, nostri=None):
             gia = i if i in canali else next((nomi[k] for k in chiavi if k in nomi), None); pr = [pr[k] for k in sorted(pr)]
             if gia:   # c'e' gia' in una guida precedente: se sta per finire, questa la continua
                 ora, qui = adesso // 60, lambda l: sum(1 for p in l if ora - 240 < p[0] < ora + 36 * 60)
-                if qui(pr) >= 8 and qui(pr) > 3 * qui(canali[gia]):   # «RaiNews, dalle 6 all'1:30»: se l'altra guida e' piu' precisa vale quella
+                if gia in uff:   # quel che la guida del canale non dice: genere, nota e trama dello stesso programma
+                    for p in canali[gia]:
+                        q = next((q for q in pr if abs(q[0] - p[0]) <= 30 and simili(q[2], p[2])), None)
+                        if not q: continue
+                        p += [""] * (5 - len(p)); p[3] = p[3] or q[3]; p[4] = p[4] or re.sub(r"^Puntata del [\d/]+$", "", q[4])
+                        d = tr.get(i, {}).get(q[0])
+                        if d and len(d) > len(trame.setdefault(gia, {}).get(p[0], "")): trame[gia][p[0]] = d
+                        while len(p) > 3 and not p[-1]: p.pop()
+                elif qui(pr) >= 8 and qui(pr) > 3 * qui(canali[gia]):   # «RaiNews, dalle 6 all'1:30»: se l'altra guida e' piu' precisa vale quella
                     for p in pr:
                         while len(p) > 3 and not p[-1]: p.pop()
                     canali[gia] = pr; trame[gia] = tr.get(i, {}); seguiti += 1; continue
+                # «RaiNews, dalle 6 all'1:30» su Rai 3: un blocco enorme dove l'altra guida conosce i programmi veri
+                for b in [b for b in canali[gia] if b[1] >= 300 and gia not in uff]:
+                    veri = [p for p in pr if p[0] >= b[0] and p[0] + p[1] <= b[0] + b[1] + 60]
+                    if len(veri) >= 4:
+                        k = canali[gia].index(b); dopo = canali[gia][k + 1:k + 2]; veri = [p for p in veri if not dopo or p[0] < dopo[0][0]]
+                        if dopo: veri[-1][1] = min(veri[-1][1], dopo[0][0] - veri[-1][0])
+                        for p in veri:
+                            while len(p) > 3 and not p[-1]: p.pop()
+                        trame.setdefault(gia, {}).update({p[0]: tr[i][p[0]] for p in veri if p[0] in tr.get(i, {})}); canali[gia][k:k + 1] = veri; print("  blocco di", b[1], "minuti sostituito:", i, b[2])
                 u = canali[gia][-1]; fine = u[0] + u[1]
-                if fine > adesso // 60 + 8 * 60: continue
+                if fine > adesso // 60 + 8 * 60 and gia not in uff: continue
                 pr = [p for p in pr if p[0] >= fine]
                 if not pr: continue
             for j in range(len(pr) - 1):   # niente sovrapposizioni: un programma finisce quando comincia il successivo
@@ -140,6 +160,7 @@ def prepara(files, adesso, nostri=None):
                 if i in tr: trame.setdefault(gia, {}).update({k: d for k, d in tr[i].items() if k >= fine})
                 continue
             canali[i] = pr; presi += 1
+            if propria: uff.add(i)
             if i in tr: trame[i] = tr[i]
             for k in chiavi: nomi.setdefault(k, i)
         print(os.path.basename(f), "->", presi, "canali" + (", %d continuati" % seguiti if seguiti else ""))
@@ -150,6 +171,7 @@ if __name__ == "__main__":
     ordine = [l.strip() for l in open(os.path.join(cart, "ordine.txt"))] if os.path.exists(os.path.join(cart, "ordine.txt")) else []
     files = [os.path.join(cart, f) for f in ordine if os.path.exists(os.path.join(cart, f))]
     files += [f for f in sorted(glob.glob(os.path.join(cart, "*xml*"))) if f not in files]
+    files.sort(key=lambda f: os.path.basename(f) != "ufficiali.xml")
     g, tr = prepara(files, adesso, voluti())
     if not g["c"]: sys.exit("::error::guida vuota")
     os.makedirs(usc, exist_ok=True)

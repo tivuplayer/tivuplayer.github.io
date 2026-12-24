@@ -12,4 +12,13 @@ def vero(n, x, v=None):
     global ko
     if not x: ko += 1; print("  KO guida", n, v)
 vero("orario e titolo", c["rai1.it"][0][:3] == [m(-1), 60, "La città & il mare"] and "S2 E3" in c["rai1.it"][0][4], c["rai1.it"]); vero("precedenza alla prima", len(c["rai1.it"]) == 2); vero("continuazione", [p[2] for p in c["rai2.it"]] == ["Finisce presto", "Continua"], c["rai2.it"])
-vero("canale che mancava", g["nomi"].get("hgtv") == "hg", g["nomi"]); vero("niente estranei ne' +1", set(c) == {"rai1.it", "rai2.it", "rai3.it", "hg"}, list(c)); vero("guida piu' precisa", len(c["rai3.it"]) == 13, c["rai3.it"]); vero("trama finta", not t.get("rai3.it"), t.get("rai3.it")); vero("trama", t["rai1.it"][m(-1)].startswith("Una trama")); print("guida", "tutto a posto" if not ko else str(ko) + " ko"); sys.exit(1 if ko else 0)
+vero("canale che mancava", g["nomi"].get("hgtv") == "hg", g["nomi"]); vero("niente estranei ne' +1", set(c) == {"rai1.it", "rai2.it", "rai3.it", "hg"}, list(c)); vero("guida piu' precisa", len(c["rai3.it"]) == 13, c["rai3.it"]); vero("trama finta", not t.get("rai3.it"), t.get("rai3.it")); vero("trama", t["rai1.it"][m(-1)].startswith("Una trama")); 
+# la guida del canale stesso vince anche se le altre hanno orari diversi, e prende da loro genere e trama; dove finisce continuano le altre
+u, v = os.path.join(d, "ufficiali.xml"), os.path.join(d, "v.xml")
+open(u, "w").write("<tv>" + can("la7", "La7") + prog("la7", -1, 1, "Hook: Capitan Uncino") + prog("la7", 1, 2, "TG La7") + "</tv>")
+open(v, "w").write("<tv>" + can("LA7.HD.it", "La 7") + can("Rai3.it", "Rai 3") + prog("LA7.HD.it", 0, 1, "Casa Howard") + prog("LA7.HD.it", 1, 2, "Tg La7 ore 20", "Le notizie della sera, con il direttore") + prog("LA7.HD.it", 2, 4, "Film della notte") + prog("Rai3.it", -3, -2, "Geo") + prog("Rai3.it", -2, 14, "RaiNews") + "".join(prog("Rai3.it", h, h + 1, "Domani") for h in range(14, 20)) + "</tv>")
+g, t = G.prepara([u, v, b], ora, G.voluti()); c = g["c"]; l = c["la7"]
+vero("vince il canale", [p[2] for p in l] == ["Hook: Capitan Uncino", "TG La7", "Film della notte"], l); vero("un canale solo", "la7.hd.it" not in c, list(c)); vero("trama dalle altre", "direttore" in t.get("la7", {}).get(m(1), ""), t.get("la7"))
+l = c["rai3.it"]; vero("blocco enorme sostituito", not any(p[2] == "RaiNews" for p in l) and [p[2] for p in l[:3]] == ["Geo", "Ora -1", "Ora 0"] and l[-1][2] == "Domani", l); vero("senza accavallarsi", all(x[0] + x[1] <= y[0] for x, y in zip(l, l[1:])), l)
+import ufficiali as U
+vero("titoli", U.bello("SERENDIPITY - QUANDO L'AMORE E' MAGIA") == "Serendipity: Quando l'Amore è Magia" and U.pulito("Rai 4", "Fire Country S3E4 - Mantenere la calma") == ("Fire Country", "S3 E4 · Mantenere la calma") and U.pulito("Rai 1", "Storie italiane - Puntata del 24/12/2026") == ("Storie italiane", "")); print("guida", "tutto a posto" if not ko else str(ko) + " ko"); sys.exit(1 if ko else 0)
