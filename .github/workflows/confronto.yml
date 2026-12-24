@@ -1,0 +1,19 @@
+# Confronta la guida dell'app con quelle dei canali (tools/ufficiali.py).
+name: Confronto guide
+on:
+  workflow_dispatch:
+  push:
+    branches: [tv-3.0]
+    paths: [tools/ufficiali.py, .github/workflows/confronto.yml]
+permissions:
+  contents: read
+jobs:
+  confronta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -o /tmp/guida.json https://raw.githubusercontent.com/${{ github.repository }}/epg/guida.json
+          python3 tools/ufficiali.py --confronta /tmp/guida.json -v
+          python3 tools/ufficiali.py /tmp/u.xml; grep -c '<programme' /tmp/u.xml; grep -m3 -i 'hook' /tmp/u.xml | cut -c1-400
