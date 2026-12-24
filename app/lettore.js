@@ -79,7 +79,7 @@
     const madre = /#EXT-X-STREAM-INF/i.test(testo); liste[u] = { t: Date.now(), testo: testo, url: vero || u, madre: madre };
     const k = Object.keys(liste); if (k.length > 24) { k.sort((a, b) => liste[a].t - liste[b].t); delete liste[k[0]]; } return liste[u];
   }
-  const leggiLista = u => { const x = fresca(u); if (x) return Promise.resolve(x); return T.prendi(u, { ms: 5000 }).then(r => { if (r.ok && /#EXTM3U/.test(r.testo || "")) { esiti[u] = "ok"; return tieni(u, r.testo, r.url); } if (!r.tardi) esiti[u] = r.stato ? "no" : "chiuso"; return null; }); };
+  let lente = 0; const leggiLista = u => { const x = fresca(u); if (x) return Promise.resolve(x); return T.prendi(u, { ms: 5000 }).then(r => { if (r.tardi) lente++; if (r.ok && /#EXTM3U/.test(r.testo || "")) { esiti[u] = "ok"; return tieni(u, r.testo, r.url); } if (!r.tardi) esiti[u] = r.stato ? "no" : "chiuso"; return null; }); };
   function variante(x) {   // la stessa qualita' da cui partira' il lettore
     const r = x.testo.split(/\r?\n/), v = [];
     for (let i = 0; i < r.length; i++) { const m = /^#EXT-X-STREAM-INF.*?[:,]BANDWIDTH=(\d+)/i.exec(r[i]); if (!m) continue; let j = i + 1; while (j < r.length && (!r[j].trim() || r[j][0] === "#")) j++; if (r[j]) v.push({ bitrate: +m[1], height: +((/RESOLUTION=\d+x(\d+)/i.exec(r[i]) || [])[1] || 0), u: r[j].trim() }); }
@@ -159,7 +159,7 @@
     if (d.primo == null) { d.primo = da; d.capo = { base: x.seq, t: qui, tempi: t || (m.tempi = P.tempi(x.seq, r.dur, [])) }; } else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);
   }
   // c'e' quel pezzo, e che ore segna? Si leggono solo i primi byte. {si, ora}
-  let lente = 0;   // risposte che non sono arrivate in tempo: non vuol dire che il pezzo manchi (rete lenta, telefono carico)
+  // risposte che non sono arrivate in tempo: non vuol dire che il pezzo manchi (rete lenta, telefono carico)
   const guarda = (u, scale, tutto) => new Promise(si => {
     let fatto = false, k = null; const fine = (c, ora, b) => { if (fatto) return; fatto = true; clearTimeout(t); si({ si: c, ora: ora == null ? null : ora, b: b }); try { if (k) k.abort(); } catch (e) {} }, t = setTimeout(() => { if (!ci) lente++; fine(ci, null); }, 5000); let ci = false;
     try {
