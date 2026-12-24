@@ -1,0 +1,5 @@
+// serve l'app in https sulla porta 8443 con un certificato di prova: come sul sito vero, i canali http risultano bloccati
+const https = require('https'), fs = require('fs'), path = require('path'), { execSync } = require('child_process'); const R = path.join(__dirname, '..'), L = path.join(__dirname, 'lavoro'); fs.mkdirSync(L, { recursive: true });
+if (!fs.existsSync(L + '/c.pem')) execSync(`openssl req -x509 -newkey rsa:2048 -nodes -keyout ${L}/k.pem -out ${L}/c.pem -days 30 -subj /CN=localhost`, { stdio: 'ignore' });
+const TT = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+https.createServer({ key: fs.readFileSync(L + '/k.pem'), cert: fs.readFileSync(L + '/c.pem') }, (q, s) => { let p = decodeURIComponent(new URL(q.url, 'http://x').pathname); if (p === '/') p = '/index.html'; const f = path.join(R, path.normalize(p)); fs.readFile(f, (e, d) => { s.writeHead(e ? 404 : 200, { 'Content-Type': TT[path.extname(f)] || 'text/plain; charset=utf-8' }); s.end(e ? '' : d); }); }).listen(8443);

@@ -41,9 +41,9 @@
   S.apri = s => { if (pila.indexOf(s) < 0) pila.push(s); if (s.el) s.el.hidden = false; via(); if (!S.vert) nascondi(); return s; };
   S.chiudi = s => { const i = pila.indexOf(s); if (i < 0) return; pila.splice(i, 1); if (s.el) s.el.hidden = true; if (s.alChiudere) s.alChiudere(); const x = S.sopra(); if (x && x.torna) x.torna(); };
   S.chiudiTutto = () => { while (pila.length) S.chiudi(pila[pila.length - 1]); };
-  let ultimoInd = 0, chiedeUscita = 0;
-  S.indietro = () => {
-    const t = Date.now(); if (t - ultimoInd < 250) return; ultimoInd = t;   // alcune TV mandano il tasto e anche il «torna indietro» del browser
+  let chiedeUscita = 0; const visto = { tasto: 0, storia: 0 };
+  S.indietro = storia => {   // alcune TV mandano il tasto e anche il «torna indietro» del browser: vale il primo dei due
+    const t = Date.now(); if (t - visto[storia ? "tasto" : "storia"] < 400) return; visto[storia ? "storia" : "tasto"] = t;
     if (numero) return annullaNumero(); const s = S.sopra(); if (s) { if (s.indietro && s.indietro()) return; return S.chiudi(s); }
     if (S.aperta) return nascondi(); if (!$("fascia").hidden && !S.vert && T.inTv()) return nascondi();
     if (document.fullscreenElement && !T.inTv()) return S.pieno(false);
@@ -51,7 +51,7 @@
     if (t - chiedeUscita < 3500) { S.uscito = true; return T.esci(); }
     chiedeUscita = t; T.avviso(T.inTv() ? "Premi ancora Indietro per spegnere Tivù" : "Premi ancora Indietro per uscire", 3500);
   };
-  if (T.piatta.tv || T.piatta.tel) try { history.replaceState({ t: 0 }, ""); history.pushState({ t: 1 }, ""); window.addEventListener("popstate", () => { if (S.uscito) return; history.pushState({ t: 1 }, ""); S.indietro(); }); } catch (e) {}
+  if (T.piatta.tv || T.piatta.tel) try { history.replaceState({ t: 0 }, ""); history.pushState({ t: 1 }, ""); window.addEventListener("popstate", () => { if (S.uscito) return; history.pushState({ t: 1 }, ""); S.indietro(true); }); } catch (e) {}
 
   // ---------- avvisi ----------
   let aT = 0; T.avviso = (testo, ms) => { const a = $("avviso"); a.textContent = testo; a.hidden = false; clearTimeout(aT); aT = setTimeout(() => { a.hidden = true; }, ms || 3000); };

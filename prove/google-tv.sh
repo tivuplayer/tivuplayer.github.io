@@ -8,7 +8,7 @@ foto() { adb exec-out screencap -p > "$F/gtv-$1.png"; }; tasto() { adb shell inp
 conta() { adb logcat -d -s Tivu:V | grep -c "$1"; }
 aspetta() { for i in $(seq 1 ${3:-40}); do [ "$(conta "$1")" -ge "$2" ] && return 0; sleep 0.5; done; return 1; }
 vero() { if [ "$2" = 0 ]; then echo "  ok  $1"; else echo "  KO  $1"; ko=1; fi; }
-adb logcat -c; adb shell am start -W -n $P/.Tv --es sito "http://10.0.2.2:8100/" | grep -E "TotalTime|Status"
+adb reverse tcp:8100 tcp:8100; adb logcat -c; adb shell am start -W -n $P/.Tv --es sito "http://localhost:8100/" | grep -E "TotalTime|Status"
 aspetta "in onda" 1 120; vero "si accende e trasmette" $?; sleep 2; foto 1-acceso
 sleep 4; tasto KEYCODE_BACK; sleep 1; tasto KEYCODE_DPAD_UP; aspetta "in onda" 2; vero "freccia su: canale dopo" $?; tasto KEYCODE_CHANNEL_UP; aspetta "in onda" 3; vero "CH+: canale dopo" $?; sleep 1; foto 2-canale
 tasto KEYCODE_5; sleep 3; aspetta "in onda" 4; vero "tasto 5" $?

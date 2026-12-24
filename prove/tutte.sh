@@ -12,5 +12,5 @@ gruppo "motore.js torna" "dita.js prima" "dita.js tel"
 gruppo "dita.js oriz" "dita.js pc" "app-tv.js ponte"
 gruppo "altro.js liste" "altro.js migra" "altro.js tempo"
 gruppo "altro.js dash" "altro.js sw" "altro.js grande"
-gruppo "classica.js" "trasmetti.js"
+gruppo "classica.js" "trasmetti.js" "impostazioni.js"
 [ $esito = 0 ] && echo "TUTTO A POSTO" || echo "QUALCOSA NON VA"; exit $esito
