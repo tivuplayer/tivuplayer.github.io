@@ -154,7 +154,7 @@
   D.sintonizzati = (r, certo) => { for (const k in r) { const q = qui[k]; if (!r[k] && !certo && q && !q.n && !q.s && Date.now() - q.t < TRE) continue; if (r[k] && q && !q.n && !q.s && Date.now() - q.t < TRE) continue; qui[k] = { t: Date.now(), n: r[k] ? 0 : 3, s: 1 }; } mem.scrivi("v3.provati", qui); D.rifaGiro(); T.di("canali"); };
   D.caricaStato = () => {
     if (Date.now() - mem.leggi("v3.statoAt", 0) < 3 * 36e5) return;
-    T.prendi(RAMO + "stato.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d || !d.t) return; mem.scrivi("v3.stato", d); mem.scrivi("v3.statoAt", Date.now()); mettiStato(d); D.rifaGiro(); T.di("canali"); });
+    T.insisti(RAMO + "stato.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d || !d.t) return; mem.scrivi("v3.stato", d); mem.scrivi("v3.statoAt", Date.now()); mettiStato(d); D.rifaGiro(); T.di("canali"); });
   };
   D.cerca = q => {
     const p = T.semplice(q).split(/\s+/).filter(Boolean); if (!p.length) return { canali: [], programmi: [] };
@@ -215,14 +215,15 @@
   const GEN = { n: "Notizie", f: "Film", s: "Serie TV", c: "Bambini", p: "Sport", d: "Documentario", m: "Musica", i: "Intrattenimento" };
   G.genere = p => GEN[p && p[3]] || "";
   const metti = (d, t) => { G.dati = d; G.quando = t; trame = null; T.di("guida"); };
+  let persa = 0, pT = 0;
   G.carica = forza => {
     if (D.lista) return caricaPropria(D.lista);
     if (!G.dati) { const s = mem.leggi("v3.guida", null); if (s && s.d && Date.now() - s.t < 48 * 36e5) metti(s.d, s.t); }
     if (!forza && G.dati && Date.now() - G.quando < 25 * 6e4) return Promise.resolve();   // pesa 55 kB: una correzione deve vedersi presto
     return T.prendi(RAMO + "guida.json", { ms: 20000 }).then(r => {
       let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {}
-      if (d && d.c) { metti(d, Date.now()); mem.scrivi("v3.guida", { t: Date.now(), d: d }); G.stato = ""; }
-      else { G.stato = G.dati ? "" : "guida non disponibile"; T.di("guida"); }
+      if (d && d.c) { metti(d, Date.now()); mem.scrivi("v3.guida", { t: Date.now(), d: d }); G.stato = ""; persa = 0; }
+      else { G.stato = G.dati ? "" : "guida non disponibile"; T.di("guida"); if (persa < 6) { clearTimeout(pT); pT = setTimeout(() => G.carica(true), [4, 12, 30, 60, 120, 300][persa++] * 1000); } }
     });
   };
   // liste personali con la propria guida XMLTV: la legge un lavoratore a parte, cosi' il video non se ne accorge
@@ -245,7 +246,7 @@
   D.logo = c => tess && tess[c.logo] ? RAMO + "tessere/" + tess[c.logo] : "";
   D.caricaLoghi = () => {
     if (tess && Date.now() - mem.leggi("v3.tessereAt", 0) < 24 * 36e5) return;
-    T.prendi(RAMO + "tessere.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d) return; tess = d; mem.scrivi("v3.tessere", d); mem.scrivi("v3.tessereAt", Date.now()); T.di("loghi"); });
+    T.insisti(RAMO + "tessere.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d) return; tess = d; mem.scrivi("v3.tessere", d); mem.scrivi("v3.tessereAt", Date.now()); T.di("loghi"); });
   };
 
   // ---------- avvio: subito con l'ultima lista salvata, poi si controlla se ce n'e' una nuova ----------

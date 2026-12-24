@@ -81,6 +81,8 @@
     x.send();
     if (o.ferma) o.ferma(() => { fine({ ok: false, stato: 0, fermata: true }); try { x.abort(); } catch (e) {} });
   });
+  // come T.prendi, ma se la rete inciampa (o il server e' occupato) riprova piu' tardi da sola
+  T.insisti = (url, o, volte) => T.prendi(url, o).then(r => r.ok || (r.stato > 0 && r.stato < 429) || (volte = volte || 0) >= 4 ? r : new Promise(res => setTimeout(() => res(T.insisti(url, o, volte + 1)), [4, 12, 40, 120][volte] * 1000)));
   // bussa soltanto: arrivata la risposta chiude, senza scaricare il pezzo di video
   T.bussa = (url, ms) => new Promise(res => {
     const x = new XMLHttpRequest(); let finito = false; const fine = r => { if (finito) return; finito = true; res(r); try { x.abort(); } catch (e) {} };
