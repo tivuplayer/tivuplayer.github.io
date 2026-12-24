@@ -152,7 +152,7 @@
   const misure = {}, nuda = u => String(u).split("?")[0];
   function tempiDi(u, x, r) { const qui = Date.now(), m = misure[nuda(u)]; if (m) return m.quando && qui - m.t < 12e5 ? m : null; for (const k in misure) { const m = misure[k]; if (m.quando && qui - m.t < 12e5 && k.split("/")[2] === nuda(u).split("/")[2] && Math.abs(m.dur - r.dur) < m.dur * 0.03 && Math.abs(x.seq - m.base - (qui - m.t) / 1000 / m.dur) < 5) return m; } return null; }
   function primoPezzo(x, r, d, m, u) {
-    if (!r) return x.seq; const s = (Date.now() - d.t) / 1000 + ANTICIPO - x.durata, t = d.piatto ? null : m.tempi = tempiDi(u, x, r), n = Math.max(0, Math.ceil(t ? x.seq - t.quale(t.quando(x.seq) + s) : s / r.dur)); let da = Math.max(0, x.seq - n);
+    if (!r) return x.seq; const t = m.tempi = tempiDi(u, x, r), s = (Date.now() - d.t) / 1000 + ANTICIPO - x.durata, n = Math.max(0, Math.ceil(t ? x.seq - t.quale(t.quando(x.seq) + s) : s / r.dur)); let da = Math.max(0, x.seq - n);
     if (d.primo == null) d.primo = da; else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);   // qualita' e audio partono dallo stesso pezzo
   }
   // c'e' quel pezzo, e che ore segna? Si leggono solo i primi byte. {si, ora}
@@ -206,16 +206,18 @@
     const s = passati[c.k]; if (s && Date.now() - s.t < 6e5 && (s.sec >= sec || s.sec < s.chiesti)) return Promise.resolve(s.sec > 0 ? { sec: Math.min(s.sec, sec), passo: s.passo } : null);
     if (T.app || !MSE || !P) return Promise.resolve(null); const visti = {}, l = (L.canale === c && L.passo ? [L.passo] : []).concat(scaletta(c), (c.rivedi || []).reduce((a, u) => a.concat(passiDi(u)), [])).filter(p => (p.e === "hls" || p.e === "dash") && !p.misto && !visti[p.url] && (visti[p.url] = 1)).slice(0, 6); let m = { sec: 0, passo: null };
     const via = i => i >= l.length || m.sec >= sec ? m : esplora(l[i], sec).catch(() => 0).then(q => { if (q > m.sec) m = { sec: q, passo: l[i] }; return via(i + 1); });
-    return Promise.resolve(via(0)).then(() => { passati[c.k] = { t: Date.now(), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
+    const t0 = Date.now(); return Promise.resolve(via(0)).then(() => { const g = passati[c.k]; if (g && g.t >= t0 && g.sec > m.sec && g.passo) return { sec: Math.min(g.sec, sec), passo: g.passo };   // un'altra ricerca, insieme a questa, e' arrivata piu' indietro
+      passati[c.k] = { t: Date.now(), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
   };
-  // apre il canale «sec» secondi fa; la promessa dice se ce l'ha fatta, altrimenti si resta sulla diretta
-  L.indietro = (c, sec, nuovo) => L.quanto(c, sec).then(q => {
-    if (!q || q.sec < Math.min(sec, 60) || L.canale !== c) return 0;
+  // apre il canale «sec» secondi fa; la promessa dice se ce l'ha fatta (0: no, si resta sulla diretta; -1: intanto e' stato chiesto altro)
+  let salto = 0;
+  L.indietro = (c, sec, nuovo) => { const n = ++salto; return L.quanto(c, sec).then(q => {
+    if (n !== salto) return -1; if (!q || q.sec < Math.min(sec, 60) || L.canale !== c) return 0;
     const f = !nuovo && L.finestra(); if (L.passo && L.passo.url === q.passo.url && f && f.fine - q.sec > f.inizio) { L.vaiA(f.fine - q.sec); L.aggiusta(c, q.sec, 2); return q.sec; }
     return new Promise(si => { L.apri(c, { dasolo: true, dietro: { t: Date.now() - q.sec * 1000, passo: q.passo }, esito: ok => { if (!ok) passati[c.k] = { t: Date.now(), sec: 0, chiesti: 1e9, passo: null }; si(ok ? q.sec : 0); } }); });
-  });
+  }); };
   // dopo un salto nella lista allungata i conti si rifanno sull'orologio del pezzo arrivato: se si e' finiti altrove ci si sposta
-  let salto = 0; L.aggiusta = (c, sec, giri) => {
+  L.aggiusta = (c, sec, giri) => {
     if (T.app || !hls || !dietro) return; let n = salto, k = 0;
     const via = () => {
       if (n !== salto || L.canale !== c || !dietro || inPausa || ++k > 60) return; if (!L.partito || !video || video.seeking || video.readyState < 3) return void setTimeout(via, 250);
@@ -372,7 +374,7 @@
   L.apri = (c, o) => {
     o = o || {}; const mio = ++giro; clearTimeout(riprova); clearInterval(preparo);
     if (!video) nuovoVideo();
-    if (!o.dasolo) { ultimoCambio = Date.now(); tentativi = 0; }
+    if (!o.dasolo) { ultimoCambio = Date.now(); tentativi = 0; salto++; }
     dietro = o.dietro ? { t: o.dietro.t, passo: o.dietro.passo, m: {}, altri: {} } : null;
     inPausa = false; smonta(); L.canale = c; inProva = !!o.prova; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
@@ -394,7 +396,7 @@
         if (p.e === "nativo") segnaSordo(p.url, false); else if (negato && negato !== p.url) segnaSordo(negato, true);
         if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
         else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
-        segnaGuasto(c, false); ultimoBuono = Date.now(); if (inProva) { L.stato = ""; return stato("ok"); } T.dati.esito(c, true); applicaRitardo(); if (dietro) { if (p.e === "dash") { const f = L.finestra(), v = f && f.fine - (Date.now() - dietro.t) / 1000; if (f && Math.abs(f.pos - v) > 45) L.vaiA(v); } if (o.esito) o.esito(true); } L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); if (!dietro) preparaVicini(c);
+        segnaGuasto(c, false); ultimoBuono = Date.now(); if (inProva) { L.stato = ""; return stato("ok"); } T.dati.esito(c, true); applicaRitardo(); if (dietro) { if (p.e === "dash") { const f = L.finestra(), v = f && f.fine - (Date.now() - dietro.t) / 1000; if (f && Math.abs(f.pos - v) > 45) L.vaiA(v, true); } if (o.esito) o.esito(true); } L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); if (!dietro) preparaVicini(c);
         // immagine senza audio: spesso e' un audio che il browser non sa decodificare ma il televisore si'
         if (p.e === "hls") setTimeout(() => { if (mio === giro && L.tracceHls && L.tracceHls.video && !L.tracceHls.audio && nativo(p.url) && !p.sordo) { p.sordo = true; const st = mem.leggi("v3.strade", {}); st[c.k] = { e: "nativo", u: p.fonte }; mem.scrivi("v3.strade", st); L.apri(c, { dasolo: true }); } }, 4000);
       }, e => {
@@ -466,9 +468,9 @@
     if (dash && b - a > 60) { let d = 0; try { d = dash.getTargetLiveDelay(); } catch (e) {} b -= T.dentro(d || 12, 6, 40); }   // proprio sul filo della diretta i pezzi non ci sono ancora
     if (!isFinite(b) || b <= a) return null; return { inizio: a, fine: b, pos: video.currentTime, ritardo: Math.max(0, b - video.currentTime), durata: b - a };
   };
-  L.vaiA = t => { salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, f.inizio + 1, f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
+  L.vaiA = (t, dasolo) => { if (!dasolo) salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, f.inizio + 1, f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
-  L.diretta = () => { if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
+  L.diretta = () => { salto++; if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
   L.registrato = () => !T.app && !!video && isFinite(video.duration) && video.duration > 0 && !(hls && hls.liveSyncPosition != null) && !dash;
   L.audioOn = () => { if (!L.muto) return false; L.muto = false; if (video) { video.muted = false; const q = video.play(); if (q && q.catch) q.catch(() => { video.muted = true; L.muto = true; T.di("muto", true); video.play(); }); } L.sblocca(); T.di("muto", false); return true; };
   L.silenzio = si => { if (si === undefined) si = !video.muted; L.muto = false; video.muted = si; if (T.app) T.app.muto(si); T.di("muto", false); T.di("volume"); };

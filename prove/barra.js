@@ -1,10 +1,12 @@
 // La barra del tempo: si sceglie un punto qualsiasi con le frecce, col mouse e col dito, e si finisce proprio li'.
-// Il punto che si vede si legge dai pixel (vedi dacapo.js). Uso: node barra.js tv|dash|tasti|corto|niente|pc|tel|oriz
+// Il punto che si vede si legge dai pixel (vedi dacapo.js). Uso: node barra.js tv|dash|tasti|corto|niente|storto|muta|pc|tel|oriz
 const { avvia, TV, TEL, PC, B, dormi } = require('./comune'); const quale = process.argv[2] || 'tv'; let ok = 0, ko = 0; const vero = (n, c, x) => { c ? ok++ : ko++; if (!c) console.log('  KO', quale, n, x === undefined ? '' : JSON.stringify(x)); };
 const tel = quale === 'tel' || quale === 'oriz', stile = { dash: 'dash', corto: 'corto', niente: 'niente', storto: 'storto' }[quale] || 'num', T0 = Math.floor(Date.now() / 1000) - 1200, X = `${B}live/20/x4/master.m3u8`, U = `${B}passato/${T0}/${stile}/${stile === 'dash' ? 'x.mpd' : 'master.m3u8'}`;
 (async () => {
   const { b, p, errs } = await avvia(tel ? TEL : quale === 'pc' ? PC : TV, { lista: `#EXTM3U\n#EXTINF:-1 group-title="Nazionali",Rai 1\n${X}\n#EXTINF:-1 group-title="Nazionali",Rai 3\n${U}`, mem: { 'v3.chiesto': true, 'v3.dettoCapo': 1 } });
   if (quale === 'oriz') await p.setViewportSize({ width: 844, height: 390 });
+  // «muta»: come La7 col lettore del televisore, che dal vivo non dice quanto passato ha
+  if (quale === 'muta') await p.addInitScript(() => { const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'seekable'), v = document.createElement('video'); Object.defineProperty(HTMLMediaElement.prototype, 'seekable', { configurable: true, get() { return window.T && T.lettore && T.lettore.dietro && T.lettore.dietro() ? d.get.call(this) : d.get.call(v); } }); });
   await p.goto(B); const k = async (t, ms) => { await p.keyboard.press(t); await dormi(ms || 120); }, attendi = (f, a, ms) => p.waitForFunction(f, a, { timeout: ms || 9000 }).then(() => true, () => false), parte = () => attendi(() => window.T && T.lettore.partito && T.lettore.canale === T.schermo.canale && T.lettore.video.currentTime > 0, null, 12000);
   await parte(); await attendi(() => T.guida.dati);
   await p.evaluate(() => { const c = T.dati.giro[1], m = Math.floor(T.adessoMin()), q = [[m - 72, 60, 'Quello di prima'], [m - 12, 50, 'Il film di prova'], [m + 38, 60, 'Quello dopo']]; T.guida.di = (f => x => x === c ? q : f(x))(T.guida.di); window.__c = c; });
@@ -34,6 +36,12 @@ const tel = quale === 'tel' || quale === 'oriz', stile = { dash: 'dash', corto: 
     await mostra(); a = await A(); q = await r(); const fine = X(q, a, a.max); if (quale === 'pc') await p.mouse.click(fine + 6, q.y); else await p.touchscreen.tap(fine + 4, q.y); vero('in fondo si torna in diretta', await attendi(() => T.lettore.partito && !T.lettore.dietro() && T.schermo.ritardo < 25), await p.vista()); vero('sempre sullo stesso canale', await p.evaluate(() => T.schermo.canale === window.__c));
     if (quale !== 'pc') { const dopo = await p.evaluate(() => T.schermo.canale.nome); if (quale === 'oriz') { await dormi(400); const c = await p.context().newCDPSession(p); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 420, y: 150 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 420, y: 50 }] }); await c.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); await dormi(500); vero('scorrere sul video cambia ancora canale', await p.evaluate(() => T.schermo.canale.nome) !== dopo); } }
     console.log(quale, ok + ' ok', ko + ' ko', errs); return b.close();
+  }
+  if (quale === 'muta') {
+    vero('dal vivo non c\'e\' finestra', await p.evaluate(() => !T.lettore.finestra() && T.schermo.ritardo === 0));
+    vero('due ricerche insieme: resta la piu\' lunga', await p.evaluate(async () => { const c = window.__c; await Promise.all([T.lettore.quanto(c, 1080), T.lettore.quanto(c, 1000)]); const t = performance.now(), q = await T.lettore.quanto(c, 1040); return q && q.sec >= 1040 && performance.now() - t < 40; }));
+    vero('chi torna in diretta vince sul salto in corso', await p.evaluate(async () => { const q = T.lettore.indietro(window.__c, 700); T.lettore.diretta(); return await q === -1 && !T.lettore.dietro(); }));
+    await p.evaluate(() => T.schermo.sposta(-90)); vero('anche i tasti di mezzo minuto', await arrivato(), await p.vista()); await p.evaluate(() => T.schermo.inDiretta(true)); vero('torna in diretta', await attendi(() => T.lettore.partito && !T.lettore.dietro() && T.lettore.video.currentTime > 0 && T.schermo.ritardo === 0), await p.vista());
   }
   await k('Enter', 300); vero('si vede con i comandi', await p.isVisible('#scorri')); let a = await A(); await p.foto('barra-' + quale + '-1');
   if (quale === 'corto') { vero('comincia dove si puo\'', a.vecchio > inizio && a.min > a.da - 0.01, a); await k('ArrowUp', 300); for (let i = 0; i < 40; i++) await k('ArrowLeft', 20); a = await A(); vero('non si va oltre', a.cur >= a.vecchio, a); await k('Enter', 50); vero('ci va', await arrivato(), await p.vista()); await vicino(a.cur, 45, 'nel punto piu\' vecchio'); console.log(quale, ok + ' ok', ko + ' ko', errs); return b.close(); }

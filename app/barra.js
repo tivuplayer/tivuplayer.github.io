@@ -12,7 +12,8 @@
   // cosa copre la barra, dov'e' chi guarda e fin dove si puo' andare. Niente se il canale non torna indietro
   B.arco = () => {
     const c = S.canale; if (!c || L.canale !== c || (T.trasmetti && T.trasmetti.attiva) || L.registrato()) return null;
-    const ora = T.adessoMin(), f = L.finestra(); if (f) tieni = { c: c, sec: f.fine - f.inizio - 3 }; else if (!tieni || tieni.c !== c || !(va || L.dietro())) return null;   // mentre si salta la barra resta dov'e'
+    const ora = T.adessoMin(), f = L.finestra(); if (f) tieni = { c: c, sec: f.fine - f.inizio - 3 }; else if (L.partito && !L.dietro() && S.passatoSec(c) >= 60) tieni = { c: c, sec: 0 };   // il lettore del televisore a volte non dice niente, ma il passato c'e' (La7)
+    else if (!tieni || tieni.c !== c || !(va || L.dietro())) return null;   // mentre si salta la barra resta dov'e'
     const sec = Math.max(tieni.sec, S.passatoSec(c)); if (sec < 60) return null;
     const vecchio = ora - sec / 60, vista = B.cur != null ? B.cur : va ? va.min : ora - (S.ritardo || 0) / 60;
     let p = anc && anc.c === c ? anc.p : null; if (!p || vista < p[0] - margine(p) || vista >= p[0] + p[1]) p = G.ora(c, vista).p; anc = { c: c, p: p };
@@ -51,8 +52,10 @@
     S.riparti(p && min < p[0] ? p : null); if (L.inPausa()) L.pausa(false); const f = L.finestra(), n = ++tV;
     if (f && f.fine - sec > f.inizio + 1) { L.vaiA(f.fine - sec); L.aggiusta(c, sec, 2); S.ritardo = sec; return ridisegna(); }
     va = { c: c, min: min }; ridisegna();
-    L.indietro(c, sec).then(si => { if (n !== tV || S.canale !== c) return; va = null; S.tempo(); if (!si) { S.notaPassato(c, 0, 0); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } else if (si < sec - 45) T.avviso("Più indietro non si può: riparto da " + Math.floor(si / 60) + " minuti fa", 4500); ridisegna(); });
+    L.indietro(c, sec).then(si => { if (n !== tV || S.canale !== c) return; va = null; if (si < 0) return ridisegna();   // nel frattempo si e' chiesto altro
+      S.tempo(); if (!si) { S.notaPassato(c, 0, 0); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } else if (si < sec - 45) T.avviso("Più indietro non si può: riparto da " + Math.floor(si / 60) + " minuti fa", 4500); ridisegna(); });
   };
+  T.su("parte", () => { if (va) { va = null; ridisegna(); } });
   T.su("canale", () => { va = null; tV++; if (B.cur != null) { B.cur = null; segna(); } });
 
   // ---------- telecomando ----------
