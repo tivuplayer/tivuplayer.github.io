@@ -33,7 +33,7 @@
     const m = momento(quando), x = quando === "poi" ? G.ora(c).poi : G.ora(c, m).p, via = L.guasti[c.k] ? D.spento(c) || 1 : c === S.canale && L.partito ? 0 : D.spento(c);
     e.className = "can" + (sel && !S.tel && !suCat ? " sel" : "") + (c === S.canale ? " ora" : "") + (x ? "" : " solo") + (via ? " ko" : ""); e.setAttribute("aria-selected", c === S.canale ? "true" : "false");
     let n = e._n; if (!n) { n = e._n = { n: T.el("div", "n"), l: T.el("div", "logo"), t: T.el("div", "t"), b: T.el("b"), s: T.el("span") }; n.t.appendChild(n.b); n.t.appendChild(n.s); e.appendChild(n.n); e.appendChild(n.l); e.appendChild(n.t); }
-    n.n.textContent = c.num; T.logo(n.l, c); n.b.textContent = c.nome + ["", " · senza segnale", " · non dal browser"][via]; if (D.ePref(c)) n.b.appendChild(T.icona("stella"));
+    n.n.textContent = c.num; T.logo(n.l, c); n.b.textContent = c.nome + ["", " · senza segnale", " · non si apre qui"][via]; if (D.ePref(c)) n.b.appendChild(T.icona("stella"));
     n.s.textContent = x ? (quando === "ora" ? "" : T.oraMin(x[0]) + "  ") + x[2] : ""; n.s.style.display = x ? "" : "none"; if (n.t.childNodes.length > 2) n.t.removeChild(n.t.lastChild); if (x && quando === "ora") n.t.appendChild(barra(m, x));
   }, c => {
     if (S.tel && quando !== "ora") { const p = G.ora(c, momento(quando)).p; if (p) return T.menu.programma(c, p); }

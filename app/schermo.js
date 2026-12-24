@@ -162,7 +162,7 @@
     stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
     formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
     misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."],
-    chiuso: ["Non si apre dal browser", "Questo canale non si lascia leggere dai siti web. Si vede nell'app Tivù per Google TV."]
+    chiuso: ["Non si apre da qui", "Questo canale non si lascia leggere dai siti web. Si vede nell'app Tivù per Google TV."]
   };
   T.su("stato", x => {
     clearTimeout(S.sT); const a = $("attesa");

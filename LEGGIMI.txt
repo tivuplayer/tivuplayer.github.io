@@ -12,7 +12,7 @@ COSA C'È IN QUESTA CARTELLA
   sw.js                  tiene l'app in memoria: si accende subito. Gli aggiornamenti arrivano alla riapertura successiva
   lib/                   hls.js, mpegts.js, dash.js
   classica.html          la versione di prima, per chi la preferisce (stessi preferiti di allora)
-  tools/                 guida.py e logos.py preparano guida e loghi; pacchetti.sh le app per LG e Samsung
+  tools/                 guida.py, logos.py e stato.js preparano guida, loghi e canali spenti; pacchetti.sh le app per LG e Samsung
   android/               app per Google TV, Android TV e Fire TV
   tv/                    descrizioni e icone per LG (webOS) e Samsung (Tizen)
   prove/                 prove automatiche (prove/tutte.sh)
@@ -20,6 +20,9 @@ COSA C'È IN QUESTA CARTELLA
 COSA SI AGGIORNA DA SOLO
   Ogni 4 ore GitHub scarica le guide TV, prepara guida.json, trame.json e i loghi, e li mette nel ramo «epg».
   Se una fonte non risponde si usa l'altra.
+  Nello stesso giro controlla gli indirizzi (tools/stato.js): i canali con il server spento finiscono in stato.json e lo
+  zapping li salta. Restano nell'elenco, segnati, e col loro numero si aprono lo stesso: se ripartono tornano nel giro.
+  Per sapere quali canali partono davvero e in quanto tempo: Actions > Canali veri > Run workflow (gira all'estero).
 
 APP PER I TELEVISORI (GitHub > Actions > App TV: i file sono in fondo alla pagina di ogni lavoro)
   Google TV, TCL, Sony, Philips, Fire TV   Tivu-GoogleTV.apk. Il video lo apre il lettore del televisore, quindi partono
@@ -39,6 +42,7 @@ NEL LINK
 
 LIMITI
   - Alcuni canali si vedono solo da una connessione italiana.
-  - Canali in http o che non si lasciano leggere dai siti web: nel browser possono non partire, nell'app per Google TV si'.
+  - Canali in http o che non si lasciano leggere dai siti web (per esempio Pluto TV): nel browser possono non partire,
+    nell'app per Google TV si'.
   - Canali cifrati (DRM): solo nelle app ufficiali.
   - Tivù non trasmette nulla: apre i flussi che i canali pubblicano su internet.
