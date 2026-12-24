@@ -143,10 +143,13 @@
 
   // ---------- rivedere dall'inizio ----------
   // «dietro» c'e' quando si guarda un punto piu' vecchio di quello che il canale pubblica: t e' l'istante che si vede (circa), passo la fonte.
+  // Si parte qualche secondo dentro la lista: se l'orologio dell'audio comincia un filo dopo quello del video, hls.js prenderebbe
+  // l'audio dalla diretta e il video dall'inizio, e resterebbe fermo ad aspettare.
+  const ANTICIPO = 5;
   let dietro = null; L.dietro = () => !!dietro;
   const P = T.passato, passati = {};
   function primoPezzo(x, r, d) {
-    if (!r) return x.seq; const n = Math.max(0, Math.ceil(((Date.now() - d.t) / 1000 - x.durata) / r.dur)); let da = Math.max(0, x.seq - n);
+    if (!r) return x.seq; const n = Math.max(0, Math.ceil(((Date.now() - d.t) / 1000 + ANTICIPO - x.durata) / r.dur)); let da = Math.max(0, x.seq - n);
     if (d.primo == null) d.primo = da; else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);   // qualita' e audio partono dallo stesso pezzo
   }
   // c'e' quel pezzo? Bastano le prime righe della risposta
@@ -154,10 +157,12 @@
     const x = new XMLHttpRequest(); let fatto = false; const fine = v => { if (fatto) return; fatto = true; clearTimeout(t); si(v); try { x.abort(); } catch (e) {} }, t = setTimeout(() => fine(false), 5000);
     try { x.open("GET", u, true); x.onreadystatechange = () => { if (x.readyState >= 2) fine(x.status === 200 || x.status === 206); }; x.onerror = () => fine(false); x.send(); } catch (e) { fine(false); }
   });
-  function sonda(l, sec) {   // fin dove arrivano i pezzi di questa lista, al massimo «sec» secondi fa
+  // fin dove arrivano i pezzi di questa lista, al massimo «sec» secondi fa. Uno solo non basta: a volte ne sopravvive qualcuno
+  // isolato, percio' si guarda anche appena prima della lista e a meta' strada
+  function sonda(l, sec) {
     const x = P.leggi(l.testo), qui = Math.max(0, x.durata - 3 * (x.td || 4)); if (x.fine || !x.segs.length) return Promise.resolve(0); if (qui >= sec) return Promise.resolve(sec);
-    const r = P.regola(x); if (!r) return Promise.resolve(qui); const c = n => r.nomi(n).reduce((q, u) => q.then(si => si || esiste(new URL(u, l.url).href)), Promise.resolve(false)), n = Math.ceil((sec - x.durata) / r.dur) + 1;
-    return c(n).then(si => { if (si) return sec; let a = 0, b = n, giri = 6; const meta = () => { if (!giri-- || b - a < 2) return Math.max(qui, x.durata + a * r.dur - 60); const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta(); });
+    const r = P.regola(x); if (!r) return Promise.resolve(qui); const c = n => r.nomi(n).reduce((q, u) => q.then(si => si || esiste(new URL(u, l.url).href)), Promise.resolve(false)), n = Math.ceil((sec + ANTICIPO - x.durata) / r.dur) + 1, qua = Math.min(n, Math.ceil(60 / r.dur)), mezzo = Math.max(qua, n >> 1);
+    return Promise.all([qua, mezzo, n].map(c)).then(q => { if (!q[0]) return qui; if (q[1] && q[2]) return sec; let a = q[1] ? mezzo : qua, b = q[1] ? n : mezzo, giri = 6; const meta = () => { if (!giri-- || b - a < 2) return Math.max(qui, x.durata + a * r.dur - 60); const m = (a + b) >> 1; return c(m).then(s => { if (s) a = m; else b = m; return meta(); }); }; return meta(); });
   }
   function esplora(p, sec) {
     if (p.e === "dash") return T.prendi(p.url, { ms: 6000 }).then(r => { const m = r.ok && /type="dynamic"/.test(r.testo) && /timeShiftBufferDepth="P(?:(\d+)D)?T(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?"/.exec(r.testo); return m ? Math.min(sec, (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0) - 30) : 0; });
@@ -258,7 +263,7 @@
       const ok = () => { if (!fatto) { chiudi(); si(); } }, ko = e => { if (!fatto) { chiudi(); no(e); } };
       avanza = () => { vita = Date.now(); };
       // il tempo misura l'immobilita': finche' arrivano dati si aspetta
-      const conta = () => { const f = Date.now() - vita, tot = Date.now() - t0; if (f >= limite || tot > Math.max(limite * 4, 40000)) return ko({ tipo: "tempo" }); t = setTimeout(conta, Math.max(250, limite - f)); };
+      const conta = () => { const f = Date.now() - vita, tot = Date.now() - t0; if (f >= limite || tot > (dietro ? 16000 : Math.max(limite * 4, 40000))) return ko({ tipo: "tempo" }); t = setTimeout(conta, Math.max(250, limite - f)); };
       t = setTimeout(conta, limite);
       const parti = () => {
         const q = video.play(); if (!q || !q.catch) return;
@@ -277,7 +282,7 @@
         if (vecchio() || fatto) return; const H = window.Hls; if (!H || !H.isSupported()) return ko({ tipo: "formato" });
         const piccolo = T.piatta.tv, o = {
           enableWorker: true, startFragPrefetch: true, testBandwidth: false, abrEwmaDefaultEstimate: stima(), abrBandWidthUpFactor: 0.8, capLevelToPlayerSize: false, capLevelOnFPSDrop: true, fpsDroppedMonitoringPeriod: 4000, fpsDroppedMonitoringThreshold: 0.15,
-          startPosition: dietro ? 0 : -1, maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
+          startPosition: dietro ? ANTICIPO : -1, maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
           manifestLoadingMaxRetry: 1, manifestLoadingTimeOut: 10000, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 4, enableWebVTT: true, enableCEA708Captions: false, renderTextTracksNatively: true
         };
         caricatori(o, dietro); const h = hls = new H(o), E = H.Events; if (L.canale) sposta(h, L.canale); const vivo = () => { if (avanza) avanza(); };

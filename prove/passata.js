@@ -18,16 +18,17 @@ exports.passato = (p, h, s) => {
     const n = +(/^[wz]_(\d+)/.exec(f) || [])[1] - S0; if (n >= ora) return no(), true; return fs.readFile(D + (f === 'i' + w + '.mp4' ? f : `${w}_${String(n).padStart(5, '0')}.m4s`), (e, d) => e ? no() : manda(200, 'video/mp4', d)), true;
   }
   if (f === 'master.m3u8') return manda(200, 'application/vnd.apple.mpegurl', `#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Italiano",LANGUAGE="ita",DEFAULT=YES,AUTOSELECT=YES,URI="a.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=160x90,CODECS="avc1.42c00b,mp4a.40.2",AUDIO="aud"\n1.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=320x180,CODECS="avc1.42c00d,mp4a.40.2",AUDIO="aud"\n0.m3u8\n`), true;
+  // «data»: l'orologio scritto per l'audio e' un po' avanti, come su Nove, Boing e le radio Mediaset. «isole»: del passato resta solo qualche pezzo
   const l = /^([01a])\.m3u8$/.exec(f);
   if (l) {
     const v = l[1], r = ['#EXTM3U', '#EXT-X-VERSION:6', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:' + (S0 + ora - 6)]; if (st === 'fmp4') r.push(`#EXT-X-MAP:URI="init_${v}.mp4"`);
-    for (let i = ora - 6; i < ora; i++) { if (st === 'pubb' && i === ora - 2) r.push('#EXT-X-DISCONTINUITY'); if (st === 'fmp4') r.push('#EXT-X-PROGRAM-DATE-TIME:' + new Date((t0 + i * 4) * 1000).toISOString()); r.push(`#EXTINF:${v === 'a' ? ((qa(i + 1) - qa(i)) * 1024 / 48000).toFixed(5) : '4.00000'},`, st === 'pubb' && i >= ora - 2 ? 'spot-' + nome(v, i) : nome(v, i)); }
+    for (let i = ora - 6; i < ora; i++) { if (st === 'pubb' && i === ora - 2) r.push('#EXT-X-DISCONTINUITY'); if (st === 'fmp4' || st === 'data') r.push('#EXT-X-PROGRAM-DATE-TIME:' + new Date((t0 + i * 4) * 1000 + (st === 'data' && v === 'a' ? 1152 : 0)).toISOString()); r.push(`#EXTINF:${v === 'a' ? ((qa(i + 1) - qa(i)) * 1024 / 48000).toFixed(5) : '4.00000'},`, st === 'pubb' && i >= ora - 2 ? 'spot-' + nome(v, i) : nome(v, i)); }
     return manda(200, 'application/vnd.apple.mpegurl', r.join('\n') + '\n'), true;
   }
   const g = /^init_([01a])\.mp4$/.exec(f); if (g) return fs.readFile(D + `i${g[1] === 'a' ? 2 : g[1]}.mp4`, (e, d) => e ? no() : manda(200, 'video/mp4', d)), true;
   const pulito = f.replace('spot-', ''), v = /aac/.test(f) || /^pa_|^xa_|^segment_9/.test(pulito) ? 'a' : /408|^p1_|^x1_|^segment_1_/.test(pulito) ? '1' : '0'; let i = +(/_(\d+)\.\w+$/.exec(f) || [])[1] - S0; if (st === 'caso') { i = -1; for (let q = ora - 8; q < ora; q++) if (nome(v, q) === f) i = q; }
   if (!(i >= 0 && i < ora) || nome(v, i) !== pulito) return no(), true;
-  if (st === 'corto' && i < (pos - 420) / 4 || st === 'niente' && i < ora - 8 || st === 'buco' && i >= 80 && i < 83) return no(), true;
+  if (st === 'corto' && i < (pos - 420) / 4 || st === 'niente' && i < ora - 8 || st === 'buco' && i >= 80 && i < 83 || st === 'isole' && i < ora - 8 && !(i > (pos - 1000) / 4 && i < (pos - 690) / 4)) return no(), true;
   if (st === 'ora' && v === 'a') { const q = quadri(); return manda(200, 'audio/aac', Buffer.concat([id3(1.4 + qa(i) * 1024 / 48000)].concat(q.slice(qa(i), qa(i + 1))))), true; }
   const n = String(i).padStart(5, '0'), k = v === 'a' ? 2 : v; return fs.readFile(D + (st === 'fmp4' ? `m${k}_${n}.m4s` : `ts${k}_${n}.ts`), (e, d) => e ? no() : manda(200, st === 'fmp4' ? 'video/mp4' : 'video/mp2t', d)), true;
 };
