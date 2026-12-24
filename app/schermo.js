@@ -161,13 +161,14 @@
     rete: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."], tempo: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."],
     stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
     formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
-    misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."]
+    misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."],
+    chiuso: ["Non si apre dal browser", "Questo canale non si lascia leggere dai siti web. Si vede nell'app Tivù per Google TV."]
   };
   T.su("stato", x => {
     clearTimeout(S.sT); const a = $("attesa");
     if (x.s === "cerco" || x.s === "attesa") S.sT = setTimeout(() => { a.hidden = false; }, x.s === "cerco" ? 900 : 300); else a.hidden = true;
     if (x.s !== "errore") { if (x.s === "ok") $("segnale").hidden = true; return; }
-    const e = x.errore || {}, senza = navigator.onLine === false, m = senza ? ["Sei senza connessione", "Il canale riparte da solo appena torna internet."] : MOTIVI[e.tipo] || MOTIVI.rete;
+    const e = x.errore || {}, senza = navigator.onLine === false, m = senza ? ["Sei senza connessione", "Il canale riparte da solo appena torna internet."] : L.canale && D.spento(L.canale) === 2 ? MOTIVI.chiuso : MOTIVI[e.tipo] || MOTIVI.rete;
     $("sTitolo").textContent = m[0]; $("sTesto").textContent = m[1]; $("segnale").hidden = false;
     const b = $("sAzioni"); T.svuota(b); const t = (n, f) => { const y = T.el("button", "tasto", n); y.type = "button"; y.addEventListener("click", ev => { ev.stopPropagation(); f(); }); b.appendChild(y); return y; };
     if (T.inTv()) $("sTesto").textContent = m[1] + " Su e giù cambiano canale.";

@@ -253,7 +253,7 @@
         const s = mem.leggi("v3.strade", {}); if (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
         if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
         else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
-        segnaGuasto(c, false); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
+        segnaGuasto(c, false); ultimoBuono = Date.now(); T.dati.esito(c, true); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
         // immagine senza audio: spesso e' un audio che il browser non sa decodificare ma il televisore si'
         if (p.e === "hls") setTimeout(() => { if (mio === giro && L.tracceHls && L.tracceHls.video && !L.tracceHls.audio && nativo(p.url) && !p.sordo) { p.sordo = true; const st = mem.leggi("v3.strade", {}); st[c.k] = { e: "nativo", u: p.fonte }; mem.scrivi("v3.strade", st); L.apri(c, { dasolo: true }); } }, 4000);
       }, e => {
@@ -268,9 +268,13 @@
     avanti();
   };
   const guasti = L.guasti = {};
+  let ultimoBuono = 0;
   function segnaGuasto(c, si) { const era = !!guasti[c.k]; if (si) guasti[c.k] = Date.now(); else delete guasti[c.k]; if (era !== si) T.di("guasto", c); }
   function finita(e) {   // nessuna strada: come un televisore, «nessun segnale», e intanto si riprova da soli
-    smonta(); vuota(); segnaGuasto(L.canale, true); stato("errore", e);
+    smonta(); vuota(); segnaGuasto(L.canale, true);
+    // conta contro il canale solo se la rete e' buona: un altro canale e' partito da poco, e non e' un nuovo tentativo dello stesso
+    if (!tentativi && navigator.onLine !== false && Date.now() - ultimoBuono < 6e5) T.dati.esito(L.canale, false);
+    stato("errore", e);
     const fra = e.tipo === "protetto" || e.tipo === "misto" ? 0 : [8, 15, 30, 60][Math.min(tentativi++, 3)] * 1000;
     if (fra) riprova = setTimeout(() => { if (!document.hidden) L.apri(L.canale, { dasolo: true }); }, fra);
   }

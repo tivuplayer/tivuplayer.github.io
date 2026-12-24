@@ -128,7 +128,24 @@
   D.vicino = (c, passo) => {
     const g = D.giro; if (!g.length) return null; let i = g.indexOf(c);
     if (i < 0) { i = 0; while (i < g.length && c && g[i].num < c.num) i++; if (passo > 0) i--; }
-    return g[((i + passo) % g.length + g.length) % g.length];
+    const n = g.length, a = k => g[((i + passo * k) % n + n) % n];
+    for (let k = 1; k < n; k++) if (!D.spento(a(k))) return a(k);   // i canali spenti si saltano, come dopo la sintonia di un televisore
+    return a(1);
+  };
+
+  // ---------- canali spenti: lo zapping li salta, l'elenco li segna, il numero li apre lo stesso ----------
+  // Lo dicono un controllo fatto ogni 4 ore (stato.json) e l'esperienza di questo apparecchio, che ha sempre l'ultima parola.
+  const TRE = 3 * 864e5, qui = mem.leggi("v3.qui", {}), leggeDaSolo = T.piatta.tizen || T.piatta.webos || T.piatta.ios || /^((?!chrome|chromium|android).)*safari/i.test(navigator.userAgent); let fuori = {};
+  const mettiStato = d => { fuori = {}; if (!d || Date.now() - d.t * 1000 > TRE) return; (d.spenti || []).forEach(u => { fuori[u] = 1; }); if (!T.app && !leggeDaSolo) (d.chiusi || []).forEach(u => { fuori[u] = 2; }); };
+  mettiStato(mem.leggi("v3.stato", null));
+  D.spento = c => {   // 0 acceso, 1 spento, 2 non si lascia aprire dal browser
+    const q = qui[c.k], fresco = q && Date.now() - q.t < TRE; if (fresco && !q.n) return 0; if (fresco && q.n >= 3) return 1;
+    let r = 0; for (let i = 0; i < c.fonti.length; i++) { const x = fuori[c.fonti[i]]; if (!x) return 0; r = Math.max(r, x); } return r;
+  };
+  D.esito = (c, ok) => { const q = qui[c.k], n = ok ? 0 : (q && q.n || 0) + 1; if (ok && q && !q.n && Date.now() - q.t < 432e5) return; qui[c.k] = { t: Date.now(), n: n }; mem.scrivi("v3.qui", qui); if (n === 3 || (q && q.n)) T.di("guasto", c); };
+  D.caricaStato = () => {
+    if (Date.now() - mem.leggi("v3.statoAt", 0) < 3 * 36e5) return;
+    T.prendi(RAMO + "stato.json").then(r => { let d = null; if (r.ok) try { d = JSON.parse(r.testo); } catch (e) {} if (!d || !d.t) return; mem.scrivi("v3.stato", d); mem.scrivi("v3.statoAt", Date.now()); mettiStato(d); T.di("guasto"); });
   };
   D.cerca = q => {
     const p = T.semplice(q).split(/\s+/).filter(Boolean); if (!p.length) return { canali: [], programmi: [] };

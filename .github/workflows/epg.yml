@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: [lista.m3u, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py]
+    paths: [lista.m3u, epg-sources.txt, .github/workflows/epg.yml, tools/logos.py, tools/guida.py, tools/stato.js]
 permissions:
   contents: write
 concurrency: epg
@@ -45,6 +45,10 @@ jobs:
           grep -o -E '(url-tvg|x-tvg-url)="[^"]+"' lista.m3u | sed -E 's/^[^"]*"//; s/"$//; s#^https?://##; s/[?#].*$//; s/[^A-Za-z0-9.]+/_/g' | sort -u > out/ordine.txt
           python3 tools/guida.py out out
           rm -f out/ordine.txt
+      - name: Cerca i canali spenti
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node tools/stato.js lista.m3u out
       - name: Pubblica nel ramo epg
         run: |
           cd out
