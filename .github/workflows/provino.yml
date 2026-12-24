@@ -1,0 +1,22 @@
+# Quando e' cominciato davvero un programma: miniature di un canale a orari precisi (tools/provino.js). Stampa e non cambia niente.
+name: Provino
+on:
+  workflow_dispatch:
+    inputs:
+      cosa: { description: "numero del canale, da, a, ogni quanti secondi", default: "7 2026-12-24T16:50 2026-12-24T17:35 30" }
+  push:
+    paths: [tools/provino.js, .github/workflows/provino.yml]
+permissions:
+  contents: read
+env:
+  COSA: ${{ inputs.cosa || '7 2026-12-24T16:50 2026-12-24T17:35 30' }}
+jobs:
+  provino:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
+      - run: node tools/provino.js $COSA
