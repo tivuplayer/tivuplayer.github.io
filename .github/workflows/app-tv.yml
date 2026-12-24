@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 jobs:
   google:
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -28,9 +28,19 @@ jobs:
       - name: Costruisci
         working-directory: android
         env: { TIVU_KS_PASS: "${{ secrets.TIVU_KS_PASS }}" }
-        run: gradle --no-daemon assembleRelease assembleDebug && cp app/build/outputs/apk/release/app-release.apk ../Tivu-GoogleTV.apk && ls -l ../Tivu-GoogleTV.apk
+        run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../Tivu-GoogleTV.apk && ls -l ../Tivu-GoogleTV.apk
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-GoogleTV, path: Tivu-GoogleTV.apk }
+  prova-google:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.14.3" }
+      - run: gradle --no-daemon -p android assembleDebug
       - name: Dirette finte e banco
         run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null; mkdir -p prove/lavoro/epg
@@ -47,12 +57,12 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash prove/google-tv.sh
+          script: NEL_DIARIO=1 bash prove/google-tv.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: schermate-google-tv, path: prove/lavoro/foto }
   lg-samsung:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

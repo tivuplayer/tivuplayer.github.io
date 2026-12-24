@@ -9,13 +9,13 @@ permissions:
   contents: read
 jobs:
   canali:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm install --no-save --no-package-lock --silent playwright@1.56 && npx playwright install --with-deps chromium > /dev/null
+      - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
           node prove/https.js & sleep 3
           node prove/canali-veri.js

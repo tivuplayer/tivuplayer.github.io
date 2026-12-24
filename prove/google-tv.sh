@@ -17,4 +17,6 @@ sleep 1; tasto KEYCODE_DPAD_CENTER; sleep 1; foto 5-comandi; tasto KEYCODE_BACK;
 n=$(conta "in onda"); tasto KEYCODE_HOME; sleep 3; adb shell am start -n $P/.Tv >/dev/null; aspetta "in onda" $((n+1)); vero "si esce e si rientra: riparte" $?; sleep 1; foto 6-rientro
 adb logcat -d | grep -A12 "FATAL EXCEPTION" && ko=1; adb logcat -d -s Tivu:V | grep -v "vivo\|attesa" | tail -60 > lavoro/gtv-diario.txt; grep "in onda" lavoro/gtv-diario.txt | tail -8; grep -iE "pagina: .*error" lavoro/gtv-diario.txt | head -5
 adb shell dumpsys meminfo $P | grep -E "TOTAL PSS|TOTAL:" | head -1; adb shell dumpsys package $P | grep versionName
+# NEL_DIARIO=1: schermate piccole anche nel diario del lavoro (utile dove i file non si possono scaricare)
+[ -n "${NEL_DIARIO:-}" ] && for f in $F/gtv-*.png; do ffmpeg -loglevel error -y -i "$f" -vf scale=800:-2 -q:v 7 /tmp/s.jpg && echo "FOTO $(basename "$f" .png) $(base64 -w0 /tmp/s.jpg)"; done
 [ $ko = 0 ] && echo "GOOGLE TV: TUTTO A POSTO" || { echo "GOOGLE TV: QUALCOSA NON VA"; tail -40 lavoro/gtv-diario.txt; }; exit $ko
