@@ -9,7 +9,7 @@ on:
 permissions:
   contents: read
 env:
-  COSA: ${{ inputs.cosa || '7 2026-12-24T16:50 2026-12-24T17:35 30' }}
+  COSA: ${{ inputs.cosa }}
 jobs:
   provino:
     runs-on: ubuntu-24.04
@@ -19,4 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
-      - run: node tools/provino.js $COSA
+      - run: |
+          [ -n "$COSA" ] && exec node tools/provino.js $COSA
+          SCRITTA=2026-12-24T17:16 node tools/provino.js 7 2026-12-24T13:20 2026-12-24T17:14 60 & sleep 2
+          node tools/provino.js 9 2026-12-24T14:20 2026-12-24T17:50 60 & sleep 2
+          node tools/provino.js 52 2026-12-24T14:20 2026-12-24T17:50 60 & wait
