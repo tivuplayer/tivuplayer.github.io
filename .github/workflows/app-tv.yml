@@ -43,7 +43,7 @@ jobs:
       - run: gradle --no-daemon -p android assembleDebug
       - name: Dirette finte e banco
         run: |
-          sudo apt-get install -y -qq ffmpeg >/dev/null; mkdir -p prove/lavoro/epg
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; mkdir -p prove/lavoro/epg
           git fetch -q --depth 1 origin epg && git archive FETCH_HEAD | tar -x -C prove/lavoro/epg; [ -f prove/lavoro/epg/guida.json ] || python3 tools/guida.py prove/lavoro/epg prove/lavoro/epg
           nohup bash prove/diretta.sh > /dev/null 2>&1 & 
           MS=20 nohup node prove/banco.js 8100 > /dev/null 2>&1 &

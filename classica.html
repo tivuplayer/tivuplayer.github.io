@@ -1259,6 +1259,7 @@ function openDrawer() {
   body.append(h("div", { class: "dr-sep" }));
   body.append(h("button", { class: "dr-item", type: "button", onclick: go(settingsDialog) }, icon("settings"), h("span", { class: "tx" }, h("b", { text: "Impostazioni" }))));
   body.append(h("button", { class: "dr-item", type: "button", onclick: go(helpDialog) }, icon("info"), h("span", { class: "tx" }, h("b", { text: "Come si usa" }))));
+  body.append(h("button", { class: "dr-item", type: "button", onclick: () => { location.href = "./"; } }, icon("tv"), h("span", { class: "tx" }, h("b", { text: "Torna alla nuova Tivù" }), h("small", { text: "Si accende e sei già sul canale" }))));
   body.append(h("button", { class: "dr-item", type: "button", onclick: go(() => newsSheet()) }, icon("refresh"), h("span", { class: "tx" }, h("b", { text: "Novità" }), h("small", { text: "Versione " + APP_VER }))));
   dr.append(head, body); document.body.append(scrim, dr);
   const L = pushLayer(() => { scrim.remove(); dr.remove(); });

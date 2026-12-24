@@ -13,4 +13,5 @@ gruppo "dita.js oriz" "dita.js pc" "app-tv.js ponte"
 gruppo "altro.js liste" "altro.js migra" "altro.js tempo"
 gruppo "altro.js dash" "altro.js sw" "altro.js grande"
 gruppo "classica.js" "trasmetti.js" "impostazioni.js"
+gruppo "lentezza.js 4"
 [ $esito = 0 ] && echo "TUTTO A POSTO" || echo "QUALCOSA NON VA"; exit $esito
