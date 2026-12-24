@@ -240,10 +240,13 @@
       else if (p.e === "app") { L.daApp = (ev, x) => { if (vecchio()) return; if (ev === "parte") { L.partito ? stato("ok") : ok(); } else if (ev === "attesa") { if (avanza) avanza(); if (L.partito) stato("attesa"); } else if (ev === "vivo") { if (avanza) avanza(); } else if (ev === "errore") { const er = { tipo: x && x.tipo || "rete", det: x && x.det, codice: x && x.codice }; if (L.partito) perso(er); else ko(er); } }; L.nApp = T.app.apri(p.url); }
       else {
         // certi televisori non caricano niente finche' non si dice «parti», e altri non capiscono che e' una diretta se
-        // l'indirizzo non finisce in .m3u8 (la Rai): al primo rifiuto, o dopo un po' di silenzio, glielo si dice chiaro.
-        let detto = !!tipo(p.url); const muto = limite > 15000 && !detto ? setTimeout(() => { if (!video.readyState) dillo(); }, 12000) : 0; eventi.push(["fine", () => clearTimeout(muto)]);
-        const dillo = () => { if (detto || fatto || vecchio() || !video.canPlayType(HLS)) return false; detto = true; vita = Date.now(); const s = document.createElement("source"); s.src = p.url; s.type = HLS; s.addEventListener("error", () => ko({ tipo: "formato", det: "video s" })); video.removeAttribute("src"); video.appendChild(s); video.load(); parti(); return true; };
-        rifiuto = dillo; video.src = p.url; video.load(); parti();
+        // l'indirizzo non finisce in .m3u8 (la Rai): glielo si dice subito, e solo se lo rifiutano si prova senza dirlo.
+        const cambia = () => { video.src = p.url; video.load(); parti(); };
+        if (!tipo(p.url) && video.canPlayType(HLS)) {
+          const s = document.createElement("source"); let detto = true; s.src = p.url; s.type = HLS;
+          rifiuto = () => { if (!detto || fatto || vecchio()) return false; detto = false; vita = Date.now(); T.svuota(video); cambia(); return true; };
+          s.addEventListener("error", () => { if (!rifiuto()) ko({ tipo: "formato", det: "video s" }); }); video.removeAttribute("src"); video.appendChild(s); video.load(); parti();
+        } else cambia();
       }
     });
   }

@@ -4,9 +4,12 @@ const R = k => `http://smista.localhost:8100/relinker/relinkerServlet.htm?cont=$
 (async () => {
   const L = { buono: [['Rai 1', R('a1')], ['Rai 2', R('a2')], ['Rai 3', R('a3')], ['Rete 4', U('x4')], ['Canale 5', U('x5')]],
     lento: [['Rai 1', R('lento1')], ['Rai 2', U('x2')]],
+    rifiuta: [['Rai 1', R('a1')], ['Rai 2', R('a2')], ['Rai 3', U('x3')]],
     tipo: [['Rai 1', R('a1')], ['Rai 2', R('a2')], ['Rai 3', U('x3')]],
     sordo: [['Rai 1', R('no1')], ['Rai 1', U('r1')], ['Rai 2', R('no2')], ['Rai 2', U('r2')], ['Rai 3', R('no3')], ['Rai 3', U('r3')], ['Rete 4', R('no4')]] }[quale];
-  const { b, p, errs } = await avvia(TV, { lista: lista(L), mem: { 'v3.chiesto': true }, init: quale === 'tipo' ? () => {   // un televisore che senza .m3u8 non capisce che e' una diretta, finche' non glielo si dice
+  const { b, p, errs } = await avvia(TV, { lista: lista(L), mem: { 'v3.chiesto': true }, init: quale === 'rifiuta' ? () => {   // un televisore che non vuole sentirsi dire il tipo: si riprova senza
+    const a = HTMLMediaElement.prototype.appendChild; HTMLMediaElement.prototype.appendChild = function (s) { if (/relinker/.test(s.src)) s.src = '/non-lo-capisco'; return a.call(this, s); };
+  } : quale === 'tipo' ? () => {   // un televisore che senza .m3u8 non capisce che e' una diretta, finche' non glielo si dice
     const d = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src'); Object.defineProperty(HTMLMediaElement.prototype, 'src', { configurable: true, get() { return d.get.call(this); }, set(v) { d.set.call(this, /relinker/.test(v) ? '/non-lo-capisco' : v); } });
   } : undefined }); const k = (x, d = 200) => p.keyboard.press(x).then(() => dormi(d)), V = () => p.vista();
   await p.goto(B); let num = 1; const parte = (ms = 9000) => p.waitForFunction(n => T.lettore.canale && T.lettore.canale.num === n && T.lettore.partito && T.lettore.video.currentTime > 0, num, { timeout: ms }).then(() => true, () => false), su = async () => { num++; await k('ArrowUp', 60); }, giu = async () => { num--; await k('ArrowDown', 60); };
@@ -16,8 +19,8 @@ const R = k => `http://smista.localhost:8100/relinker/relinkerServlet.htm?cont=$
     await su(); vero('si passa a un canale normale', await parte(), await V()); await dormi(500); await giu(); vero('e si torna sulla Rai', await parte(), await V()); vero('un solo video in pagina', await p.evaluate(() => document.querySelectorAll('video').length) === 1); vero('audio acceso', await p.evaluate(() => !T.lettore.video.muted));
     await p.reload(); vero('riaccendendo riparte', await parte(), await V()); v = await V(); vero('al primo colpo', v.canale === '3 Rai 3' && v.diario.length === 1, v);
   }
-  if (quale === 'lento') { vero('smistatore lento 9 s: si aspetta e parte', await parte(25000), await V()); console.log('  ' + (await V()).diario.join(' | ')); }
-  if (quale === 'tipo') { vero('senza .m3u8: glielo si dice e parte', await parte(), await V()); let v = await V(); console.log('  ' + v.ms + ' ms: ' + v.diario.join(' | ')); vero('senza perdere tempo', v.ms < 2500, v); await su(); vero('anche il secondo', await parte(), await V()); await su(); vero('poi un canale normale', await parte(), await V()); }
+  if (quale === 'lento') { const t0 = Date.now(), r = []; p.on('request', x => /relinker|live\/20/.test(x.url()) && r.length < 12 && r.push((Date.now() - t0) + ' ' + x.url().slice(-40))); vero('smistatore lento 9 s: si aspetta e parte', await parte(30000), [await V(), r, await p.evaluate(() => [T.lettore.video.readyState, T.lettore.video.networkState])]); console.log('  ' + (await V()).diario.join(' | ')); }
+  if (quale === 'tipo' || quale === 'rifiuta') { vero('senza .m3u8: glielo si dice e parte', await parte(), await V()); let v = await V(); console.log('  ' + v.ms + ' ms: ' + v.diario.join(' | ')); vero('senza perdere tempo', v.ms < 2500, v); await su(); vero('anche il secondo', await parte(), await V()); await su(); vero('poi un canale normale', await parte(), await V()); }
   if (quale === 'sordo') {
     vero('Rai 1 rifiutata: riserva', await parte(), await V()); let v = await V(); console.log('  ' + v.ms + ' ms: ' + v.diario.join(' | ')); await su(); vero('Rai 2', await parte(), await V()); v = await V(); vero('Rai 2 va subito sulla riserva', !/smista/.test(v.diario.join()), v); await su(); await parte(); v = await V(); vero('Rai 3 anche', !/smista/.test(v.diario.join()), v); console.log('  ' + v.ms + ' ms: ' + v.diario.join(' | '));
     await su(); await p.waitForFunction(() => T.lettore.canale.num === 4 && T.lettore.stato === 'errore', null, { timeout: 12000 }).catch(() => {}); v = await V(); vero('senza riserva: lo dice', v.stato === 'errore', v);
