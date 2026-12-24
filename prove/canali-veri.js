@@ -2,9 +2,10 @@
 // Serve la rete vera. Da fuori Italia Rai, Mediaset e altri sono bloccati: conta il confronto nel tempo, non il numero.
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'); const S = path.join(__dirname, 'lavoro'), N = +process.env.INSIEME || 4, SOLO = +process.env.QUANTI || 999; fs.mkdirSync(S, { recursive: true });
 (async () => {
-  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] }), esiti = []; let coda = null; const sito = process.env.SITO || 'https://localhost:8443/';
+  const PEM = path.join(S, 'c.pem'), mio = fs.existsSync(PEM) ? ['--ignore-certificate-errors-spki-list=' + require('crypto').createHash('sha256').update(new (require('crypto').X509Certificate)(fs.readFileSync(PEM)).publicKey.export({ type: 'spki', format: 'der' })).digest('base64')] : [];   // vale solo il certificato di prova: quelli scaduti dei canali contano come sul sito vero
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio', ...mio] }), esiti = []; let coda = null; const sito = process.env.SITO || 'https://localhost:8443/';
   const lavora = async () => {
-    const c = await b.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', viewport: { width: 1280, height: 720 }, ignoreHTTPSErrors: true, serviceWorkers: 'block' }); await c.addInitScript(() => { localStorage.setItem('tivu.v3.chiesto', 'true'); }); const p = await c.newPage(); p.on('pageerror', e => esiti.push({ errore: String(e.stack).slice(0, 300) }));
+    const c = await b.newContext({ locale: 'it-IT', timezoneId: 'Europe/Rome', viewport: { width: 1280, height: 720 }, serviceWorkers: 'block' }); await c.addInitScript(() => { localStorage.setItem('tivu.v3.chiesto', 'true'); }); const p = await c.newPage(); p.on('pageerror', e => esiti.push({ errore: String(e.stack).slice(0, 300) }));
     await p.goto(sito); await p.waitForFunction(() => window.T && T.dati.canali.length, null, { timeout: 20000 }); if (!coda) coda = (await p.evaluate(() => T.dati.canali.map(c => c.num))).slice(0, SOLO);
     for (let n; (n = coda.shift());) {
       await p.evaluate(n => T.schermo.vai(T.dati.numero(n), { subito: true }), n); await p.waitForFunction(n => T.lettore.canale && T.lettore.canale.num === n && (T.lettore.partito || T.lettore.stato === 'errore'), n, { timeout: 25000 }).catch(() => {});
