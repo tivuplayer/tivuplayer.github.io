@@ -7,16 +7,13 @@ const MIN = +process.argv[2] || 10, l = []; process.argv.slice(3).forEach(f => {
 const ctx = { window: {} }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../app/canali.js'), 'utf8'), ctx); const N = ctx.window.TIVU_CANALI.nomi; for (const k in N) (N[k].f || []).forEach(u => { if (!l.some(x => x.u === u)) l.push({ n: (N[k].m || k) + ' (riserva)', u }); });
 const prendi = async u => { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(15000) }); return { st: r.status, u: r.url, t: r.ok ? await r.text() : (r.body && r.body.cancel(), '') }; };
 const ultimo = m => { const p = m.t.split(/\r?\n/).filter(x => x && x[0] !== '#'); return p.length ? new URL(p[0], m.u).href : ''; };
-// i nomi dei pezzi contano: 1671371, 1671372... Se il passo e' regolare si sa come si chiamava quello di un'ora fa
-function regola(m) {
-  const r = m.t.split(/\r?\n/), p = []; let d = 0; r.forEach(x => { if (/^#EXTINF:/.test(x)) d = parseFloat(x.slice(8)); else if (x && x[0] !== '#') p.push([x, d]); }); if (p.length < 3) return null;
-  const num = x => { const q = x.split('?')[0], k = [...q.matchAll(/\d+/g)]; return k.map(z => [z.index, z[0]]); }, a = num(p[0][0]), b = num(p[1][0]), z = num(p[2][0]); if (a.length !== b.length || a.length !== z.length) return null;
-  const div = a.map((x, i) => i).filter(i => a[i][1] !== b[i][1]); if (div.length !== 1) return null; const i = div[0], passo = b[i][1] - a[i][1]; if (passo <= 0 || z[i][1] - b[i][1] !== passo && Math.abs((z[i][1] - b[i][1]) / passo - 1) > 0.02) return null;
-  const dur = p.reduce((s, x) => s + x[1], 0) / p.length; return { passo, dur, regolare: z[i][1] - b[i][1] === passo, di: sec => { const n = BigInt(a[i][1]) - BigInt(Math.round(sec / dur)) * BigInt(passo); if (n < 0n) return ''; const s0 = p[0][0]; return new URL(s0.slice(0, a[i][0]) + String(n).padStart(a[i][1][0] === '0' ? a[i][1].length : 0, '0') + s0.slice(a[i][0] + a[i][1].length), m.u).href; } };
-}
+// la regola con cui il canale chiama i suoi pezzi e' quella dell'app: qui si vede se regge davvero
+const pw = { window: { T: {} } }; vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../app/passato.js'), 'utf8'), pw); const P = pw.window.T.passato;
+const cerca = async (g, u, sec) => { let st = 0; for (const [i, x] of g.nomi(Math.round(sec / g.dur)).entries()) { const r = await fetch(new URL(x, u).href, { headers: H, signal: AbortSignal.timeout(12000) }); if (r.body) r.body.cancel().catch(() => {}); st = r.status; if (st === 200) return { st, i }; } return { st, i: -1 }; };
 async function vecchi(c, m) {
-  c.nome = m.t.split(/\r?\n/).filter(x => x && x[0] !== '#')[0].slice(-70); const g = regola(m); if (!g) return; c.passo = g.passo; c.reg = g.regolare; c.ind = [];
-  for (const min of [2, 10, 30, 60, 120, 180, 360]) { const u = g.di(min * 60); if (!u) break; const r = await fetch(u, { headers: { ...H, Range: 'bytes=0-999' }, signal: AbortSignal.timeout(12000) }); if (r.body) r.body.cancel().catch(() => {}); if (r.status !== 200 && r.status !== 206) { c.stop = min + 'm:' + r.status; break; } c.ind.push(min); }
+  const x = P.leggi(m.t); c.nome = x.segs.length ? x.segs[0].u.slice(-70) : ''; if (process.env.LISTE && new RegExp(process.env.LISTE, 'i').test(c.n)) console.log('LISTA ' + c.n + ' ' + m.u + '\n' + m.t.split(/\r?\n/).slice(0, 40).map(r => '   ' + r.slice(0, 200)).join('\n'));
+  const g = P.regola(x); if (!g) return; c.passo = g.dur.toFixed(3) + (g.incerta ? '~' : ''); c.ind = []; c.alt = 0;
+  for (const min of [2, 5, 10, 20, 30, 45, 60, 90, 120, 180, 240, 360]) { const r = await cerca(g, m.u, min * 60); if (r.i < 0) { c.stop = min + 'm:' + r.st; break; } if (r.i > 0) c.alt++; c.ind.push(min); }
 }
 async function guarda(c) {
   let m = await prendi(c.u); if (m.st !== 200) { c.no = m.st; return; }
@@ -27,7 +24,7 @@ async function guarda(c) {
 (async () => {
   const giro = async (a, f) => { const q = a.slice(); await Promise.all(Array.from({ length: 24 }, async () => { for (let c; (c = q.shift());) await f(c).catch(e => { c.err = (e.cause && e.cause.code) || e.name; }); })); };
   await giro(l, guarda); await new Promise(r => setTimeout(r, MIN * 6e4)); await giro(l.filter(c => c.pezzo && c.tipo === 'hls'), async c => { const r = await fetch(c.pezzo, { headers: { ...H, Range: 'bytes=0-999' }, signal: AbortSignal.timeout(15000) }); c.resta = r.status; if (r.body) r.body.cancel().catch(() => {}); });
-  const v = l.filter(c => c.sec != null).sort((a, b) => b.sec - a.sec); for (const c of v) console.log(`PASSATO ${Math.round(c.sec)} s | ${c.tipo}${c.data ? ' con data' : ''} | dopo ${MIN} min: ${c.resta || c.err || '-'} | indietro ${c.ind ? (c.ind[c.ind.length - 1] || 0) + ' min' : 'no'}${c.stop ? ' (' + c.stop + ')' : ''} passo ${c.passo || '-'}${c.reg === false ? ' irregolare' : ''} | ${c.n} | ${c.u.split('/')[2]} | ${c.nome || ''}`);
+  const v = l.filter(c => c.sec != null).sort((a, b) => b.sec - a.sec); for (const c of v) console.log(`PASSATO ${Math.round(c.sec)} s | ${c.tipo}${c.data ? ' con data' : ''} | dopo ${MIN} min: ${c.resta || c.err || '-'} | indietro ${c.ind ? (c.ind[c.ind.length - 1] || 0) + ' min' : 'no'}${c.stop ? ' (' + c.stop + ')' : ''} pezzi da ${c.passo || '-'} s${c.alt ? ', secondo nome ' + c.alt : ''} | ${c.n} | ${c.u.split('/')[2]} | ${c.nome || ''}`);
   const q = f => v.filter(f).length; console.log(`RIASSUNTO letti ${v.length} su ${l.length}; finestra oltre 5 min ${q(c => c.sec > 300 && c.tipo !== 'registrato')}, oltre 30 min ${q(c => c.sec > 1800 && c.tipo !== 'registrato')}, oltre 2 ore ${q(c => c.sec > 7200 && c.tipo !== 'registrato')}; indietro almeno 30 min ${q(c => c.ind && c.ind.includes(30))}, almeno 2 ore ${q(c => c.ind && c.ind.includes(120))}; pezzi che restano ${q(c => c.resta === 200 || c.resta === 206)} su ${q(c => c.pezzo && c.tipo === 'hls')}`);
   console.log('NON LETTI ' + l.filter(c => c.sec == null).map(c => c.n + ' ' + (c.no || c.err)).join(', '));
 })();
