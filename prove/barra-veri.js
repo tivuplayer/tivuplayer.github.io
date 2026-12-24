@@ -17,8 +17,8 @@ const { chromium } = require('playwright'), [I, N] = (process.env.PARTE || '1/1'
         // puo' correggersi da solo, letto l'orologio del pezzo arrivato: si guarda dov'e' dopo, quando sta fermo sul suo punto
         const leggi = () => p.evaluate(() => [T.lettore.video.currentTime, (T.lettore.finestra() || {}).ritardo]); let a, z, va, giri = 0; do { await p.waitForTimeout(giri ? 500 : 2500); parte = await gira() && parte; a = await leggi(); await p.waitForTimeout(3000); z = await leggi(); va = z[0] - a[0]; } while (!(va > 1.6 && va < 4.5) && ++giri < 4);
         const e1 = e0 == null ? null : await eta(), vero = e1 == null ? null : Math.round(e1 - e0 + r0 - s), st = await p.evaluate(() => T.lettore.stato);
-        // per i conti dell'app «adesso» e' la diretta che si vede, tre pezzi prima della fine della lista: aprendo il canale all'indietro ballano quei secondi (fino a 40)
-        const bene = parte && giri < 4 && Math.abs(vero == null ? z[1] - s : vero) < (vero == null ? 45 : 30); r.push([f, Math.round(s / 60) + 'min', ms, va.toFixed(1), Math.round(z[1] - s), vero, bene ? '' : 'MALE ' + st]); }
+        // per i conti dell'app «adesso» e' la diretta che si vede, tre pezzi prima della fine della lista: aprendo il canale all'indietro ballano quei secondi (fino a 45). Dal server il confronto e' con la diretta vista all'inizio, che balla altrettanto
+        const bene = parte && giri < 4 && Math.abs(vero == null ? z[1] - s : vero) < (vero == null ? 50 : 60); r.push([f, Math.round(s / 60) + 'min', ms, va.toFixed(1), Math.round(z[1] - s), vero, bene ? '' : 'MALE ' + st]); }
       const no = r.filter(x => x[6]); scarti.push(nome + ' [' + r.map(x => x[5] == null ? '(' + x[4] + ')' : x[5]).join(' ') + ']'); if (!no.length) { ok++; const m = Math.max(...r.map(x => x[2])); if (m > 5000) lenti.push(nome + ' ' + m); } else male.push(nome + ' | passato ' + Math.round(q / 60) + ' min | ' + JSON.stringify(no) + ' | tutti ' + r.map(x => x[2]).join(' ') + ' | ' + (await p.evaluate(() => T.lettore.diario.slice(-3).join(' ; '))));
     } catch (e) { male.push(n + ' INTOPPO ' + e.message.slice(0, 100)); } await c.close();
   };

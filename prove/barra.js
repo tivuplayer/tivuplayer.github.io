@@ -40,6 +40,7 @@ const tel = quale === 'tel' || quale === 'oriz', stile = { dash: 'dash', corto: 
   if (quale === 'muta') {
     vero('dal vivo non c\'e\' finestra', await p.evaluate(() => !T.lettore.finestra() && T.schermo.ritardo === 0));
     vero('due ricerche insieme: resta la piu\' lunga', await p.evaluate(async () => { const c = window.__c; await Promise.all([T.lettore.quanto(c, 1080), T.lettore.quanto(c, 1000)]); const t = performance.now(), q = await T.lettore.quanto(c, 1040); return q && q.sec >= 1040 && performance.now() - t < 40; }));
+    vero('una ricerca corta non cancella quella lunga', await p.evaluate(() => { const S = T.schermo, c = window.__c, n = (a, b) => { S.notaPassato(c, a, b); return Math.round(S.passatoSec(c)); }, r = [n(1080, 1080), n(700, 700), n(300, 900), n(1080, 1080)]; return r[0] >= 1080 && r[1] >= 1080 && r[2] === 300 && r[3] === 1080; }));
     vero('chi torna in diretta vince sul salto in corso', await p.evaluate(async () => { const q = T.lettore.indietro(window.__c, 700); T.lettore.diretta(); return await q === -1 && !T.lettore.dietro(); }));
     await p.evaluate(() => T.schermo.sposta(-90)); vero('anche i tasti di mezzo minuto', await arrivato(), await p.vista()); await p.evaluate(() => T.schermo.inDiretta(true)); vero('torna in diretta', await attendi(() => T.lettore.partito && !T.lettore.dietro() && T.lettore.video.currentTime > 0 && T.schermo.ritardo === 0), await p.vista());
   }

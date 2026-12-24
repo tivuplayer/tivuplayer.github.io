@@ -155,7 +155,8 @@
   // (L.quanto): si guarda in sottofondo appena il canale parte, cosi' il comando c'e' anche se il canale e' stato appena messo.
   const MARGINE = 30; let passato = null;
   // «sec» secondi di passato, misurati adesso. Se c'era tutto quello chiesto, il punto piu' vecchio resta quello e la distanza cresce col tempo
-  S.notaPassato = (c, sec, chiesti) => { passato = { c: c, sec: sec, t: Date.now(), pieno: sec > 0 && sec >= chiesti - 1 }; };
+  // «pieno»: si e' trovato tutto quello che si era chiesto, quindi potrebbe essercene altro. Una ricerca piu' corta non cancella una piu' lunga appena fatta
+  S.notaPassato = (c, sec, chiesti) => { const pieno = sec > 0 && sec >= chiesti - 1; if (pieno && Date.now() - (passato ? passato.t : 0) < 6e5 && S.passatoSec(c) > sec) return; passato = { c: c, sec: sec, t: Date.now(), pieno: pieno }; };
   S.passatoSec = c => passato && passato.c === c ? passato.sec + (passato.pieno ? (Date.now() - passato.t) / 1000 : 0) : 0;
   const daQuando = p => (T.adessoMin() - p[0]) * 60 + MARGINE;   // la guida non e' al secondo: si parte un po' prima
   S.capo = () => {
