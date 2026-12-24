@@ -14,4 +14,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node tools/passato.js 10 lista.m3u altri.m3u
+      - run: node tools/passato.js 1 lista.m3u altri.m3u
