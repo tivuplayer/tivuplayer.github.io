@@ -4,7 +4,7 @@ name: Canali veri
 on:
   workflow_dispatch:
   push:
-    paths: [prove/canali-veri.js, .github/workflows/canali-veri.yml]
+    paths: [lista.m3u, prove/canali-veri.js, prove/indirizzi.js, .github/workflows/canali-veri.yml]
 permissions:
   contents: read
 jobs:
@@ -15,10 +15,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
+      - name: Indirizzi, senza browser
+        run: node prove/indirizzi.js
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
           node prove/https.js & sleep 3
           node prove/canali-veri.js
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: canali-veri, path: prove/lavoro/canali-veri.json }
+        with: { name: canali-veri, path: "prove/lavoro/*.json" }

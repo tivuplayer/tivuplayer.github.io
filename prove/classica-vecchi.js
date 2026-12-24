@@ -1,0 +1,12 @@
+// la versione classica nei Chromium d'epoca: si apre, mostra i canali, nessun errore. Uso: node classica-vecchi.js c68 9601
+const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), path = require('path'); const SP = path.join(__dirname, 'lavoro') + '/', [, , v, porta] = process.argv, dormi = ms => new Promise(r => setTimeout(r, ms));
+const get = u => new Promise((s, j) => http.get(u, r => { let d = ''; r.on('data', x => d += x); r.on('end', () => s(JSON.parse(d))); }).on('error', j));
+(async () => {
+  const dir = fs.mkdtempSync(path.join(SP, 'prof-')), c = spawn(SP + 'old/' + v + '/chrome-linux/chrome', ['--headless', '--no-sandbox', '--disable-gpu', '--remote-debugging-port=' + porta, '--user-data-dir=' + dir, '--window-size=1920,1080', 'about:blank'], { stdio: 'ignore' });
+  let t; for (let i = 0; i < 40 && !t; i++) { try { t = (await get('http://localhost:' + porta + '/json')).find(x => x.type === 'page'); } catch (e) {} await dormi(250); }
+  const w = new WebSocket(t.webSocketDebuggerUrl); await new Promise(r => w.onopen = r); let n = 0; const att = {}, errs = []; w.onmessage = m => { const d = JSON.parse(m.data); if (d.id) att[d.id](d.result || {}); else if (d.method === 'Runtime.exceptionThrown') { const e = d.params.exceptionDetails; errs.push(((e.exception && e.exception.description) || e.text).slice(0, 240)); } };
+  const cmd = (method, params = {}) => new Promise(r => { att[++n] = r; w.send(JSON.stringify({ id: n, method, params })); }), js = async e => ((await cmd('Runtime.evaluate', { returnByValue: true, awaitPromise: true, expression: e })).result || {}).value;
+  await cmd('Runtime.enable'); await cmd('Page.enable'); await cmd('Page.navigate', { url: 'http://localhost:8100/classica.html' }); await dormi(7000);
+  const r = await js("(function(){var g=document.querySelectorAll('.card,.row,.ch').length,tx=document.body.innerText;return {elementi:g,rai1:/Rai 1/.test(tx),canale5:/Canale 5/.test(tx),testo:tx.slice(0,160).replace(/\\n+/g,' | ')}})()"); const f = await cmd('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(SP + 'foto/cv-' + v + '.png', Buffer.from(f.data, 'base64'));
+  console.log(r && r.rai1 && r.canale5 && !errs.length ? 'ok' : 'KO', 'classica su', v, JSON.stringify(r), 'errori:', [...new Set(errs)].slice(0, 4)); c.kill(); await dormi(300); fs.rmSync(dir, { recursive: true, force: true }); process.exit(0);
+})().catch(e => { console.log(v, 'ERRORE', e.message); process.exit(1); });

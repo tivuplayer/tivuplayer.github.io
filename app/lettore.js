@@ -23,6 +23,7 @@
     if (/\.(mp4|m4v|webm|mkv|mov|mp3|aac|m4a|ogg|opus)$/.test(p)) return "file";
     return "";
   }
+  // il lettore dell'apparecchio si scarta solo quando lo stesso indirizzo parte con un altro motore: un canale spento da' lo stesso errore
   const natNo = {}; let natFalliti = mem.leggi("v3.natNo", 0);
   const nativo = u => !!video.canPlayType("application/vnd.apple.mpegurl") && natFalliti < 3 && !natNo[u];
   function passiDi(u0) {
@@ -240,7 +241,7 @@
     inPausa = false; smonta(); L.canale = c; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
     stato("cerco");
-    const l = scaletta(c); let peggio = null, i = 0; const diario = L.diario = [];
+    const l = scaletta(c); let peggio = null, i = 0; const diario = L.diario = [], natDubbio = {};
     const avanti = () => {
       if (mio !== giro) return;
       if (i >= l.length) return finita(peggio || { tipo: "formato" });
@@ -250,14 +251,15 @@
         if (mio !== giro) return;
         L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms");
         const s = mem.leggi("v3.strade", {}); if (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
-        if (p.e === "nativo" && natFalliti) mem.scrivi("v3.natNo", natFalliti = 0);
+        if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
+        else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
         segnaGuasto(c, false); applicaRitardo(); L.stato = ""; stato("ok"); T.di("parte", c); T.di("tracce"); sorveglia(mio); preparaVicini(c);
         // immagine senza audio: spesso e' un audio che il browser non sa decodificare ma il televisore si'
         if (p.e === "hls") setTimeout(() => { if (mio === giro && L.tracceHls && L.tracceHls.video && !L.tracceHls.audio && nativo(p.url) && !p.sordo) { p.sordo = true; const st = mem.leggi("v3.strade", {}); st[c.k] = { e: "nativo", u: p.fonte }; mem.scrivi("v3.strade", st); L.apri(c, { dasolo: true }); } }, 4000);
       }, e => {
         if (mio !== giro) return; diario.push(p.e + " " + e.tipo + (e.det ? " (" + e.det + ")" : "") + " " + (Date.now() - t1) + " ms");
         if (!peggio || (GRAVI[e.tipo] || 0) >= (GRAVI[peggio.tipo] || 0)) peggio = e;
-        if (p.e === "nativo" && e.tipo === "formato" && Date.now() - t1 < 2000 && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }
+        if (p.e === "nativo" && e.tipo === "formato" && Date.now() - t1 < 2000) natDubbio[p.url] = 1;
         smonta();
         if (e.tipo === "stato" || e.tipo === "tempo" || e.tipo === "protetto") for (let j = l.length - 1; j >= i; j--) if (l[j].url === p.url) l.splice(j, 1);
         avanti();
