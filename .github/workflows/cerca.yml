@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   cerca:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:

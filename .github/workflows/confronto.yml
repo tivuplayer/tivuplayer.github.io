@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   confronta:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

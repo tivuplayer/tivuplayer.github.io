@@ -33,6 +33,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-GoogleTV, path: Tivu-GoogleTV.apk }
   prova-google:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

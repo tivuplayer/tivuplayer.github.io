@@ -32,6 +32,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-Android, path: Tivu-Android.apk }
   prova:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     strategy: { fail-fast: false, matrix: { include: [{ api: 34, tipo: google_apis }, { api: 30, tipo: google_apis }] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 30

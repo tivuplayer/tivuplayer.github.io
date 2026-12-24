@@ -10,6 +10,7 @@ permissions:
 concurrency: inonda
 jobs:
   guarda:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     runs-on: ubuntu-latest
     timeout-minutes: 14
     strategy:

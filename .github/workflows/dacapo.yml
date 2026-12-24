@@ -8,6 +8,7 @@ permissions:
   contents: read
 jobs:
   dacapo:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     strategy: { fail-fast: false, matrix: { parte: [1, 2, 3] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 25

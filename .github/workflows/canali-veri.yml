@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   indirizzi:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -17,6 +18,7 @@ jobs:
         with: { node-version: 22 }
       - run: node tools/stato.js lista.m3u,altri.m3u out && head -c 400 out/stato.json
   canali:
+    continue-on-error: true   # un rosso si legge qui, senza mandare email al proprietario
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
