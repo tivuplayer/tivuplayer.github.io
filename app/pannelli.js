@@ -25,7 +25,7 @@
   }
   const barra = (m, p) => { const b = T.el("div", "barra"), i = T.el("i"); i.style.width = T.dentro((m - p[0]) / p[1] * 100, 1, 100) + "%"; b.appendChild(i); return b; };
   // «stasera»: il programma principale della sera, quello in onda alle 21:30
-  function momento(q) { if (q === "ora") return T.adessoMin(); const d = new Date(); if (q === "sera") { if (d.getHours() < 2) d.setDate(d.getDate() - 1); d.setHours(21, 30, 0, 0); } else { d.setDate(d.getDate() + 1); d.setHours(21, 30, 0, 0); } return d / 60000; }
+  function momento(q) { if (q === "ora") return T.adessoMin(); const d = new Date(); if (q === "sera") d.setHours(21, 30, 0, 0); else { d.setDate(d.getDate() + 1); d.setHours(21, 30, 0, 0); } return d / 60000; }
 
   // ---------- elenco canali ----------
   const E = T.elenco = { el: $("elenco") }; let cat = "tutti", cats = [], suCat = false, quando = "ora", sT = 0;

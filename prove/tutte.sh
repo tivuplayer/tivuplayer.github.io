@@ -6,6 +6,8 @@ cd "$(dirname "$0")"; mkdir -p lavoro/epg lavoro/foto
 bash passata.sh & P=$!; bash diretta.sh & D=$!; MS=60 node banco.js 8100 & B=$!; trap "kill $D $B 2>/dev/null" EXIT; sleep ${ATTESA:-60}; wait $P || echo 'KO passata.sh'
 esito=0; gruppo() { local p=(); for q in "$@"; do timeout 90 node $q > "lavoro/${q// /-}.txt" 2>&1 & p+=($!); done; local i=0; for q in "$@"; do wait ${p[$i]} || esito=1; i=$((i+1)); cat "lavoro/${q// /-}.txt"; grep -q ' 0 ko' "lavoro/${q// /-}.txt" || esito=1; done; }
 gruppo "telecomando.js zapping" "telecomando.js elenco" "telecomando.js guida"
+ore() { echo $(( ( $1 - 10#$(TZ=Europe/Rome date +%H) + 24 ) % 24 )); }   # quante ore mancano alle $1
+for h in 1 21; do AVANTI=$(ore $h) gruppo "telecomando.js guida" "telecomando.js menu" "dita.js tel"; done
 gruppo "telecomando.js menu" "telecomando.js audio" "motore.js riserva"
 gruppo "motore.js guasto" "motore.js pausa"
 gruppo "motore.js lenta" "motore.js torna" "motore.js nativo" "dita.js prima" "dita.js tel"
