@@ -6,7 +6,7 @@ on:
 permissions: { contents: read }
 jobs:
   barra:
-    strategy: { fail-fast: false, matrix: { solo: ['Rai 1$', 'Rai 2$', 'Sony One Azione|Espansione', 'Rai 1$|Rai 2$|Sony One Azione'] } }
+    strategy: { fail-fast: false, matrix: { copia: [1, 2, 3, 4, 5, 6, 7, 8] } }
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
@@ -16,4 +16,4 @@ jobs:
       - run: npm install --no-save --no-package-lock --silent playwright@1 && npx playwright install --with-deps chromium > /dev/null
       - run: |
           node prove/https.js & sleep 3
-          STORIA=1 SOLO='${{ matrix.solo }}' node prove/barra-veri.js
+          for i in 1 2 3; do STORIA=1 INSIEME=3 SOLO='Rai [12]$|Sony One Azione|Espansione|Boing|LaC TV' node prove/barra-veri.js; done
