@@ -13,6 +13,10 @@ exports.passato = (p, h, s) => {
     if (f === 'x.mpd') return manda(200, 'application/dash+xml', fs.readFileSync(D + 'd/x.mpd', 'utf8').replace(/<MPD[\s\S]*?>/, `<MPD xmlns="urn:mpeg:dash:schema:mpd:2011" profiles="urn:mpeg:dash:profile:isoff-live:2011" type="dynamic" availabilityStartTime="${new Date(t0 * 1000).toISOString()}" publishTime="${new Date().toISOString()}" minimumUpdatePeriod="PT8S" timeShiftBufferDepth="PT18M" suggestedPresentationDelay="PT12S" minBufferTime="PT4S">`).replace(/<Period[^>]*>/, '<Period id="0" start="PT0S">')), true;
     const n = +(/-(\d+)\.m4s$/.exec(f) || [])[1] || 0; if (n > ora) return no(), true; return fs.readFile(D + 'd/' + path.basename(f), (e, d) => e ? no() : manda(200, 'video/mp4', d)), true;
   }
+  if (st === 'vp9' || st === 'vp9m') { const w = st === 'vp9' ? 'w' : 'z';   // per i motori senza H.264: un'unica lista, senza scelta di qualita'
+    if (f === 'master.m3u8') { const r = ['#EXTM3U', '#EXT-X-VERSION:7', '#EXT-X-TARGETDURATION:4', '#EXT-X-MEDIA-SEQUENCE:' + (S0 + ora - 6), '#EXT-X-MAP:URI="i' + w + '.mp4"']; for (let i = ora - 6; i < ora; i++) r.push('#EXTINF:4.00000,', `${w}_${S0 + i}.m4s`); return manda(200, 'application/vnd.apple.mpegurl', r.join('\n') + '\n'), true; }
+    const n = +(/^[wz]_(\d+)/.exec(f) || [])[1] - S0; if (n >= ora) return no(), true; return fs.readFile(D + (f === 'i' + w + '.mp4' ? f : `${w}_${String(n).padStart(5, '0')}.m4s`), (e, d) => e ? no() : manda(200, 'video/mp4', d)), true;
+  }
   if (f === 'master.m3u8') return manda(200, 'application/vnd.apple.mpegurl', `#EXTM3U\n#EXT-X-VERSION:6\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="aud",NAME="Italiano",LANGUAGE="ita",DEFAULT=YES,AUTOSELECT=YES,URI="a.m3u8"\n#EXT-X-STREAM-INF:BANDWIDTH=900000,RESOLUTION=160x90,CODECS="avc1.42c00b,mp4a.40.2",AUDIO="aud"\n1.m3u8\n#EXT-X-STREAM-INF:BANDWIDTH=2500000,RESOLUTION=320x180,CODECS="avc1.42c00d,mp4a.40.2",AUDIO="aud"\n0.m3u8\n`), true;
   const l = /^([01a])\.m3u8$/.exec(f);
   if (l) {

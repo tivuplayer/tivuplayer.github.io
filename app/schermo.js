@@ -100,8 +100,9 @@
   function elencoAzioni() {
     const c = S.canale, t = L.partito ? L.tracce() : { audio: [], sub: [] }, tv = T.inTv(), l = [], capo = c && S.capo();
     if (tv) l.push({ i: "lista", n: "Canali", f: () => T.elenco.apri() }, { i: "guida", n: "Guida TV", f: () => T.guidaTv.apri() });
-    if (capo) l.push({ i: "dacapo", n: capo.tutto ? "Dall'inizio" : "Indietro di " + Math.floor(capo.sec / 60) + " min", f: S.daCapo });
-    if (S.ritardo > 20) l.push({ i: "play", n: "Torna in diretta", f: S.inDiretta });
+    if (S.tel) pulsanteCapo(capo);
+    else if (capo) l.push({ i: "dacapo", n: capo.tutto ? "Dall'inizio" : "Indietro di " + Math.floor(capo.sec / 60) + " min", f: S.daCapo });
+    if (!S.tel && (S.ritardo > 20 || L.dietro())) l.push({ i: "play", n: "Torna in diretta", f: S.inDiretta });
     if (L.dietro() || S.ritardo > 60) l.push({ i: "meno", n: "Indietro di 30 secondi", muta: 1, f: () => S.sposta(-30) }, { i: "piu", n: "Avanti di 30 secondi", muta: 1, f: () => S.sposta(30) });
     if (S.vert) [-1, 1].forEach(d => { const v = S.accanto(d); if (v) l.push({ i: d < 0 ? "prec" : "succ", n: (d < 0 ? "Canale precedente: " : "Canale successivo: ") + v.num + " " + v.nome, muta: 1, ch: 1, f: () => S.accanto(d, true) }); });
     if (!S.tel) l.push({ id: "pausa", i: L.inPausa() ? "play" : "pausa", n: L.inPausa() ? "Riprendi" : "Pausa", muta: !tv, f: () => { L.pausa(); if (S.aperta) azioni(); } });
@@ -110,12 +111,17 @@
     l.push({ i: c && D.ePref(c) ? "stella" : "stellaV", n: tv ? (c && D.ePref(c) ? "Togli dai preferiti" : "Aggiungi ai preferiti") : "Preferito", muta: !tv, attiva: c && D.ePref(c), f: S.preferito });
     if (t.audio.length > 1 || t.sub.length) l.push({ i: "lingua", n: "Audio e sottotitoli", muta: !tv, f: () => T.menu.tracce() });
     if (!tv && T.trasmetti && T.trasmetti.pronta) l.push({ i: "cast", n: "Trasmetti", muta: 1, attiva: T.trasmetti.attiva, f: () => T.trasmetti.apri() });
-    if (!tv && document.pictureInPictureEnabled && L.video && L.video.requestPictureInPicture) l.push({ i: "pip", n: "Finestrella", muta: 1, f: S.pip });
+    if (!tv && !(S.vert && L.dietro()) && document.pictureInPictureEnabled && L.video && L.video.requestPictureInPicture) l.push({ i: "pip", n: "Finestrella", muta: 1, f: S.pip });
     if (!tv && (H.requestFullscreen || H.webkitRequestFullscreen || S.tel || (L.video && L.video.webkitEnterFullscreen))) l.push({ i: document.fullscreenElement || S.largo ? "ridotto" : "pieno", n: document.fullscreenElement || S.largo ? "Esci da schermo intero" : "Schermo intero", muta: 1, f: () => S.pieno() });
     if (S.tel && S.largo && giro()) l.push({ i: "ruota", n: S.ritto ? "Gira in orizzontale" : "Gira in verticale", muta: 1, f: S.ruota });
     l.push({ i: "menu", n: "Menu", muta: S.tel, f: () => T.menu.apri() });
     return l;
   }
+  function pulsanteCapo(k) {   // sul telefono ha un posto suo, con la scritta
+    const b = $("fCapo"), via = L.dietro() || S.ritardo > (k ? 60 : 20), t = via ? "Torna in diretta" : k ? k.tutto ? "Dall'inizio" : "Indietro di " + Math.floor(k.sec / 60) + " min" : ""; b.hidden = !t; $("fascia").parentNode.className = t ? "con-capo" : ""; if (b._t === t) return; b._t = t;
+    T.metti(b, t ? [T.icona(via ? "play" : "dacapo"), T.el("span", "", t)] : []);
+  }
+  $("fCapo").addEventListener("click", e => { e.stopPropagation(); $("fCapo").blur(); if (L.dietro() || S.ritardo > 60 || !S.capo()) S.inDiretta(); else S.daCapo(); });
   function azioni() {
     const b = $("azioni"); if (T.inTv() && !S.aperta) return; S.azs = elencoAzioni();
     T.metti(b, S.azs.map((a, i) => {
@@ -162,14 +168,14 @@
   // si dice una volta sola, la prima volta che serve: programma cominciato da un pezzo su un canale appena messo
   function suggerisci() { const k = S.capo(); if (!k || !k.tutto || k.sec < 300 || mem.leggi("v3.dettoCapo") || pila.length || S.aperta) return; mem.scrivi("v3.dettoCapo", 1); T.avviso("Vuoi vederlo dall'inizio? " + (T.inTv() ? "Premi OK e scegli Dall'inizio" : "C'è il comando Dall'inizio"), 7000); }
   S.daCapo = () => {
-    const c = S.canale, k = S.capo(); if (!k) return; const f = L.finestra(), t = k.p[2], detto = () => { if (k.tutto) riparte = k.p; S.aggiorna(); T.avviso(k.tutto ? "«" + t + "» dall'inizio" : "Indietro di " + Math.floor(k.sec / 60) + " minuti", 4000); }; nascondi();
+    const c = S.canale, k = S.capo(); if (!k) return; const f = L.finestra(), t = k.p[2], detto = () => { if (k.tutto) riparte = k.p; tempo(); S.aggiorna(); azioni(); T.avviso(k.tutto ? "«" + t + "» dall'inizio" : "Indietro di " + Math.floor(k.sec / 60) + " minuti", 4000); }; nascondi();
     if (f && f.fine - k.sec + MARGINE > f.inizio - 5) { L.vaiA(f.fine - k.sec); return detto(); }
     T.avviso("Torno all'inizio…", 9000); L.indietro(c, k.sec).then(si => { if (S.canale !== c) return; if (si) detto(); else { passato = { c: c, sec: 0 }; azioni(); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } });
   };
   // dalla guida o dall'elenco: si va sul canale e si riparte dall'inizio di quello che c'e' in onda
   S.dallInizio = c => {
     S.vai(c, { subito: true }); const p = G.ora(c).p; if (!p || T.app) return; const sec = daQuando(p); T.avviso("Cerco l'inizio di «" + p[2] + "»…", 9000);
-    L.quanto(c, sec).then(q => { if (S.canale !== c) return 0; passato = { c: c, sec: q ? q.sec : 0 }; return q && q.sec >= 60 ? L.indietro(c, Math.min(sec, q.sec)) : 0; }).then(si => { if (S.canale !== c) return; if (si >= sec - 10) riparte = p; azioni(); T.avviso(si >= sec - 10 ? "«" + p[2] + "» dall'inizio" : si ? "L'inizio non c'è più: riparto da " + Math.floor(si / 60) + " minuti fa" : c.nome + " non conserva l'inizio: lo vedi in diretta", 5000); });
+    L.quanto(c, sec).then(q => { if (S.canale !== c) return 0; passato = { c: c, sec: q ? q.sec : 0 }; return q && q.sec >= 60 ? L.indietro(c, Math.min(sec, q.sec)) : 0; }).then(si => { if (S.canale !== c) return; if (si >= sec - 10) riparte = p; tempo(); S.aggiorna(); azioni(); T.avviso(si >= sec - 10 ? "«" + p[2] + "» dall'inizio" : si ? "L'inizio non c'è più: riparto da " + Math.floor(si / 60) + " minuti fa" : c.nome + " non conserva l'inizio: lo vedi in diretta", 5000); });
   };
   S.inDiretta = () => { riparte = null; L.diretta(); S.ritardo = 0; nascondi(); T.avviso("Sei in diretta"); };
   S.sposta = s => { if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };

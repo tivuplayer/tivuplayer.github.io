@@ -2,6 +2,8 @@ TIVÙ - i canali italiani in chiaro, come sul televisore
 
 Si apre e sei gia' sull'ultimo canale visto. Su e giu' cambiano canale, i numeri vanno al canale (1 Rai 1, 5 Canale 5,
 8 TV8...), OK mostra programma e comandi, sinistra l'elenco, destra la guida TV, 0 il canale precedente, Indietro chiude.
+Tra i comandi, «Dall'inizio» fa ripartire il programma da capo anche su un canale appena messo: l'app prova a prendere i pezzi
+gia' trasmessi che il canale conserva ancora (app/passato.js). Dove non ci sono il comando non compare.
 
 COSA C'È IN QUESTA CARTELLA
   index.html, app/       l'app

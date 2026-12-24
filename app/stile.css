@@ -168,6 +168,9 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .verticale .s-riq #sTesto { font-size: .92rem; } .verticale #sAzioni { margin-top: .6rem; } .verticale .tasto { padding: .45rem .9rem; font-size: .92rem; }
 .verticale #azioni, .ritto #azioni { display: flex; } .verticale .az, .ritto .az { flex: 1 1 0; min-width: 2.5rem; padding: .65rem 0; text-align: center; } .verticale .az:last-child, .ritto .az:last-child { margin-right: 0; }
 .verticale .az.ch { flex-grow: 1.35; background: rgba(246,240,230,.2); } .verticale .az.ch svg { width: 1.9rem; height: 1.9rem; margin: -.25rem 0; }
+/* telefono: «Dall'inizio» e «In diretta» con la scritta, accanto al programma */
+#fCapo { position: absolute; right: 1rem; top: 6.7rem; z-index: 1; height: 1.8rem; padding: 0 .8rem 0 .6rem; border-radius: .9rem; background: var(--luce); color: var(--suluce); font-size: .9rem; font-weight: 600; line-height: 1.8rem; white-space: nowrap; }
+#fCapo svg { display: inline-block; width: 1.2rem; height: 1.2rem; margin-right: .35rem; vertical-align: -.26rem; } .verticale #fCapo { top: 5.4rem; } #fCapo::after { content: ""; position: absolute; top: -.5rem; right: -.6rem; bottom: -.4rem; left: -.6rem; } .con-capo #fPoi { padding-right: 9.6rem; }
 /* telefono: comandi sopra il video. La fascia che compare da sola al cambio di canale resta senza pulsanti */
 .tel:not(.verticale):not(.toccato) #azioni { display: none; }
 .tel, .tel body { overscroll-behavior: none; }

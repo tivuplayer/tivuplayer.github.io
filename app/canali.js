@@ -2,10 +2,10 @@
    Per ogni canale, cercato per nome: n = numero del digitale terrestre, m = nome da mostrare, e = codice nella guida TV
    ("-" = quello scritto nella lista e' sbagliato: meglio nessun programma che quello di un altro canale), c = categorie,
    g = gruppo giusto, via = da non mostrare (doppione o indirizzo di un altro canale), per = riserva di un altro canale,
-   f = altri indirizzi da provare, u = indirizzo giusto al posto di quello della lista. Tra le parentesi c'e' JSON puro: lo legge anche tools/guida.py. */
+   f = altri indirizzi da provare, r = indirizzi che servono solo a rivedere un programma dall'inizio, u = indirizzo giusto al posto di quello della lista. Tra le parentesi c'e' JSON puro: lo legge anche tools/guida.py. */
 window.TIVU_CANALI = {
 "nomi":{
-"rai1":{"n":1,"m":"Rai 1","e":"rai1.it"},
+"rai1":{"n":1,"m":"Rai 1","e":"rai1.it","r":["https://d3k8wzt41aflvx.cloudfront.net/RAI1/Live.m3u8"]},
 "rai2":{"n":2,"m":"Rai 2","e":"rai2.it","f":["https://d3k8wzt41aflvx.cloudfront.net/RAI2/Live.m3u8"]},
 "rai3":{"n":3,"m":"Rai 3","e":"rai3.it","f":["https://d3k8wzt41aflvx.cloudfront.net/RAI3/Live.m3u8"]},
 "rete4":{"n":4,"m":"Rete 4","e":"rete4"},

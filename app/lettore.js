@@ -171,7 +171,7 @@
   // quanti secondi indietro si puo' andare su un canale, e con quale fonte: prima quella in onda, poi le altre. Vale qualche minuto
   L.quanto = (c, sec) => {
     const s = passati[c.k]; if (s && Date.now() - s.t < 6e5 && (s.sec >= sec || s.sec < s.chiesti)) return Promise.resolve(s.sec > 0 ? { sec: Math.min(s.sec, sec), passo: s.passo } : null);
-    if (T.app || !MSE || !P) return Promise.resolve(null); const visti = {}, l = (L.canale === c && L.passo ? [L.passo] : []).concat(scaletta(c)).filter(p => (p.e === "hls" || p.e === "dash") && !p.misto && !visti[p.url] && (visti[p.url] = 1)).slice(0, 5); let m = { sec: 0, passo: null };
+    if (T.app || !MSE || !P) return Promise.resolve(null); const visti = {}, l = (L.canale === c && L.passo ? [L.passo] : []).concat(scaletta(c), (c.rivedi || []).reduce((a, u) => a.concat(passiDi(u)), [])).filter(p => (p.e === "hls" || p.e === "dash") && !p.misto && !visti[p.url] && (visti[p.url] = 1)).slice(0, 6); let m = { sec: 0, passo: null };
     const via = i => i >= l.length || m.sec >= sec ? m : esplora(l[i], sec).catch(() => 0).then(q => { if (q > m.sec) m = { sec: q, passo: l[i] }; return via(i + 1); });
     return Promise.resolve(via(0)).then(() => { passati[c.k] = { t: Date.now(), sec: m.sec, chiesti: sec, passo: m.passo }; return m.sec > 0 ? m : null; });
   };

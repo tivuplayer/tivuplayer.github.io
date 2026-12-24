@@ -46,7 +46,7 @@
       const gia = perUrl[r.url] || (per[base] && per[base].gruppo === g ? per[base] : null);
       if (gia && T.chiave(gia.lista) === base) { if (gia.fonti.indexOf(r.url) < 0) gia.fonti.push(r.url); if (gia.gruppi.indexOf(g) < 0) gia.gruppi.push(g); gia.vecchie.push(vecchia); return; }
       let k = base; if (per[k]) { k = base + "." + T.chiave(g); let n = 2; while (per[k]) k = base + "." + n++; }
-      const c = { k: k, num: 0, nome: t.m || r.nome, lista: r.nome, logo: r.logo, gruppo: g, gruppi: [g], cat: (t.c || "").split(" ").filter(Boolean), fonti: [r.url].concat(t.f || []), id: t.e === "-" ? "" : t.e || r.id.toLowerCase(), certo: !!t.e, muta: t.e === "-", vecchie: [vecchia], lcn: t.n || r.num || 0, per: t.per || "" };
+      const c = { k: k, num: 0, nome: t.m || r.nome, lista: r.nome, logo: r.logo, gruppo: g, gruppi: [g], cat: (t.c || "").split(" ").filter(Boolean), fonti: [r.url].concat(t.f || []), rivedi: t.r || [], id: t.e === "-" ? "" : t.e || r.id.toLowerCase(), certo: !!t.e, muta: t.e === "-", vecchie: [vecchia], lcn: t.n || r.num || 0, per: t.per || "" };
       if (propria && TAB.filmdiserie.indexOf(T.chiave(r.gruppo)) >= 0 && c.cat.indexOf("film") < 0 && c.cat.indexOf("sport") < 0) c.cat.push("film");
       if (!c.cat.length && /^sport$/i.test(r.gruppo)) c.cat.push("sport");
       per[k] = c; perUrl[r.url] = c; out.push(c);
