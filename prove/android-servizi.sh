@@ -9,7 +9,9 @@ conta() { adb shell dumpsys activity providers | grep -E -- "->.*$P" | grep -oE 
 adb shell am force-stop $P; sleep 1; adb shell am start -W -n $Q >/dev/null; t0=$(date +%s); while [ $(( $(date +%s) - t0 )) -lt 32 ]; do echo "NEL TEMPO $N $(( $(date +%s) - t0 )) s: $(conta)"; sleep 2; done
 for giro in 1 2 3; do
   adb shell am force-stop $P; sleep 1; adb shell am start -W -n $Q >/dev/null; sleep $((giro * 8)); A=$(adb shell pidof $P); G=$(adb shell pidof com.google.android.gms.persistent)
-  L=$(conta); adb shell kill -9 $G; sleep 6; D=$(adb shell pidof $P); [ -n "$A" ] && [ "$A" = "$D" ] && r=1 || r=0; vero "Play Services si riavvia dopo $((giro * 8)) s, Tivù resta aperta" $r "[$A -> $D, gms $G, legami$L]"
+  L=$(conta); adb shell kill -9 $G; sleep 6; D=$(adb shell pidof $P); G2=$(adb shell pidof com.google.android.gms.persistent)
+  echo "RIAVVIO $N dopo $((giro * 8)) s: Play Services ${G:-assente} -> ${G2:-assente}, legami$L"; [ -n "$G" ] && [ "$G" != "$G2" ] || { vero "la prova vale: Play Services si e' riavviato davvero" 0 "[$G -> $G2, $(adb shell id | cut -c1-40)]"; continue; }
+  [ -n "$A" ] && [ "$A" = "$D" ] && r=1 || r=0; vero "Play Services si riavvia dopo $((giro * 8)) s, Tivù resta aperta" $r "[$A -> $D, gms $G, legami$L]"
 done
 adb logcat -d -b events | grep -E "am_kill|am_proc_died|am_anr" | grep $P | cut -c1-260 | sed 's/^/DIARIO /'
 adb shell dumpsys package com.google.android.webview | grep -m1 versionName | sed 's/^/WEBVIEW /'
