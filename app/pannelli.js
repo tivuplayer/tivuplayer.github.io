@@ -61,6 +61,7 @@
   const aiuto = (b, l) => T.metti(b, l.map(x => { const u = T.el("u"); if (x[2]) { const s = T.el("s"); s.style.background = x[2]; u.appendChild(s); } if (x[0]) u.appendChild(T.el("b", "", x[0] + " ")); u.appendChild(document.createTextNode(x[1])); return u; }));
   const COL = { r: "#e23b2e", v: "#2fa84f", g: "#e8b91e", b: "#3b7be0" };
   E.apri = () => {
+    if (S.tel && !S.vert) verticale();
     if (S.vert) return; if (S.pila.indexOf(E) >= 0) return S.chiudi(E); suCat = false; cat = D.cat; S.apri(E); disegnaCat(); E.rifai();
     aiuto($("eAiuto"), T.inTv() ? [["◀", "Categorie"], ["OK", "Guarda"], ["", "Preferito", COL.r], ["", "Cerca", COL.b]] : [["◀", "Categorie"], ["Invio", "Guarda"], ["/", "Cerca"]]);
   };
@@ -92,7 +93,7 @@
 
   // ---------- guida TV a griglia ----------
   const Q = T.guidaTv = { el: $("guida") }; const AMP = 150; let gC = [], gR = 0, gP = 0, gT = 0, gDa = 0, celle = {}, tT = 0;
-  const visibili = () => Math.max(3, Math.floor((window.innerHeight / rem() - 18.8 - (S.tel ? .5 : 4.2)) / 4.2));
+  const visibili = () => Math.max(3, Math.floor((window.innerHeight / rem() - (S.tel ? 10.6 : 23)) / 4.2));
   const programmi = (c, a, b) => {   // i programmi nella finestra; dove manca la guida una casella «vuota»
     const l = G.di(c), out = []; let t = a, i = Math.max(0, G.indice(c, a)); for (; i < l.length && l[i][0] < b; i++) { const p = l[i]; if (p[0] + p[1] <= a) continue; if (p[0] > t + 1) out.push({ v: 1, a: t, b: p[0] }); out.push({ p: p, a: p[0], b: p[0] + p[1] }); t = p[0] + p[1]; } if (t < b) out.push({ v: 1, a: t, b: b }); return out;
   };

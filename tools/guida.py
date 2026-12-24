@@ -113,7 +113,7 @@ def prepara(files, adesso, nostri=None):
             i = html.unescape(c[1]).lower()
             nuovi.setdefault(i, {})[s] = [s, e - s, t[:110], genere([html.unescape(k) for k in re.findall(r"<category[^>]*>(.*?)</category>", m[2], re.S)], t0), nota[:110]]
             d = re.sub(r"\s*-?\s*EPG by .*$", "", testo(m[2], "desc"), flags=re.I)
-            if len(d) > 12: tr.setdefault(i, {})[s] = d[:600]
+            if len(d) > 12 and not re.match(r"(descrizione|trama|sinossi|informazion[ei])\b.{0,20}\b(non|assente)\b", d, re.I): tr.setdefault(i, {})[s] = d[:600]
         presi = seguiti = 0
         for i0, dn in ids.items():
             i = i0.lower(); pr = nuovi.get(i)
@@ -122,6 +122,11 @@ def prepara(files, adesso, nostri=None):
             if giro and (not chiavi or nostri is not None and i not in nostri and not any(k in nostri for k in chiavi)): continue
             gia = i if i in canali else next((nomi[k] for k in chiavi if k in nomi), None); pr = [pr[k] for k in sorted(pr)]
             if gia:   # c'e' gia' in una guida precedente: se sta per finire, questa la continua
+                ora, qui = adesso // 60, lambda l: sum(1 for p in l if ora - 240 < p[0] < ora + 36 * 60)
+                if qui(pr) >= 8 and qui(pr) > 3 * qui(canali[gia]):   # «RaiNews, dalle 6 all'1:30»: se l'altra guida e' piu' precisa vale quella
+                    for p in pr:
+                        while len(p) > 3 and not p[-1]: p.pop()
+                    canali[gia] = pr; trame[gia] = tr.get(i, {}); seguiti += 1; continue
                 u = canali[gia][-1]; fine = u[0] + u[1]
                 if fine > adesso // 60 + 8 * 60: continue
                 pr = [p for p in pr if p[0] >= fine]

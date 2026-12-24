@@ -62,12 +62,12 @@
   S.aggiorna = () => {
     const c = S.canale; $("fOra").textContent = T.ora(); $("orologio").textContent = T.ora(); if (!c) return;
     const m = T.adessoMin() - (S.ritardo || 0) / 60, x = G.ora(c, m), p = x.p, n = String(c.num);
-    $("fNum").textContent = n; $("fNum").className = n.length > 3 ? "lungo" : ""; $("fNome").textContent = c.nome; T.logo($("fLogo"), c);
+    $("fNum").textContent = n; $("fNum").className = n.length > 3 ? "lungo" : ""; $("fNome").textContent = p ? c.nome : c.gruppo === "Nazionali" ? "" : c.gruppi.join(" · "); T.logo($("fLogo"), c);
     const st = $("fStella"); st.hidden = !D.ePref(c); if (!st.firstChild) st.appendChild(T.icona("stella"));
     $("fCat").textContent = D.cat !== "tutti" && D.cat !== "nascosti" ? D.nomeCat(D.cat) : ""; dati();
-    $("fTitolo").textContent = p ? p[2] : c.gruppo === "Nazionali" || G.ha(c) ? c.nome : c.gruppi.join(" · ") === "Web TV" ? c.nome : c.nome + " · " + c.gruppi.join(", ");
+    $("fTitolo").textContent = p ? p[2] : c.nome;
     const tempo = !!p; $("fDa").textContent = p ? T.oraMin(p[0]) : ""; $("fA").textContent = p ? T.oraMin(p[0] + p[1]) : ""; $("fBarra").parentNode.style.display = tempo ? "" : "none";
-    if (p) { $("fBarra").style.width = T.dentro((m - p[0]) / p[1] * 100, 1, 100) + "%"; $("fNota").textContent = [p[4], minuti(p[0] + p[1] - m)].filter(Boolean).join(" · "); } else $("fNota").textContent = G.dati ? "Programmi non disponibili" : "";
+    if (p) { $("fBarra").style.width = T.dentro((m - p[0]) / p[1] * 100, 1, 100) + "%"; $("fNota").textContent = [minuti(p[0] + p[1] - m), p[4]].filter(Boolean).join(" · "); } else $("fNota").textContent = G.dati ? "Programmi non disponibili" : "";
     $("fPoi").textContent = x.poi ? T.oraMin(x.poi[0]) + "  " + x.poi[2] : "";
   };
   function dati() {

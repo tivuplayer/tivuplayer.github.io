@@ -5,3 +5,4 @@ android/build/
 android/app/build/
 *.jks
 prove/lavoro
+__pycache__/

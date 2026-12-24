@@ -40,7 +40,7 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .logo span { display: block; padding: 0 .3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #fLogo { margin-top: .6rem; line-height: 4.5rem; font-size: 1.05rem; }
 .f-testi { margin-left: 12.5rem; margin-right: 9rem; min-height: 9.4rem; }
-.f-riga { font-size: 1.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--quieto); line-height: 1.8rem; }
+.f-riga { min-height: 1.8rem; font-size: 1.3rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--quieto); line-height: 1.8rem; }
 #fNome { color: var(--testo); font-weight: 600; } #fCat, #fDati { margin-left: 1rem; font-size: 1.1rem; }
 .stella { display: inline-block; vertical-align: -.2em; margin-left: .5rem; color: var(--acceso); }
 #fDati i { font-style: normal; font-size: .85rem; font-weight: 700; border: .1rem solid var(--fioco); border-radius: .2rem; padding: 0 .35rem; margin-right: .4rem; }
@@ -138,7 +138,7 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 /* ---------- telefono ---------- */
 .tel { --bx: 1rem; --by: .8rem; }
 .tel #fNum { font-size: 2.6rem; } .tel .f-num { width: 6.4rem; } .tel .f-testi { margin: 0 0 0 6.4rem; min-height: 5.6rem; } .tel .f-riga, .tel #fTitolo { padding-right: 3.6rem; } .tel #fLogo { width: 5.6rem; height: 3.15rem; line-height: 3.15rem; margin-top: .3rem; font-size: .8rem; }
-.tel .f-riga { font-size: .95rem; line-height: 1.3rem; } .tel #fTitolo { font-size: 1.3rem; } .tel .f-tempo, .tel #fPoi { font-size: .88rem; line-height: 1.3rem; } .tel .f-tempo .barra { width: 5rem; margin: 0 .5rem; } .tel #fOra { font-size: 1.3rem; } .tel #fCat, .tel #fDati { font-size: .85rem; margin-left: .6rem; } .tel #fNota { margin-left: .7rem; }
+.tel .f-riga { min-height: 1.3rem; font-size: .95rem; line-height: 1.3rem; } .tel #fTitolo { font-size: 1.3rem; } .tel .f-tempo, .tel #fPoi { font-size: .88rem; line-height: 1.3rem; } .tel .f-tempo .barra { width: 5rem; margin: 0 .5rem; } .tel #fOra { font-size: 1.3rem; } .tel #fCat, .tel #fDati { font-size: .85rem; margin-left: .6rem; } .tel #fNota { margin-left: .7rem; }
 .tel #azioni { padding-top: .5rem; overflow-x: auto; scrollbar-width: none; } .tel #azioni::-webkit-scrollbar { display: none; } .tel .az { padding: .65rem .8rem; margin-right: .35rem; } .tel .az span { display: none; } .tel .az.scritta span { display: inline-block; }
 .tel #avviso { bottom: 6rem; width: 90%; margin-left: -45%; font-size: 1rem; } .tel #numero b { font-size: 3rem; } .tel #sTitolo { font-size: 1.4rem; } .tel #sTesto { font-size: 1rem; } .tel .tasto { font-size: 1rem; }
 .tel #elenco { padding: 0; background: var(--fondo); } .tel .e-scheda, .tel .e-aiuto, .tel .g-aiuto { display: none; }
@@ -148,6 +148,7 @@ svg { display: block; width: 1.5em; height: 1.5em; fill: currentColor; }
 .tel #eQuando { margin: 0 -.5rem; } .tel #eQuando button { padding: .15rem .75rem; line-height: 1.9rem; border-radius: 2rem; color: var(--quieto); font-weight: 600; } .tel #eQuando button.qui { color: var(--acceso); } .tel #eQuando button.lente { float: right; padding: .15rem .5rem; } .tel #eQuando svg { height: 1.9rem; }
 .tel #eRighe { top: 2.9rem; bottom: 0; padding: 0; } .tel .can { height: 4.6rem; padding: .5rem 1rem; border-radius: 0; } .tel .can .n { width: 2rem; font-size: 1.1rem; line-height: 3.4rem; } .tel .can .logo { width: 5.4rem; height: 3.04rem; line-height: 3.04rem; margin: .15rem .8rem 0 .7rem; font-size: .75rem; } .tel .can .t b { font-size: .88rem; line-height: 1.2rem; } .tel .can .t span { font-size: 1.05rem; line-height: 1.5rem; } .tel .can.solo .t b { font-size: 1.08rem; line-height: 3.4rem; }
 .tel #foglio { width: 100%; top: auto; max-height: 82%; border-radius: 1rem 1rem 0 0; padding: 1.2rem .6rem calc(.8rem + env(safe-area-inset-bottom, 0px)); overflow-y: auto; } .tel #oVoci { max-height: none; } .tel .o-testa b { font-size: 1.35rem; } .tel .o-testa p { font-size: 1rem; max-height: none; } .tel .voce { font-size: 1.08rem; padding: .85rem 1rem; }
+.tel.con-guida #schermo { width: 12.4rem; height: 7rem; } .tel .g-testa { right: 14.5rem; height: 7rem; } .tel .g-ore { top: 8rem; } .tel #gGriglia { top: 10.2rem; } .tel #gScheda .sch-c { font-size: .95rem; } .tel #gScheda .sch-t { font-size: 1.4rem; max-height: 1.3em; white-space: nowrap; text-overflow: ellipsis; } .tel #gScheda .sch-o { font-size: .95rem; } .tel #gScheda .sch-d { margin-top: .3rem; font-size: .95rem; max-height: 2.7em; }
 .tel #cerca { padding: 0; } .tel .c-sin { left: 1rem; right: 1rem; width: auto; } .tel #cTesto { font-size: 1.2rem; } .tel .c-des { left: 0; right: 0; top: 4.6rem; bottom: 0; }
 #velo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 19; background: rgba(0,0,0,.55); }
 /* in verticale: video in alto, canali sotto, sempre a portata di pollice */

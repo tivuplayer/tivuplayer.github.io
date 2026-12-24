@@ -1,32 +1,44 @@
-TIVÙ PLAYER - lettore IPTV nel browser
+TIVÙ - i canali italiani in chiaro, come sul televisore
+
+Si apre e sei gia' sull'ultimo canale visto. Su e giu' cambiano canale, i numeri vanno al canale (1 Rai 1, 5 Canale 5,
+8 TV8...), OK mostra programma e comandi, sinistra l'elenco, destra la guida TV, 0 il canale precedente, Indietro chiude.
 
 COSA C'È IN QUESTA CARTELLA
-  index.html             l'app (tutto dentro: aspetto e codice)
-  lista.m3u              la lista di canali che ogni utente trova gia' caricata (sostituiscila per aggiornarla a tutti)
-  manifest.webmanifest   per installarla sul telefono come un'app ("Aggiungi a schermata Home")
-  sw.js                  la fa aprire anche senza rete
-  lib/                   le librerie del lettore (hls.js, mpegts.js, dash.js): tenerle qui fa partire i canali
-                         molto prima su smart TV e decoder; se mancano, l'app le prende da internet
-  icon*.png, icon.svg    icone
-  proxy-worker.js        FACOLTATIVO: proxy per i canali http (istruzioni dentro il file)
+  index.html, app/       l'app
+    app/canali.js        numeri, nomi, categorie e codici della guida: qui si corregge un canale
+  lista.m3u              i canali (indirizzi). Sostituiscila per aggiornarla a tutti
+  fonti.json             indirizzi di riserva e ritardi audio consigliati
+  epg-sources.txt        altre guide TV, oltre a quella scritta in lista.m3u
+  sw.js                  tiene l'app in memoria: si accende subito. Gli aggiornamenti arrivano alla riapertura successiva
+  lib/                   hls.js, mpegts.js, dash.js
+  classica.html          la versione di prima, per chi la preferisce (stessi preferiti di allora)
+  tools/                 guida.py e logos.py preparano guida e loghi; pacchetti.sh le app per LG e Samsung
+  android/               app per Google TV, Android TV e Fire TV
+  tv/                    descrizioni e icone per LG (webOS) e Samsung (Tizen)
+  prove/                 prove automatiche (prove/tutte.sh)
 
-COME METTERLA ONLINE (gratis, basta un sito statico qualsiasi)
-  - GitHub Pages: nuovo repository, carica questi file, Settings > Pages > Deploy from branch (main, / root).
-  - Cloudflare Pages o Netlify: "carica cartella" e scegli questa cartella.
-  Serve un indirizzo https:// (tutti questi servizi lo danno), altrimenti non si installa e Cast non compare.
+COSA SI AGGIORNA DA SOLO
+  Ogni 4 ore GitHub scarica le guide TV, prepara guida.json, trame.json e i loghi, e li mette nel ramo «epg».
+  Se una fonte non risponde si usa l'altra.
 
-COSA FA
-  - Playlist M3U/M3U8 da link, da file, incollate o con accesso Xtream Codes; più playlist salvate.
-  - Schede: Preferiti, Recenti, Tutti i canali e una scheda per ogni gruppo (group-title). Scorri a destra/sinistra per cambiare scheda.
-  - Vista a griglia o a elenco, loghi (tvg-logo), ricerca, ordine A-Z.
-  - Lettore: HLS, DASH (senza DRM), MPEG-TS, FLV, MP4. Scorri in su/giù per cambiare canale, doppio tocco = schermo intero,
-    picture in picture, formato immagine, Chromecast (con Chrome), apertura in VLC/MX Player.
-  - Guida TV XMLTV (anche .gz): programma in onda e successivo, guida del giorno per ogni canale.
+APP PER I TELEVISORI (GitHub > Actions > App TV: i file sono in fondo alla pagina di ogni lavoro)
+  Google TV, TCL, Sony, Philips, Fire TV   Tivu-GoogleTV.apk. Il video lo apre il lettore del televisore, quindi partono
+                                           anche i canali che un sito web non puo' aprire.
+     Per distribuirla serve una chiave di firma tua, da creare una volta e NON mettere nel repository (e' pubblico):
+       keytool -genkeypair -v -keystore tivu.jks -alias tivu -keyalg RSA -keysize 3072 -validity 10000
+     poi Settings > Secrets and variables > Actions: TIVU_KS_B64 (il file in base64) e TIVU_KS_PASS (la password).
+     Conserva file e password: senza, chi ha gia' l'app non puo' piu' aggiornarla.
+  LG (webOS)       file .ipk: prova con la modalita' sviluppatore, pubblicazione dal LG Seller Lounge.
+  Samsung (Tizen)  file .wgt da firmare col proprio certificato in Tizen Studio, pubblicazione dal Samsung Seller Office.
+  Philips e altre con Titan OS, Hisense (VIDAA), Vestel   accettano un'app web: si registra https://tivuplayer.github.io/?tv=1
+  Senza app        si apre tivuplayer.github.io nel browser del televisore: riconosce la TV da solo.
 
-LIMITI DEL BROWSER (non dell'app)
-  - Canali http:// su una pagina https://: il browser li blocca. Si aprono con "Apri in un'altra app" (VLC) oppure con il proxy.
-  - Alcuni server non lasciano leggere la lista a un sito web (CORS). Su smart TV, iPhone e Android li apre comunque
-    il lettore del dispositivo; su PC l'app prova una fonte alternativa della stessa lista, altrimenti servono VLC o il proxy.
-  - Canali riservati all'Italia: si aprono solo da una connessione italiana.
-  - I canali con DRM (cifrati) funzionano solo nelle app ufficiali.
-  - User-Agent e Referer personalizzati (#EXTVLCOPT) non si possono impostare da un browser.
+NEL LINK
+  ?tv=1            aspetto da televisore su qualsiasi schermo
+  ?canale=5        parte da quel numero (o nome: ?canale=rainews24)
+
+LIMITI
+  - Alcuni canali si vedono solo da una connessione italiana.
+  - Canali in http o che non si lasciano leggere dai siti web: nel browser possono non partire, nell'app per Google TV si'.
+  - Canali cifrati (DRM): solo nelle app ufficiali.
+  - Tivù non trasmette nulla: apre i flussi che i canali pubblicano su internet.
