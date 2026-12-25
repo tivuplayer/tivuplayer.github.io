@@ -64,7 +64,8 @@ NEL LINK
 
 LIMITI
   - Alcuni canali si vedono solo da una connessione italiana.
-  - Canali in http o che non si lasciano leggere dai siti web (per esempio Pluto TV): nel browser possono non partire,
-    nell'app per Google TV si'.
+  - Canali e liste in http: le app (Android, Google TV, LG, Samsung) li aprono. I browser li bloccano perche' il sito e' https; Chrome ed
+    Edge sul computer li aprono se si da' a Tivù il permesso «Contenuti non sicuri» (Tivù spiega come). Su iPhone si passano a VLC.
+  - Canali che non si lasciano leggere dai siti web (per esempio Pluto TV): nel browser possono non partire, nelle app si'.
   - Canali cifrati (DRM): solo nelle app ufficiali.
   - Tivù non trasmette nulla: apre i flussi che i canali pubblicano su internet.
