@@ -6,7 +6,7 @@
   "use strict";
   const T = window.T, mem = T.mem;
   const L = T.lettore = { canale: null, passo: null, stato: "fermo", partito: false, muto: false };
-  let video = null, giro = 0, hls = null, dash = null, ts = null, guardia = 0, riprova = 0, tentativi = 0, inPausa = false, avanza = null, altezza = 0;
+  let video = null, giro = 0, hls = null, dash = null, ts = null, guardia = 0, riprova = 0, tentativi = 0, inPausa = false, voluto = false /* si guarda indietro perche' lo si e' chiesto */, avanza = null, altezza = 0;
   const LIB = { hls: "lib/hls-1.7.3.min.js", ts: "lib/mpegts-1.8.2.js" };
   // dash.js recente vuole un motore recente: ai televisori piu' vecchi si da' la versione che capiscono
   const moderno = (() => { try { new Function("a", "a ??= 1; return a?.b"); return true; } catch (e) { return false; } })();
@@ -360,6 +360,9 @@
         h.on(E.MANIFEST_PARSED, () => { vivo(); try { h.startLevel = primo(h.levels); h.autoLevelCapping = tetto(h.levels); } catch (e) {}
           const v = dietro && fisse[p.url], i = v ? h.levels.findIndex(l => [].concat(l.url, l.uri).some(u => u && nuda(u) === nuda(v))) : -1; if (i >= 0) try { h.startLevel = i; h.loadLevel = i; } catch (e) {} });
         [E.LEVEL_LOADED, E.FRAG_LOADED, E.FRAG_BUFFERED].forEach(e => h.on(e, vivo));
+        // chi e' tornato indietro fin quasi al bordo e aspetta un pezzo lento: se intanto la lista lo perde, la libreria salterebbe in diretta.
+        // Si resta invece nel punto piu' vecchio che c'e', con un po' piu' di agio
+        h.on(E.LEVEL_UPDATED, (_, d) => { const x = d.details; if (hls !== h || !voluto || !L.partito || !x || !x.live || video.readyState > 3 || video.currentTime >= x.fragmentStart) return; video.currentTime = x.fragmentStart + Math.min(L.margine() * 1.5, (x.edge - x.fragmentStart) / 2); T.di("tempo"); });
         h.on(E.BUFFER_CODECS, (_, d) => { const a = L.tracceHls || {}; L.tracceHls = { audio: a.audio || !!(d.audio || d.audiovideo), video: a.video || !!(d.video || d.audiovideo) }; });
         h.on(E.LEVEL_SWITCHED, () => { if (hls === h) { segnaBanda(h.bandwidthEstimate); T.di("tracce"); } });
         [E.AUDIO_TRACKS_UPDATED, E.SUBTITLE_TRACKS_UPDATED].forEach(e => h.on(e, () => { if (T.cfg.sottotitoli && h.subtitleTracks.length) h.subtitleTrack = 0; else h.subtitleTrack = -1; T.di("tracce"); }));
@@ -412,7 +415,7 @@
     if (!video) nuovoVideo();
     if (!o.dasolo) { ultimoCambio = Date.now(); tentativi = 0; salto++; }
     dietro = o.dietro ? { prima: o.dietro.prima || ANTICIPO, t: o.dietro.t, passo: o.dietro.passo, m: {}, altri: {} } : null; manca = null; cerco = false;
-    inPausa = false; smonta(); L.canale = c; inProva = !!o.prova; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
+    inPausa = voluto = false; smonta(); L.canale = c; inProva = !!o.prova; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
     stato("cerco");
     const l = o.prova || (dietro ? [dietro.passo] : scaletta(c)); let peggio = null, i = 0, negato = ""; const diario = L.diario = [], natDubbio = {};
@@ -478,8 +481,8 @@
       if (t !== ult) { if (fermo > 3) stato("ok"); ult = t; fermo = 0; } else fermo++;
       if (fermo && manca != null && hls && dietro) scavalca(hls, manca);
       if (fermo === 3) stato("attesa");
-      if (fermo === 7 && hls) { try { hls.startLoad(); const v = hls.liveSyncPosition; if (v && !dietro && Math.abs(v - t) > 8 && v - t < 60) video.currentTime = v; } catch (e) {} }   // chi sta guardando da capo resta dov'e'
-      if (fermo >= 14) { fermo = 0; perso({ tipo: "rete" }); return; }
+      if (fermo === 7 && hls) { try { hls.startLoad(); const v = hls.liveSyncPosition; if (v && !dietro && !voluto && Math.abs(v - t) > 8 && v - t < 60) video.currentTime = v; } catch (e) {} }   // chi e' tornato indietro resta dov'e', e aspetta il suo pezzo
+      if (fermo >= (voluto ? 24 : 14)) { fermo = 0; perso({ tipo: "rete" }); return; }
       if (hls && hls.levels && Date.now() - sali > 8000) {   // quando la linea lo permette si risale di qualita' senza aspettare minuti
         sali = Date.now(); segnaBanda(hls.bandwidthEstimate); const h = hls, cur = h.currentLevel;
         if (h.autoLevelEnabled && cur >= 0 && cur < (h.autoLevelCapping < 0 ? h.levels.length - 1 : h.autoLevelCapping) && !risparmio()) {
@@ -509,7 +512,7 @@
   };
   // quanto stare lontani dal bordo vecchio: dal vivo la lista perde un pezzo alla volta, e chi resta fuori viene riportato sulla diretta
   L.margine = () => { if (T.app || dietro) return 1; const d = hls && hls.latestLevelDetails; return d ? Math.min(20, (d.targetduration || 6) * 1.5 + 3) : dash ? 4 : 8; };
-  L.vaiA = (t, dasolo) => { manca = null; if (!dasolo) salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, Math.min(f.inizio + L.margine(), f.fine), f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
+  L.vaiA = (t, dasolo) => { manca = null; if (!dasolo) salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, Math.min(f.inizio + L.margine(), f.fine), f.fine); voluto = t < f.fine - 4; if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
   L.diretta = () => { salto++; if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
   L.registrato = () => !T.app && !!video && isFinite(video.duration) && video.duration > 0 && !(hls && hls.liveSyncPosition != null) && !dash;
