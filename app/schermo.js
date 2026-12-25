@@ -14,6 +14,7 @@
     stella: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z", stellaV: "M22 9.24l-7.19-.62L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.63-7.03L22 9.24zM12 15.4l-3.76 2.27 1-4.28-3.32-2.88 4.38-.38L12 6.1l1.71 4.04 4.38.38-3.32 2.88 1 4.28L12 15.4z",
     audio: "M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05A4.5 4.5 0 0 0 16.5 12zM14 3.23v2.06a7 7 0 0 1 0 13.42v2.06a9 9 0 0 0 0-17.54z", muto: "M16.5 12A4.5 4.5 0 0 0 14 7.97v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.8 8.8 0 0 0 21 12a9 9 0 0 0-7-8.77v2.06A7 7 0 0 1 19 12zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z",
     pieno: "M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z", ridotto: "M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z", pip: "M19 7h-8v6h8V7zm2-4H3a2 2 0 0 0-2 2v14c0 1.1.9 1.98 2 1.98h18A2 2 0 0 0 23 19V5a2 2 0 0 0-2-2zm0 16.01H3V4.98h18v14.03z",
+    chiudi: "M19 6.4 17.6 5 12 10.6 6.4 5 5 6.4 10.6 12 5 17.6 6.4 19 12 13.4 17.6 19 19 17.6 13.4 12z",
     menu: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z", dacapo: "M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z", meno: "M11 18V6l-8.5 6L11 18zm.5-6l8.5 6V6l-8.5 6z", piu: "M4 18l8.5-6L4 6v12zm9-12v12l8.5-6L13 6z", cerca: "M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z",
     lingua: "M20 4H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM4 12h4v2H4v-2zm10 6H4v-2h10v2zm6 0h-4v-2h4v2zm0-4H10v-2h10v2z", cast: "M1 18v3h3a3 3 0 0 0-3-3zm0-4v2a5 5 0 0 1 5 5h2a7 7 0 0 0-7-7zm0-4v2a9 9 0 0 1 9 9h2A11 11 0 0 0 1 10zm20-7H3a2 2 0 0 0-2 2v3h2V5h18v14h-7v2h7a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"
   };
@@ -256,7 +257,7 @@
     stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
     formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
     misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."],
-    chiuso: ["Non si apre da qui", "Questo canale non si lascia leggere dai siti web. " + (T.guscio ? "" : T.piatta.android && T.piatta.tel ? "Con l'app Tivù può partire: Menu, Scarica l'app." : "Si vede con l'app Tivù installata sul televisore.")]
+    chiuso: ["Non si apre da qui", "Questo canale non si lascia leggere dai siti web. " + (T.guscio ? "" : T.piatta.android && T.piatta.tel ? "Con l'app Tivù può partire." : "Si vede con l'app Tivù installata sul televisore.")]
   };
   T.su("stato", x => {
     clearTimeout(S.sT); const a = $("attesa");
@@ -268,7 +269,7 @@
     const app = T.inTv() && !T.app && !T.sede && (m === MOTIVI.chiuso || m === MOTIVI.formato);   // dal browser del televisore no, dall'app si'
     if (app && m === MOTIVI.formato) $("sTitolo").textContent = "Non si apre dal browser";
     if (T.inTv()) $("sTesto").textContent = app ? "Con l'app Tivù può partire: Menu, App per questo televisore. Su e giù cambiano canale." : m[1] + " Su e giù cambiano canale.";
-    else { const ch = (d, nome) => { const y = t("", () => S.accanto(d, true)); y.className += " freccia"; y.appendChild(T.icona(d < 0 ? "prec" : "succ")); y.setAttribute("aria-label", nome); }; if (S.com) comandi(8000); if (S.tel) ch(-1, "Canale precedente"); t("Riprova", () => L.apri(L.canale, { dasolo: true })); if (S.tel) ch(1, "Canale successivo"); else t("Canale successivo", () => S.accanto(1, true)); if (e.tipo === "formato" && !T.app && !T.sede) t("Versione classica", () => { location.href = "classica.html"; }); }
+    else { const ch = (d, nome) => { const y = t("", () => S.accanto(d, true)); y.className += " freccia"; y.appendChild(T.icona(d < 0 ? "prec" : "succ")); y.setAttribute("aria-label", nome); }; if (S.com) comandi(8000); if (m === MOTIVI.chiuso && T.menu.perAndroid()) t("Scarica l'app", T.menu.apk); if (S.tel) ch(-1, "Canale precedente"); t("Riprova", () => L.apri(L.canale, { dasolo: true })); if (S.tel) ch(1, "Canale successivo"); else t("Canale successivo", () => S.accanto(1, true)); if (e.tipo === "formato" && !T.app && !T.sede) t("Versione classica", () => { location.href = "classica.html"; }); }
     if (!pila.length) mostra(8000);
   });
   T.su("muto", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per l'audio" : S.tel ? "Tocca per l'audio" : "Clicca per l'audio"; azioni(); });

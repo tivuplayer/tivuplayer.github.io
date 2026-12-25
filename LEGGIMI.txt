@@ -48,6 +48,8 @@ APP DA SCARICARE (tivuplayer.github.io/scarica)
      Senza i segreti si distribuiscono i due file gia' firmati a mano nella cartella firmate (accanto a ognuno, in .da, i sorgenti
      da cui viene). Se cambiano le cartelle android o android-tel servono i segreti, oppure un file nuovo firmato cosi':
        apksigner sign --ks tivu.p12 --ks-key-alias tivu file.apk
+     Tivù, aperta dal browser di un telefono Android, li scarica direttamente da firmate: se i file della pubblicazione cambiano,
+     vanno aggiornati anche li'.
   Telefoni e tablet Android   Tivu-Android.apk (cartella android-tel, Releases "App per telefoni e tablet Android"). Contiene una
                    copia di Tivù e si aggiorna da sola dal sito, come LG e Samsung. Usa la stessa chiave di firma dell'app qui sopra.
                    Il file si sostituisce solo se cambia la cartella android-tel.
