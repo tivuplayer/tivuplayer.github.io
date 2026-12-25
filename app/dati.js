@@ -254,18 +254,22 @@
   };
 
   // ---------- avvio: subito con l'ultima lista salvata, poi si controlla se ce n'e' una nuova ----------
+  let scelta = 0;   // cambia a ogni lista aperta: le risposte arrivate per quella di prima non la sostituiscono
   D.avvia = () => {
+    const io = ++scelta;
     D.cat = mem.leggi("v3.cat", "tutti");
     const id = mem.leggi("v3.lista", L.BASE);
     const mia = id === L.BASE ? Promise.resolve(null) : fai("readonly", s => s.get(id));
     return mia.then(r => {
+      if (io !== scelta) return;
       if (r && r.text) { D.lista = r; D.imposta(D.leggiM3U(r.text, r.url || location.href).righe, false); if (r.url && Date.now() - (r.updated || 0) > 12 * 36e5) rinfresca(r); return; }
       D.lista = null;
       const s = mem.leggi("v3.righe", null);
       const rete = () => Promise.all(["lista.m3u", "altri.m3u"].map(f => T.prendi(T.sede + f, { ms: T.sede ? 5000 : 15000 }).then(x => x.ok || !T.sede ? x : T.prendi(f)))).then(x => {
         let righe = x[0].ok ? D.leggiM3U(x[0].testo, location.href).righe : [];
         if (!righe.length) return false;
-        righe = righe.concat(x[1].ok ? D.leggiM3U(x[1].testo, location.href).righe.map(r => { r.piu = 1; return r; }) : (D.righe || []).filter(r => r.piu));
+        righe = righe.concat(x[1].ok ? D.leggiM3U(x[1].testo, location.href).righe.map(r => { r.piu = 1; return r; }) : (mem.leggi("v3.righe", null) || []).filter(r => r.piu));
+        if (io !== scelta) { mem.scrivi("v3.righe", righe); return true; }   // intanto si guarda una lista propria: questa serve per la prossima volta
         if (JSON.stringify(righe) !== JSON.stringify(D.righe)) { D.imposta(righe, true); mem.scrivi("v3.righe", righe); }
         return true;
       });

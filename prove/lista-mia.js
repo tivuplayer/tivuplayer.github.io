@@ -11,6 +11,11 @@ const LISTA = ['#EXTM3U', ['Sport mio', `${H}/live/utente/parola/101.ts`], ['Sen
 if (quale !== 'server') (async () => {
   if (quale === 'web') {
     require('./https.js'); await dormi(500);
+    {   // la lista di Tivù si aggiorna qualche secondo dopo l'apertura: non deve prendere il posto di quella appena scelta
+      const { b, c, p } = await avvia({ ...PC, ignoreHTTPSErrors: true }, { mem: { 'v3.chiesto': true, 'v3.righe': [{ nome: 'Vecchio', url: 'https://x.localhost/v.m3u8', logo: '', gruppo: 'Nazionali', id: '', num: 1 }] } }); let chiesta = 0; await c.route('**/lista.m3u', r => { chiesta++; return r.fulfill({ body: '#EXTM3U\n#EXTINF:-1,Nuovo di Tivù\nhttps://x.localhost/n.m3u8' }); });
+      await p.goto('https://localhost:8443/'); await p.waitForFunction(() => window.T && T.dati.canali.length); await p.evaluate(t => T.liste.aggiungi('Mia', t).then(r => T.dati.usaLista(r.id)), LISTA); await dormi(7500);
+      vero('la mia lista resta', chiesta > 0 && await p.evaluate(() => T.dati.canali.length === 4 && T.dati.lista.name === 'Mia'), { chiesta, v: await p.evaluate(() => T.dati.canali.map(c => c.nome)) }); await p.evaluate(() => T.dati.usaLista(T.liste.BASE)); vero('e quella di Tivù e\' gia\' aggiornata', await p.evaluate(() => T.dati.canali.some(c => c.nome === 'Nuovo di Tivù')), await p.evaluate(() => T.dati.canali.map(c => c.nome))); await b.close();
+    }
     for (const [n, ctx] of [['tel', TEL], ['pc', PC], ['tv', TV]]) {
       const { b, p, errs } = await avvia({ ...ctx, ignoreHTTPSErrors: true }, { mem: { 'v3.chiesto': true, 'v3.dettoCapo': 1, 'v3.sintoniaChiesta': true } }); await p.goto('https://localhost:8443/'); await p.waitForFunction(() => window.T && T.dati.canali.length > 3); await dormi(600);
       const r = await p.evaluate(u => T.liste.aggiungi('x', u).then(() => 'si', e => e.message), H + '/lista.m3u'); vero(n + ': lista http, dice dell\'app', /app Tivù/.test(r), r);

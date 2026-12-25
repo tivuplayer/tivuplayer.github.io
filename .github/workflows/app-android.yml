@@ -29,6 +29,9 @@ jobs:
         working-directory: android-tel
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../Tivu-Android.apk && ls -l ../Tivu-Android.apk && unzip -l ../Tivu-Android.apk | grep -c "assets/tivu/"
       - run: tools/firma.sh controlla Tivu-Android.apk
+      - name: L'APK nel diario, per firmarlo a mano
+        if: github.event_name == 'workflow_dispatch'
+        run: base64 -w 3000 Tivu-Android.apk | sed 's/^/APK64 /'; echo "APK256 $(sha256sum Tivu-Android.apk)"
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-Android, path: Tivu-Android.apk }
   prova:

@@ -30,6 +30,9 @@ jobs:
         working-directory: android
         run: gradle --no-daemon assembleRelease && cp app/build/outputs/apk/release/app-release.apk ../Tivu-GoogleTV.apk && ls -l ../Tivu-GoogleTV.apk
       - run: tools/firma.sh controlla Tivu-GoogleTV.apk
+      - name: L'APK nel diario, per firmarlo a mano
+        if: github.event_name == 'workflow_dispatch'
+        run: base64 -w 3000 Tivu-GoogleTV.apk | sed 's/^/APK64 /'; echo "APK256 $(sha256sum Tivu-GoogleTV.apk)"
       - uses: actions/upload-artifact@v4
         with: { name: Tivu-GoogleTV, path: Tivu-GoogleTV.apk }
   prova-google:
