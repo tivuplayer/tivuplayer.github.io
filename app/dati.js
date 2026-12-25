@@ -187,8 +187,8 @@
         return L.salva(r).then(() => r);
       };
       if (!link) return Promise.resolve().then(() => ok(sorgente));
-      if (location.protocol === "https:" && /^http:/i.test(link)) return Promise.reject(new Error("L'indirizzo comincia con http: il browser permette solo liste https. Scaricala e scegli «Da file»."));
-      return T.prendi(link, { ms: 25000 }).then(r => { if (!r.ok) throw new Error(r.stato ? "Il server ha risposto con un errore (" + r.stato + ")." : "Questo server non lascia leggere la lista a un sito web. Scaricala e scegli «Da file»."); return ok(r.testo); });
+      if (location.protocol === "https:" && /^http:/i.test(link)) return Promise.reject(new Error("Questa lista ha un indirizzo http, che il browser blocca. Nell'app Tivù si apre; da qui puoi scaricarla e scegliere «Da file»."));
+      return T.prendi(link, { ms: 25000 }).then(r => { if (!r.ok) throw new Error(r.stato ? "Il server ha risposto con un errore (" + r.stato + ")." : "Questo server non lascia leggere la lista a un sito web. Nell'app Tivù si apre; da qui puoi scaricarla e scegliere «Da file»."); return ok(r.testo); });
     }
   };
 

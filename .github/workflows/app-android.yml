@@ -5,7 +5,7 @@
 name: App Android
 on:
   push:
-    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-Android.apk", "prove/android-tel.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", "prove/android-ritrova.js", ".github/workflows/app-android.yml"]
+    paths: ["android-tel/**", "tv/accendi.js", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-Android.apk", "prove/android-tel.js", "prove/android-lista.js", "prove/android-servizi.sh", "prove/android-aggiorna.sh", "prove/android-ritrova.js", ".github/workflows/app-android.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -57,7 +57,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: NEL_DIARIO=1 node prove/android-tel.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk
+          script: NEL_DIARIO=1 node prove/android-tel.js && node prove/android-lista.js && bash prove/android-servizi.sh android-tel/app/build/outputs/apk/release/app-release.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "schermate-telefono-${{ matrix.api }}", path: prove/lavoro/foto }

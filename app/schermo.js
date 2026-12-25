@@ -252,11 +252,16 @@
   };
 
   // ---------- segnale ----------
+  // l'ultima carta dal browser: il canale si passa a VLC, se c'e'. Su iPhone col suo collegamento, sul computer con una lista di un canale solo
+  S.conVlc = c => {
+    const u = c.fonti.filter(L.misto)[0] || c.fonti[0], a = T.el("a"); if (T.piatta.ios) a.href = "vlc-x-callback://x-callback-url/stream?url=" + encodeURIComponent(u); else { a.href = URL.createObjectURL(new Blob(["#EXTM3U\n#EXTINF:-1," + c.nome + "\n" + u + "\n"], { type: "audio/x-mpegurl" })); a.download = c.nome.replace(/[^\w .-]+/g, "") + ".m3u"; }
+    document.body.appendChild(a); a.click(); setTimeout(() => document.body.removeChild(a), 1000);
+  };
   const MOTIVI = {
     rete: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."], tempo: ["Nessun segnale", "Il canale non risponde. Riprovo da solo tra poco."],
     stato: ["Canale non disponibile", "In questo momento non trasmette, oppure si vede solo da una connessione italiana. Riprovo da solo tra poco."],
     formato: ["Formato non supportato", "Questo apparecchio non sa leggere il video di questo canale."], protetto: ["Canale protetto", "Si vede solo nell'app ufficiale del canale."],
-    misto: ["Canale non disponibile qui", "Trasmette con un collegamento non sicuro, che i browser bloccano."],
+    misto: ["Il browser blocca questo canale", "Il suo indirizzo è http, e i browser non lo aprono da un sito sicuro. " + (T.piatta.android && T.piatta.tel ? "L'app Tivù sì: scaricala e aggiungi lì la tua lista." : T.piatta.ios ? "Su iPhone si può aprire con VLC." : "L'app Tivù per televisori e Android sì.")],
     chiuso: ["Non si apre da qui", "Questo canale non si lascia leggere dai siti web. " + (T.guscio ? "" : T.piatta.android && T.piatta.tel ? "Con l'app Tivù può partire." : "Si vede con l'app Tivù installata sul televisore.")]
   };
   T.su("stato", x => {
@@ -266,10 +271,10 @@
     const e = x.errore || {}, senza = navigator.onLine === false, m = senza ? ["Sei senza connessione", "Il canale riparte da solo appena torna internet."] : L.canale && D.spento(L.canale) === 2 ? MOTIVI.chiuso : MOTIVI[e.tipo] || MOTIVI.rete;
     $("sTitolo").textContent = m[0]; $("sTesto").textContent = m[1]; $("segnale").hidden = false;
     const b = $("sAzioni"); T.svuota(b); const t = (n, f) => { const y = T.el("button", "tasto", n); y.type = "button"; y.addEventListener("click", ev => { ev.stopPropagation(); f(); }); b.appendChild(y); return y; };
-    const app = T.inTv() && !T.app && !T.sede && (m === MOTIVI.chiuso || m === MOTIVI.formato);   // dal browser del televisore no, dall'app si'
+    const app = T.inTv() && !T.app && !T.sede && (m === MOTIVI.chiuso || m === MOTIVI.formato || m === MOTIVI.misto);   // dal browser del televisore no, dall'app si'
     if (app && m === MOTIVI.formato) $("sTitolo").textContent = "Non si apre dal browser";
     if (T.inTv()) $("sTesto").textContent = app ? "Con l'app Tivù può partire: Menu, App per questo televisore. Su e giù cambiano canale." : m[1] + " Su e giù cambiano canale.";
-    else { const ch = (d, nome) => { const y = t("", () => S.accanto(d, true)); y.className += " freccia"; y.appendChild(T.icona(d < 0 ? "prec" : "succ")); y.setAttribute("aria-label", nome); }; if (S.com) comandi(8000); if (m === MOTIVI.chiuso && T.menu.perAndroid()) t("Scarica l'app", T.menu.apk); if (S.tel) ch(-1, "Canale precedente"); t("Riprova", () => L.apri(L.canale, { dasolo: true })); if (S.tel) ch(1, "Canale successivo"); else t("Canale successivo", () => S.accanto(1, true)); if (e.tipo === "formato" && !T.app && !T.sede) t("Versione classica", () => { location.href = "classica.html"; }); }
+    else { const ch = (d, nome) => { const y = t("", () => S.accanto(d, true)); y.className += " freccia"; y.appendChild(T.icona(d < 0 ? "prec" : "succ")); y.setAttribute("aria-label", nome); }; if (S.com) comandi(8000); if ((m === MOTIVI.chiuso || m === MOTIVI.misto || m === MOTIVI.formato) && T.menu.perAndroid()) t("Scarica l'app", T.menu.apk); if (m === MOTIVI.misto && !T.piatta.android) t("Apri con VLC", () => S.conVlc(L.canale)); if (S.tel) ch(-1, "Canale precedente"); if (m !== MOTIVI.misto) t("Riprova", () => L.apri(L.canale, { dasolo: true })); if (S.tel) ch(1, "Canale successivo"); else t("Canale successivo", () => S.accanto(1, true)); if (e.tipo === "formato" && !T.app && !T.sede) t("Versione classica", () => { location.href = "classica.html"; }); }
     if (!pila.length) mostra(8000);
   });
   T.su("muto", si => { const b = $("audioTocca"); b.hidden = !si; b.firstChild.textContent = T.inTv() ? "Premi OK per l'audio" : S.tel ? "Tocca per l'audio" : "Clicca per l'audio"; azioni(); });

@@ -19,8 +19,8 @@
     const p = u.split(/[?#]/)[0].toLowerCase();
     if (/\.m3u8?$/.test(p) || /\/hls\//.test(p) || /[?&](type|format|output)=(m3u8|hls)/i.test(u)) return "hls";
     if (/\.mpd$/.test(p) || /\/manifest\(format=mpd/.test(p)) return "dash";
-    if (/\.(ts|flv)$/.test(p) || /\/live\/[^/]+\/[^/]+\/\d+$/.test(p)) return "ts";
-    if (/\.(mp4|m4v|webm|mkv|mov|mp3|aac|m4a|ogg|opus)$/.test(p)) return "file";
+    if (/\.(ts|flv)$/.test(p) || /\/(live|movie|series)\/[^/]+\/[^/]+\/\d+$/.test(p) || /^https?:\/\/[^/]+\/[^/]+\/[^/]+\/\d+$/.test(p)) return "ts";   // gli indirizzi delle liste personali, senza estensione
+    if (/\.(mp4|m4v|webm|mkv|avi|mpe?g|wmv|mov|mp3|aac|m4a|ogg|opus)$/.test(p)) return "file";
     return "";
   }
   // il lettore dell'apparecchio si scarta solo quando lo stesso indirizzo parte con un altro motore: un canale spento da' lo stesso errore
@@ -38,9 +38,11 @@
     const k = tipo(u), l = [], m = e => l.push({ e: e, url: u, fonte: u0, misto: misto(u0) });
     if (k === "dash") { if (MSE) m("dash"); }
     else if (k === "file") m("nativo");
-    else if (k === "ts") { if (MSE) m("ts"); if (/\.ts(\?|$)/i.test(u)) l.push({ e: "hls", url: u.replace(/\.ts(\?|$)/i, ".m3u8$1"), fonte: u0 }); }
+    else if (k === "ts") { if (MSE) m("ts"); if (/\.ts(\?|$)/i.test(u)) l.push({ e: "hls", url: u.replace(/\.ts(\?|$)/i, ".m3u8$1"), fonte: u0 }); if (T.sede && !T.guscio) m("nativo"); }   // il lettore del televisore conosce audio e video che la pagina non sa aprire
     else if (chiuso(u) && nativo(u)) m("nativo");
-    else { if (MSE) m("hls"); if (nativo(u) || !MSE) m("nativo"); if (!k && MSE) m("ts"); }
+    else { if (MSE) m("hls"); if (nativo(u) || !MSE) m("nativo"); if (!k && MSE) m("ts"); if (T.sede && !nativo(u)) m("nativo"); }
+    // i browser piu' vecchi dei televisori aprono ancora gli indirizzi http, ma solo col lettore dell'apparecchio
+    if (misto(u0) && T.piatta.tv) l.push({ e: "nativo", url: u0, fonte: u0, misto: true });
     return l;
   }
   function scaletta(c) {
@@ -54,7 +56,7 @@
     if (mia) { const su = l.filter(s => s.fonte === mia); if (su.length) l = su.concat(l.filter(s => s.fonte !== mia)); }
     return l;
   }
-  L.scaletta = c => scaletta(c); L.tipo = tipo; L.passiDi = passiDi;
+  L.misto = u => misto(u); L.scaletta = c => scaletta(c); L.tipo = tipo; L.passiDi = passiDi;
 
   // ---------- velocita' della linea ----------
   const banda = () => { const v = +mem.leggi("bw", 0); return v > 250000 && v < 8e7 ? v : 0; };
@@ -502,7 +504,7 @@
     if (!isFinite(b) || b <= a) return null; return { inizio: a, fine: b, pos: video.currentTime, ritardo: Math.max(0, b - video.currentTime), durata: b - a };
   };
   // quanto stare lontani dal bordo vecchio: dal vivo la lista perde un pezzo alla volta, e chi resta fuori viene riportato sulla diretta
-  L.margine = () => { if (T.app || dietro) return 1; const d = hls && hls.latestLevelDetails; return d ? Math.min(20, (d.targetduration || 6) + 2) : dash ? 4 : 8; };
+  L.margine = () => { if (T.app || dietro) return 1; const d = hls && hls.latestLevelDetails; return d ? Math.min(20, (d.targetduration || 6) * 1.5 + 3) : dash ? 4 : 8; };
   L.vaiA = (t, dasolo) => { manca = null; if (!dasolo) salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, Math.min(f.inizio + L.margine(), f.fine), f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
   L.diretta = () => { salto++; if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
