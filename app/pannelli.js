@@ -36,7 +36,7 @@
     n.n.textContent = c.num; T.logo(n.l, c); n.b.textContent = c.nome + ["", " · senza segnale", " · non si apre qui"][via]; if (D.ePref(c)) n.b.appendChild(T.icona("stella"));
     n.s.textContent = x ? (quando === "ora" ? "" : T.oraMin(x[0]) + "  ") + x[2] : ""; n.s.style.display = x ? "" : "none"; if (n.t.childNodes.length > 2) n.t.removeChild(n.t.lastChild); if (x && quando === "ora") n.t.appendChild(barra(m, x));
   }, c => {
-    if (S.tel && quando !== "ora") { const p = G.ora(c, momento(quando)).p; if (p) return T.menu.programma(c, p); }
+    if (S.tel && quando !== "ora") { const p = quando === "poi" ? G.ora(c).poi : G.ora(c, momento(quando)).p; if (p) return T.menu.programma(c, p); }
     entra(c);
   });
   function entra(c) { if (!c) return; if (cat !== D.cat) D.scegliCat(cat); if (!S.vert) S.chiudi(E); S.vai(c, { subito: true }); if (S.vert) E.rifai(true); }
