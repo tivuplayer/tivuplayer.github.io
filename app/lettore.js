@@ -501,7 +501,9 @@
     if (dash && b - a > 60) { let d = 0; try { d = dash.getTargetLiveDelay(); } catch (e) {} b -= T.dentro(d || 12, 6, 40); }   // proprio sul filo della diretta i pezzi non ci sono ancora
     if (!isFinite(b) || b <= a) return null; return { inizio: a, fine: b, pos: video.currentTime, ritardo: Math.max(0, b - video.currentTime), durata: b - a };
   };
-  L.vaiA = (t, dasolo) => { manca = null; if (!dasolo) salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, f.inizio + 1, f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
+  // quanto stare lontani dal bordo vecchio: dal vivo la lista perde un pezzo alla volta, e chi resta fuori viene riportato sulla diretta
+  L.margine = () => { if (T.app || dietro) return 1; const d = hls && hls.latestLevelDetails; return d ? Math.min(20, (d.targetduration || 6) + 2) : dash ? 4 : 8; };
+  L.vaiA = (t, dasolo) => { manca = null; if (!dasolo) salto++; const f = L.finestra(); if (!f) return false; t = T.dentro(t, Math.min(f.inizio + L.margine(), f.fine), f.fine); if (T.app) T.app.vaiA(t); else video.currentTime = t; if (inPausa) L.pausa(false); T.di("tempo"); return true; };
   L.salta = s => { const f = L.finestra(); return !!f && f.durata > 45 && L.vaiA(f.pos + s); };
   L.diretta = () => { salto++; if (dietro) return L.apri(L.canale, { dasolo: true }); const f = L.finestra(); if (f) L.vaiA(f.fine); };
   L.registrato = () => !T.app && !!video && isFinite(video.duration) && video.duration > 0 && !(hls && hls.liveSyncPosition != null) && !dash;
