@@ -54,10 +54,13 @@
     if (sec < 20 && !(d < 0) && !(f0 && f0.pos + d < f0.fine - 1)) { if (S.ritardo || L.dietro() || B.spostato) S.inDiretta(true); return ridisegna(); }
     S.riparti(p && min < p[0] ? p : null); if (L.inPausa()) L.pausa(false); const f = L.finestra(), n = ++tV; B.spostato = true;
     if (f0 && f0.pos + d > f0.inizio + 1) { L.vaiA(f0.pos + d); if (Math.abs(d) > 120) L.aggiusta(c, sec, 2); S.tempo(); return ridisegna(); }
+    if (f0) {   // oltre la memoria del lettore: i secondi si contano dalla fine vera della lista, cosi' si riapre gia' nel punto giusto. Se il canale non conserva di piu' ci si ferma dove comincia
+      const oltre = f0.ritardo - d + Math.max(0, L.bordo() - f0.fine); if (Math.abs(d) <= 120) { if (S.passatoSec(c) < oltre + 15) { L.vaiA(f0.inizio + 2); S.tempo(); T.avviso("Più indietro non si può su " + c.nome); return ridisegna(); } sec = oltre; }
+    }
     if (d < 0) sec = Math.max(sec, 30);   // senza memoria si riapre il canale: proprio sul filo della diretta i pezzi non ci sono ancora
     if (f && f.fine - sec > f.inizio + 1) { L.vaiA(f.fine - sec); L.aggiusta(c, sec, 2); S.ritardo = sec; return ridisegna(); }
     va = { c: c, min: min }; ridisegna();
-    L.indietro(c, sec).then(si => { if (n !== tV || S.canale !== c) return; va = null; if (si > 0 && f0 && Math.abs(d) <= 120) L.aggiusta(c, f0.ritardo - d, 1, 2); if (si < 0) return ridisegna();   // nel frattempo si e' chiesto altro
+    L.indietro(c, sec).then(si => { if (n !== tV || S.canale !== c) return; va = null; if (si > 0 && f0 && Math.abs(d) <= 120) L.aggiusta(c, f0.ritardo - d, 1, 4); if (si < 0) return ridisegna();   // nel frattempo si e' chiesto altro
       S.tempo(); if (!si) { S.notaPassato(c, 0, 0); T.avviso("Adesso non riesco a tornare indietro su " + c.nome); } else if (si < sec - 45) T.avviso("Più indietro non si può: riparto da " + Math.floor(si / 60) + " minuti fa", 4500); ridisegna(); });
   };
   T.su("parte", () => { if (va) { va = null; ridisegna(); } });

@@ -461,6 +461,7 @@
     if (dietro) dietro.t += 1000 * (tentativi > 1 ? 20 : 1);   // un pezzo che non c'e' si scavalca
     riprova = setTimeout(() => { if (mio === giro) riapri(); }, tentativi === 1 ? 200 : 2500);
   }
+  L.bordo = () => bordo();   // la fine vera della lista, qualche pezzo dopo la diretta che si vede
   const bordo = () => { const d = hls && hls.latestLevelDetails, f = d ? null : L.finestra(); return d ? d.edge : f ? f.fine : 0; };
   function sorveglia(mio) {
     clearInterval(guardia); if (T.app) return; let ult = -1, fermo = 0, saltoV = salto, sali = 0, attesaSali = 12000;
