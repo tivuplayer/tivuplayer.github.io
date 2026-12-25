@@ -1,5 +1,13 @@
 [
   {
+    "v": "3.6.0",
+    "d": "2026-12-25",
+    "n": [
+      "Avanti e indietro col telecomando: OK, freccia su, poi sinistra e destra. Ogni tocco sono 5 secondi, tenendo premuto si corre, e il video si sposta da solo",
+      "In pausa, o quando sei indietro nel tempo, sinistra e destra saltano subito"
+    ]
+  },
+  {
     "v": "3.5.2",
     "d": "2026-12-25",
     "n": [
@@ -35,7 +43,7 @@
     "n": [
       "La barra del tempo: scegli qualsiasi punto del programma, anche qualche minuto prima dell'orario scritto in guida. Sul televisore OK e poi freccia su, sul telefono e sul computer si tocca o si trascina",
       "Guida TV più precisa: Rai e La7 vengono dalle loro guide e si aggiornano ogni 2 ore. Rai 3 non segna più «RaiNews» tutto il giorno",
-   "«Dall'inizio» più affidabile: se il canale non ha conservato un pezzo si riparte dal primo disponibile, e il comando compare solo per il tratto che c'è davvero"
+      "«Dall'inizio» più affidabile: se il canale non ha conservato un pezzo si riparte dal primo disponibile, e il comando compare solo per il tratto che c'è davvero"
     ]
   },
   {

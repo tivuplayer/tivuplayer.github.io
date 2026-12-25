@@ -145,7 +145,8 @@
   // «dietro» c'e' quando si guarda un punto piu' vecchio di quello che il canale pubblica: t e' l'istante che si vede (circa), passo la fonte.
   // Si parte qualche secondo dentro la lista: se l'orologio dell'audio comincia un filo dopo quello del video, hls.js prenderebbe
   // l'audio dalla diretta e il video dall'inizio, e resterebbe fermo ad aspettare.
-  const ANTICIPO = 5;
+  // Se il canale conserva di piu' la lista comincia un minuto e mezzo prima (dietro.prima): tornare ancora un po' indietro non fa riaprire niente.
+  const ANTICIPO = 5, COMODO = 90;
   let dietro = null; L.dietro = () => !!dietro;
   const P = T.passato, passati = {};
   // le durate vere misurate da «sonda», per lista. Una lista mai misurata (altra qualita') usa quelle di una coi numeri uguali
@@ -155,7 +156,7 @@
     if (!r) return x.seq; const qui = Date.now(), dec = v => Math.abs(x.seq - v.base - (qui - v.t) / 1000 / v.tempi.dur) < 12;
     // le altre qualita' (e l'audio) numerate allo stesso modo si allungano in modo identico: stesso primo pezzo, stesse durate
     if (d.capo && dec(d.capo)) { m.tempi = d.capo.tempi; return Math.min(d.primo, x.seq); }
-    const s = (qui - d.t) / 1000 + ANTICIPO - x.durata, t = m.tempi = tempiDi(u, x, r), n = Math.max(0, Math.ceil(t ? x.seq - t.quale(t.quando(x.seq) + s) : s / r.dur)); let da = Math.max(0, x.seq - n);
+    const s = (qui - d.t) / 1000 + d.prima - x.durata, t = m.tempi = tempiDi(u, x, r), n = Math.max(0, Math.ceil(t ? x.seq - t.quale(t.quando(x.seq) + s) : s / r.dur)); let da = Math.max(0, x.seq - n);
     if (d.primo == null) { d.primo = da; d.capo = { base: x.seq, t: qui, tempi: t || (m.tempi = P.tempi(x.seq, r.dur, [])) }; } else if (Math.abs(da - d.primo) < 12) da = d.primo; return Math.min(da, x.seq);
   }
   // c'e' quel pezzo, e che ore segna? Si leggono solo i primi byte. {si, ora}
@@ -227,14 +228,14 @@
   L.indietro = (c, sec, nuovo) => { const n = ++salto; return L.quanto(c, sec).then(q => {
     if (n !== salto) return -1; if (!q || q.sec < Math.min(sec, 60) || L.canale !== c) return 0;
     const f = !nuovo && L.finestra(); if (L.passo && L.passo.url === q.passo.url && f && f.fine - q.sec > f.inizio) { L.vaiA(f.fine - q.sec); L.aggiusta(c, q.sec, 2); return q.sec; }
-    return new Promise(si => { L.apri(c, { dasolo: true, dietro: { t: Date.now() - q.sec * 1000, passo: q.passo }, esito: ok => { if (!ok) passati[c.k] = { t: Date.now(), sec: 0, chiesti: 1e9, passo: null }; si(ok ? q.sec : 0); } }); });
+    const tutto = passati[c.k]; return new Promise(si => { L.apri(c, { dasolo: true, dietro: { prima: T.dentro((tutto ? tutto.sec : 0) - q.sec - 15, ANTICIPO, COMODO), t: Date.now() - q.sec * 1000, passo: q.passo }, esito: ok => { if (!ok) passati[c.k] = { t: Date.now(), sec: 0, chiesti: 1e9, passo: null }; si(ok ? q.sec : 0); } }); });
   }); };
   // dopo un salto nella lista allungata i conti si rifanno sull'orologio del pezzo arrivato: se si e' finiti altrove ci si sposta
-  L.aggiusta = (c, sec, giri) => {
+  L.aggiusta = (c, sec, giri, fino) => {   // «fino»: quanto puo' restare fuori; per i salti piccoli si corregge senza mai riaprire
     if (T.app || !hls || !dietro) return; let n = salto, k = 0;
     const via = () => {
       if (n !== salto || L.canale !== c || !dietro || inPausa || ++k > 60) return; if (!L.partito || !video || video.seeking || video.readyState < 3) return void setTimeout(via, 250);
-      const f = L.finestra(), e = f ? f.ritardo - sec : 0; if (Math.abs(e) < 12) return; if (giri-- > 0 && Math.abs(e) < 600) { L.vaiA(f.fine - sec); n = salto; k = 0; return void setTimeout(via, 500); } L.indietro(c, sec, true);
+      const f = L.finestra(), e = f ? f.ritardo - sec : 0; if (Math.abs(e) < (fino || 12)) return; if (giri-- > 0 && Math.abs(e) < 600) { L.vaiA(f.fine - sec); n = salto; k = 0; return void setTimeout(via, 500); } if (!fino) L.indietro(c, sec, true);
     }; setTimeout(via, 500);
   };
   // manca un pezzo vecchio: invece di restare fermi si cerca il primo che c'e' dopo, e ci si va. Se non ce n'e' piu' si torna in diretta
@@ -347,7 +348,7 @@
         if (vecchio() || fatto) return; const H = window.Hls; if (!H || !H.isSupported()) return ko({ tipo: "formato" });
         const piccolo = T.piatta.tv, o = {
           enableWorker: true, startFragPrefetch: true, testBandwidth: false, abrEwmaDefaultEstimate: stima(), abrBandWidthUpFactor: 0.8, capLevelToPlayerSize: false, capLevelOnFPSDrop: true, fpsDroppedMonitoringPeriod: 4000, fpsDroppedMonitoringThreshold: 0.15,
-          startPosition: dietro ? ANTICIPO : -1, maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
+          startPosition: dietro ? dietro.prima : -1, maxBufferLength: piccolo ? 18 : 30, maxMaxBufferLength: piccolo ? 40 : 90, maxBufferSize: (piccolo ? 30 : 60) * 1e6, backBufferLength: piccolo ? 20 : 60, liveSyncDurationCount: 3, liveMaxLatencyDurationCount: Infinity,
           manifestLoadingMaxRetry: 1, manifestLoadingTimeOut: 10000, levelLoadingMaxRetry: 3, fragLoadingMaxRetry: 4, enableWebVTT: true, enableCEA708Captions: false, renderTextTracksNatively: true
         };
         caricatori(o, dietro); const h = hls = new H(o), E = H.Events; if (L.canale) sposta(h, L.canale, p.fonte); const vivo = () => { if (avanza) avanza(); };
@@ -404,7 +405,7 @@
     o = o || {}; const mio = ++giro; clearTimeout(riprova); clearInterval(preparo);
     if (!video) nuovoVideo();
     if (!o.dasolo) { ultimoCambio = Date.now(); tentativi = 0; salto++; }
-    dietro = o.dietro ? { t: o.dietro.t, passo: o.dietro.passo, m: {}, altri: {} } : null; manca = null; cerco = false;
+    dietro = o.dietro ? { prima: o.dietro.prima || ANTICIPO, t: o.dietro.t, passo: o.dietro.passo, m: {}, altri: {} } : null; manca = null; cerco = false;
     inPausa = false; smonta(); L.canale = c; inProva = !!o.prova; L.partito = false; L.t0 = Date.now(); L.msApertura = 0; altezza = 0;
     if (!o.dasolo) { L.stato = ""; T.di("canale", c); }
     stato("cerco");

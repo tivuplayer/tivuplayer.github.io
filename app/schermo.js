@@ -186,7 +186,7 @@
     S.vai(c, { subito: true }); const p = G.ora(c).p; if (!p || T.app) return; const sec = daQuando(p); T.avviso("Cerco l'inizio di «" + p[2] + "»…", 9000);
     const chiesti = Math.min(sec + (S.PRIMA - 0.5) * 60, 6 * 3600); L.quanto(c, chiesti).then(q => { if (S.canale !== c) return 0; S.notaPassato(c, q ? q.sec : 0, chiesti); return q && q.sec >= 60 ? L.indietro(c, Math.min(sec, q.sec)) : 0; }).then(si => { if (S.canale !== c || si < 0) return; if (si >= sec - 10) riparte = p; tempo(); S.aggiorna(); azioni(); T.avviso(si >= sec - 10 ? "«" + p[2] + "» dall'inizio" + seMai(c, sec) : si ? "L'inizio non c'è più: riparto da " + Math.floor(si / 60) + " minuti fa" : c.nome + " non conserva l'inizio: lo vedi in diretta", Math.max(5000, avT)); });
   };
-  S.inDiretta = resta => { riparte = null; L.diretta(); S.ritardo = 0; if (resta !== true) nascondi(); T.avviso("Sei in diretta"); };
+  S.inDiretta = resta => { riparte = null; if (T.barra) T.barra.spostato = false; L.diretta(); S.ritardo = 0; if (resta !== true) nascondi(); T.avviso("Sei in diretta"); };
   S.sposta = s => {
     const f = L.finestra(), r = f ? f.ritardo : S.ritardo || 0; if (s < 0 && T.barra && (!f || f.pos + s < f.inizio) && S.canale && S.passatoSec(S.canale) > r - s) return T.barra.vai(T.adessoMin() - (r - s) / 60);   // oltre la memoria della diretta
     if (!L.salta(s)) T.avviso("Questo canale non permette di tornare indietro"); tempo(); S.aggiorna(); };
@@ -316,6 +316,7 @@
       if (k === "ok") { const a = S.azs[S.az]; if (a && a.f) a.f(); return true; }
       if (k === "su" || k === "giu") { nascondi(); return true; }
     }
+    if ((k === "sx" || k === "dx") && T.inTv() && T.barra && T.barra.fuori() && T.barra.corri(k === "dx" ? 1 : -1)) return true;   // indietro nel tempo o in pausa le frecce spostano; canali e guida sono fra i comandi
     switch (k) {
       case "su": case "ch+": S.passo(k === "ch+" && T.cfg.inverti ? -1 : 1); return true;
       case "giu": case "ch-": S.passo(k === "ch-" && T.cfg.inverti ? 1 : -1); return true;
