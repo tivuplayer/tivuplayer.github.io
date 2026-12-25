@@ -198,8 +198,8 @@
   // una lista di indirizzi http dal browser non parte: meglio dirlo subito, con la strada giusta, che canale per canale
   function bloccati() {
     const l = D.lista && D.canali, n = l ? l.filter(c => c.fonti.every(L.misto)).length : 0; if (!n) return; const tutti = n === l.length; $("avviso").hidden = true;
-    foglio({ titolo: (tutti ? "Tutti i canali usano" : n === 1 ? "Un canale usa" : n + " canali su " + l.length + " usano") + " indirizzi http", sotto: "La lista è salvata, ma il browser blocca gli indirizzi http quando la pagina è sicura, com'è Tivù. Non dipende dalla lista.\n\n" + (M.perAndroid() ? "Nell'app Tivù per Android si aprono: scaricala e aggiungi lì la stessa lista." : T.inTv() ? "Nell'app Tivù per questo televisore si aprono: Menu, App per questo televisore. Poi aggiungi lì la stessa lista." : "Si aprono nell'app Tivù per Android e per i televisori. Da qui puoi passarli a VLC, uno alla volta."),
-      voci: () => (M.perAndroid() ? [{ nome: "Scarica l'app per Android", fai: M.apk }] : T.inTv() ? [{ nome: "App per questo televisore", dentro: M.scarica }] : []).concat([{ nome: "Ho capito", fai: () => {} }]) });
+    foglio({ titolo: (tutti ? "Tutti i canali usano" : n === 1 ? "Un canale usa" : n + " canali su " + l.length + " usano") + " indirizzi http", sotto: "La lista è salvata, ma il browser blocca gli indirizzi http quando la pagina è sicura, com'è Tivù. Non dipende dalla lista.\n\n" + (M.perAndroid() ? "Nell'app Tivù per Android si aprono: scaricala e aggiungi lì la stessa lista." : T.inTv() ? "Nell'app Tivù per questo televisore si aprono: Menu, App per questo televisore. Poi aggiungi lì la stessa lista." : (M.puoSbloccare() ? "Puoi sbloccarli in questo browser, oppure aprirli" : "Si aprono") + " nell'app Tivù per Android e per i televisori. Da qui puoi anche passarli a VLC, uno alla volta."),
+      voci: () => (M.perAndroid() ? [{ nome: "Scarica l'app per Android", fai: M.apk }] : T.inTv() ? [{ nome: "App per questo televisore", dentro: M.scarica }] : M.puoSbloccare() ? [{ nome: "Sblocca i canali http", dentro: M.sblocca }] : []).concat([{ nome: "Ho capito", fai: () => {} }]) });
   }
   function aggiungi() {
     const salva = (o, s) => { if (!s || !s.trim()) { T.avviso("Scrivi l'indirizzo della lista"); return "resta"; } T.avviso("Leggo la lista…", 20000); T.liste.aggiungi((o.nomeLista || "").trim(), s).then(r => { usa(r.id); setTimeout(bloccati, 1500); }, e => T.avviso(e.message, 6000)); return "resta"; };
@@ -217,6 +217,12 @@
   };
   function invito() { const si = M.perAndroid() && S.vert && !mem.leggi("v3.invito", 0), e = $("invito"); if (e.hidden === !si) return; e.hidden = !si; if (S.vert) E.rifai(); }
   $("iScarica").addEventListener("click", e => { e.stopPropagation(); M.apk(); }); $("iVia").appendChild(T.icona("chiudi")); $("iVia").addEventListener("click", e => { e.stopPropagation(); mem.scrivi("v3.invito", 1); invito(); T.avviso("La ritrovi nel Menu", 2500); }); T.su("misura", invito);
+  // Chrome ed Edge sul computer possono aprire gli indirizzi http, se glielo si permette per questo sito soltanto
+  M.puoSbloccare = () => location.protocol === "https:" && !T.inTv() && !T.piatta.tel && !T.piatta.android && !T.piatta.ios && /Chrom(e|ium)\/\d/.test(navigator.userAgent);
+  M.sblocca = () => {
+    foglio({ titolo: "Sblocca i canali http", sotto: "Si fa una volta sola, e vale soltanto per Tivù:\n\n1. Clicca l'icona a sinistra dell'indirizzo, in alto, e apri «Impostazioni sito».\n2. Cerca «Contenuti non sicuri» e scegli «Consenti».\n3. Torna qui e ricarica la pagina.\n\nGli indirizzi http non sono cifrati: usali solo con liste di cui ti fidi. Alcuni canali rifiutano comunque i siti web, e partono solo nell'app.",
+      voci: () => [{ nome: "Ricarica la pagina", fai: () => { location.reload(); return "resta"; } }, { nome: "Chiudi", fai: () => {} }] }); return "aperto";
+  };
   M.scarica = () => {   // sul televisore il file serve di solito al computer: si passa dal telefono o dal PC
     if (!T.inTv()) { location.href = "scarica.html"; return; } const lg = T.piatta.webos, sa = T.piatta.tizen;
     foglio({ titolo: "App per questo televisore", sotto: (lg || sa ? "Si installa da un computer, una volta sola. " : "") + "Inquadra il codice col telefono, oppure apri dal computer:\ntivuplayer.github.io/scarica", figura: () => { const i = T.el("img", "qr"); i.src = "scarica-qr.svg"; i.alt = "Codice QR di tivuplayer.github.io/scarica"; return i; }, voci: () => (T.piatta.android ? [{ nome: "Scarica adesso", sotto: "Se questo browser sa scaricare i file, come Downloader", fai: () => { prendi("Tivu-GoogleTV.apk"); return "resta"; } }] : []).concat([{ nome: "Fatto", fai: () => "indietro" }]) });

@@ -32,17 +32,20 @@
   // lo smistatore della Rai non da' mai ai siti il permesso di leggere: inutile bussare con hls.js, lo apre il lettore dell'apparecchio.
   // Le app installate su LG e Samsung quel permesso non devono chiederlo: li' hls.js legge tutto.
   const chiuso = u => !T.sede && (esiti[u] === "chiuso" || /\/relinker\/relinkerServlet/i.test(u));
+  // Un indirizzo http in una pagina https: si prova com'e' (il browser di solito lo blocca in due millesimi, ma chi ha dato a Tivù il permesso «Contenuti
+  // non sicuri», in Chrome ed Edge sul computer, lo apre), poi la stessa strada in https, infine il lettore dell'apparecchio, che nei televisori vecchi e' meno severo
+  let libero = mem.leggi("v3.http", 0); L.httpLibero = si => { if (si !== undefined && !!si !== !!libero) mem.scrivi("v3.http", libero = si ? 1 : 0); return !!libero; };
   function passiDi(u0) {
-    const u = misto(u0) ? u0.replace(/^http:/i, "https:").replace(/^(https:\/\/[^/]+):80(?=[/?#]|$)/i, "$1") : u0;
+    if (T.app || !misto(u0)) return passi(u0, u0); const s = passi(u0.replace(/^http:/i, "https:").replace(/^(https:\/\/[^/]+):80(?=[/?#]|$)/i, "$1"), u0), v = passi(u0, u0); const mse = x => x.e !== "nativo"; return v.filter(mse).concat(s, v.filter(x => !mse(x)));
+  }
+  function passi(u, u0) {
     if (T.app) return [{ e: "app", url: u0, fonte: u0 }];   // il lettore del televisore apre tutto, senza i limiti dei siti web
-    const k = tipo(u), l = [], m = e => l.push({ e: e, url: u, fonte: u0, misto: misto(u0) });
+    const k = tipo(u), l = [], m = e => l.push({ e: e, url: u, fonte: u0, misto: misto(u0) && !(libero && misto(u)) });
     if (k === "dash") { if (MSE) m("dash"); }
     else if (k === "file") m("nativo");
-    else if (k === "ts") { if (MSE) m("ts"); if (/\.ts(\?|$)/i.test(u)) l.push({ e: "hls", url: u.replace(/\.ts(\?|$)/i, ".m3u8$1"), fonte: u0 }); if (T.sede && !T.guscio) m("nativo"); }   // il lettore del televisore conosce audio e video che la pagina non sa aprire
+    else if (k === "ts") { if (MSE) m("ts"); if (/\.ts(\?|$)/i.test(u)) l.push({ e: "hls", url: u.replace(/\.ts(\?|$)/i, ".m3u8$1"), fonte: u0, misto: misto(u0) && !(libero && misto(u)) }); if (T.sede && !T.guscio) m("nativo"); }   // il lettore del televisore conosce audio e video che la pagina non sa aprire
     else if (chiuso(u) && nativo(u)) m("nativo");
     else { if (MSE) m("hls"); if (nativo(u) || !MSE) m("nativo"); if (!k && MSE) m("ts"); if (T.sede && !nativo(u)) m("nativo"); }
-    // i browser piu' vecchi dei televisori aprono ancora gli indirizzi http, ma solo col lettore dell'apparecchio
-    if (misto(u0) && T.piatta.tv) l.push({ e: "nativo", url: u0, fonte: u0, misto: true });
     return l;
   }
   function scaletta(c) {
@@ -385,7 +388,8 @@
         const t2 = ts = M.createPlayer({ type: /\.flv(\?|$)/i.test(p.url) ? "flv" : "mpegts", isLive: true, url: p.url }, { enableWorker: false, enableStashBuffer: true, stashInitialSize: 131072, lazyLoad: false, liveBufferLatencyChasing: true, liveBufferLatencyMaxLatency: 30, liveBufferLatencyMinRemain: 4 });
         try { M.LoggingControl.enableAll = false; } catch (e) {}
         t2.on(M.Events.ERROR, (a, b, i) => { if (ts !== t2) return; const x = { det: "ts " + b, tipo: a === M.ErrorTypes.NETWORK_ERROR ? (i && i.code >= 400 ? "stato" : p.misto ? "misto" : "rete") : "formato", codice: i && i.code }; if (!L.partito) ko(x); else perso(x); });
-        t2.on(M.Events.STATISTICS_INFO, () => { if (avanza) avanza(); }); t2.attachMediaElement(video); t2.load();
+        // un filo senza fine porta sempre dati: se dopo un bel po' non ne esce un'immagine, il formato non e' di questo lettore (audio mp2 e ac3, video hevc)
+        let dal = 0; t2.on(M.Events.STATISTICS_INFO, s => { if (!L.partito && ts === t2 && s && s.speed > 0) { dal = dal || Date.now(); if (Date.now() - dal > 12000 && video.readyState < 3) return ko({ tipo: "formato", det: "ts senza immagine" }); } if (avanza) avanza(); }); t2.attachMediaElement(video); t2.load();
       }).catch(() => ko({ tipo: "rete" }));
       else if (p.e === "app") { L.daApp = (ev, x) => { if (vecchio()) return; if (ev === "parte") { L.partito ? stato("ok") : ok(); } else if (ev === "attesa") { if (avanza) avanza(); if (L.partito) stato("attesa"); } else if (ev === "vivo") { if (avanza) avanza(); } else if (ev === "errore") { const er = { tipo: x && x.tipo || "rete", det: x && x.det, codice: x && x.codice }; if (L.partito) perso(er); else ko(er); } }; L.nApp = T.app.apri(p.url); }
       else {
@@ -424,7 +428,7 @@
       prova(p, mio, o.prova ? 7000 : p.e === "nativo" && sola ? 22000 : ultimo ? 15000 : 5000).then(() => {
         if (mio !== giro) return;
         L.passo = p; L.partito = true; tentativi = 0; L.msApertura = Date.now() - L.t0; diario.push(p.e + " ok " + (Date.now() - t1) + " ms" + da(p));
-        const s = mem.leggi("v3.strade", {}); if (!dietro && (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e)) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
+        if (misto(p.url)) L.httpLibero(true); const s = mem.leggi("v3.strade", {}); if (!dietro && (!s[c.k] || s[c.k].u !== p.fonte || s[c.k].e !== p.e)) { s[c.k] = { e: p.e, u: p.fonte }; mem.scrivi("v3.strade", s); }
         if (p.e === "nativo") segnaSordo(p.url, false); else if (negato && negato !== p.url) segnaSordo(negato, true);
         if (p.e === "nativo") { if (natFalliti) mem.scrivi("v3.natNo", natFalliti = 0); }
         else if (natDubbio[p.url] && !natNo[p.url]) { natNo[p.url] = 1; mem.scrivi("v3.natNo", ++natFalliti); }

@@ -187,8 +187,12 @@
         return L.salva(r).then(() => r);
       };
       if (!link) return Promise.resolve().then(() => ok(sorgente));
-      if (location.protocol === "https:" && /^http:/i.test(link)) return Promise.reject(new Error("Questa lista ha un indirizzo http, che il browser blocca. Nell'app Tivù si apre; da qui puoi scaricarla e scegliere «Da file»."));
-      return T.prendi(link, { ms: 25000 }).then(r => { if (!r.ok) throw new Error(r.stato ? "Il server ha risposto con un errore (" + r.stato + ")." : "Questo server non lascia leggere la lista a un sito web. Nell'app Tivù si apre; da qui puoi scaricarla e scegliere «Da file»."); return ok(r.testo); });
+      const misto = location.protocol === "https:" && /^http:/i.test(link);
+      const dallApp = () => new Promise(si => {   // nell'app per Android TV la lista la scarica l'app, senza i divieti dei siti
+        const n = Date.now() % 1e9, t = setTimeout(() => fine(n, 0), 60000), fine = (k, stato) => { if (k !== n) return; clearTimeout(t); window.__tivuLetta = null; si({ ok: stato === 200, stato: stato, testo: stato === 200 ? T.app.letta() : "" }); };
+        window.__tivuLetta = fine; T.app.leggi(link, n);
+      });
+      return (T.app && T.app.leggi ? dallApp() : T.prendi(link, { ms: 25000 })).then(r => { if (!r.ok && misto && !r.stato) throw new Error("Questa lista ha un indirizzo http, che il browser blocca. Nell'app Tivù si apre; da qui puoi scaricarla e scegliere «Da file»."); if (!r.ok) throw new Error(r.stato ? "Il server ha risposto con un errore (" + r.stato + ")." : T.app && T.app.leggi ? "Non riesco a leggere questa lista. Controlla l'indirizzo." : "Questo server non lascia leggere la lista a un sito web. Nell'app Tivù si apre; da qui puoi scaricarla e scegliere «Da file»."); return ok(r.testo); });
     }
   };
 

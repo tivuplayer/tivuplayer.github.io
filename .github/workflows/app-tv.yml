@@ -6,7 +6,7 @@
 name: App TV
 on:
   push:
-    paths: ["android/**", "tv/**", "app/**", "index.html", "tools/pacchetti.sh", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-GoogleTV.apk", "lista.m3u", "altri.m3u", "prove/google-tv.sh", ".github/workflows/app-tv.yml"]
+    paths: ["android/**", "tv/**", "app/**", "index.html", "tools/pacchetti.sh", "tools/pacchetto.js", "tools/firma.sh", "tools/pubblica-apk.sh", "firmate/Tivu-GoogleTV.apk", "lista.m3u", "altri.m3u", "prove/google-tv.sh", "prove/android-lista.js", ".github/workflows/app-tv.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,7 +45,7 @@ jobs:
       - run: gradle --no-daemon -p android assembleDebug
       - name: Dirette finte e banco
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; mkdir -p prove/lavoro/epg
+          npm install --no-save --no-package-lock --silent playwright@1; sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null; mkdir -p prove/lavoro/epg
           git fetch -q --depth 1 origin epg && git archive FETCH_HEAD | tar -x -C prove/lavoro/epg; [ -f prove/lavoro/epg/guida.json ] || python3 tools/guida.py prove/lavoro/epg prove/lavoro/epg
           nohup bash prove/diretta.sh > /dev/null 2>&1 & 
           MS=20 nohup node prove/banco.js 8100 > /dev/null 2>&1 &
@@ -59,7 +59,7 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: NEL_DIARIO=1 bash prove/google-tv.sh
+          script: r=0; NEL_DIARIO=1 bash prove/google-tv.sh || r=1; node prove/android-lista.js tv || r=1; exit $r
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: schermate-google-tv, path: prove/lavoro/foto }

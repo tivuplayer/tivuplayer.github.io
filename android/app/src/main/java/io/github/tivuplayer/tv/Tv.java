@@ -1,5 +1,9 @@
 package io.github.tivuplayer.tv;
 
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Context;
@@ -97,6 +101,22 @@ public class Tv extends Activity {
 
     void accesa(boolean si) { if (si) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }
     private void racconta(String ev, String dati) { Log.i(TAG, ev + " " + dati); js("window.__tivuApp&&__tivuApp('" + ev + "'," + dati + ")"); }
+    private volatile String lista = "";
+    private void js2(String s) { mano.post(() -> js(s)); }
+    private int scarica(String url) {
+        HttpURLConnection c = null;
+        try {
+            for (int giri = 0; giri < 6; giri++) {   // i rimandi tra http e https Java non li segue da solo
+                URL u = new URL(url); if (!u.getProtocol().equals("http") && !u.getProtocol().equals("https")) return 0;
+                c = (HttpURLConnection) u.openConnection(); c.setConnectTimeout(10000); c.setReadTimeout(20000); c.setInstanceFollowRedirects(false); int s = c.getResponseCode();
+                if (s >= 300 && s < 400 && c.getHeaderField("Location") != null) { url = new URL(u, c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+                if (s != 200) return s;
+                ByteArrayOutputStream b = new ByteArrayOutputStream(); byte[] p = new byte[16384]; int k; try (InputStream i = c.getInputStream()) { while ((k = i.read(p)) > 0) { b.write(p, 0, k); if (b.size() > 32000000) return 413; } }
+                lista = b.toString("UTF-8"); return 200;
+            }
+        } catch (Exception e) { Log.w(TAG, "lista: " + e.getClass().getSimpleName()); } finally { if (c != null) c.disconnect(); }
+        return 0;
+    }
     private void js(String s) { if (pagina != null) pagina.evaluateJavascript(s, null); }
 
     // ---------- telecomando: i tasti che il televisore non passa alla pagina glieli si porta per nome ----------
@@ -140,6 +160,9 @@ public class Tv extends Activity {
         @JavascriptInterface public void sottotitoli(int i) { mano.post(() -> tv.traccia(false, i)); }
         @JavascriptInterface public void formato(String f) { mano.post(() -> tv.formato(f)); }
         @JavascriptInterface public void riquadro(double x, double y, double w, double h) { mano.post(() -> { boolean piccolo = tv.riquadro(x, y, w, h); Log.i(TAG, piccolo ? "video piccolo" : "video intero"); if (!piccolo && pagina != null) { pagina.bringToFront(); avviso.bringToFront(); } if (pagina != null) pagina.requestFocus(); }); }
+        /** Le liste personali: un sito non puo' leggerle quando sono http o quando il loro server non lo prevede, l'app si'. Quando c'e', si ritira con letta(). */
+        @JavascriptInterface public void leggi(String url, int n) { new Thread(() -> { int stato = scarica(url); js2("window.__tivuLetta&&__tivuLetta(" + n + "," + stato + ")"); }, "lista").start(); }
+        @JavascriptInterface public String letta() { String t = lista; lista = ""; return t; }
         @JavascriptInterface public String finestra() { return tv.finestra; }
         @JavascriptInterface public String tracce() { return tv.tracce; }
         @JavascriptInterface public int altezza() { return tv.altezza; }
