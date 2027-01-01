@@ -27,6 +27,11 @@ l = G.prepara([u], ora, G.voluti())[0]["c"]["la7"]; vero("niente buchi corti", l
 open(u, "w").write("<tv>" + can("la7", "La7") + prog("la7", 1, 2, "La Nottatanza") + prog("la7", 2, 3, "Che tempo fa") + "</tv>")
 open(v, "w").write("<tv>" + can("LA7.HD.it", "La 7") + prog("LA7.HD.it", -3, -2, "Vecchio") + prog("LA7.HD.it", -1, 1.5, "Film della sera", "Una trama abbastanza lunga") + prog("LA7.HD.it", 1.5, 2, "Altro") + "</tv>")
 g, t = G.prepara([u, v], ora, G.voluti()); l = g["c"]["la7"]; vero("in onda dopo mezzanotte", [p[2] for p in l] == ["Film della sera", "La Nottatanza", "Che tempo fa"] and l[0][0] == m(-1) and l[0][1] == 120 and m(-1) in t["la7"], [l, t])
+# un film senza titolo lascia un buco: lo riempie l'altra guida; se l'altra dice che il programma dura di piu', si allunga
+open(u, "w").write("<tv>" + can("Rai2.it", "Rai 2") + prog("Rai2.it", -1, 1, "Cartoni") + prog("Rai2.it", 1, 3, "") + prog("Rai2.it", 3, 4, "Gumball") + prog("Rai2.it", 6, 7, "Notte") + "</tv>")
+open(v, "w").write("<tv>" + can("R2", "Rai 2") + prog("R2", 1, 3.5, "Film ritrovato", "Una trama abbastanza lunga") + prog("R2", 3, 6, "Gumball") + "</tv>")
+g, t = G.prepara([u, v], ora, G.voluti()); l = g["c"]["rai2.it"]
+vero("buco riempito", [p[2] for p in l] == ["Cartoni", "Film ritrovato", "Gumball", "Notte"] and all(x[0] + x[1] == y[0] for x, y in zip(l, l[1:])) and m(1) in t["rai2.it"], l)
 import ufficiali as U
 vero("di notte si legge anche ieri", U.giorni(0) == (-1, 0, 1) and U.giorni(5) == (-1, 0, 1) and U.giorni(6) == (0, 1) and U.giorni(23) == (0, 1))
 vero("titoli", U.bello("SERENDIPITY - QUANDO L'AMORE E' MAGIA") == "Serendipity: Quando l'Amore è Magia" and U.pulito("Rai 4", "Fire Country S3E4 - Mantenere la calma") == ("Fire Country", "S3 E4 · Mantenere la calma") and U.pulito("Rai 1", "Storie italiane - Puntata del 24/12/2026") == ("Storie italiane", "")); print("guida", "tutto a posto" if not ko else str(ko) + " ko"); sys.exit(1 if ko else 0)

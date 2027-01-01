@@ -154,6 +154,20 @@ def prepara(files, adesso, nostri=None):
                         for p in veri:
                             while len(p) > 3 and not p[-1]: p.pop()
                         trame.setdefault(gia, {}).update({p[0]: tr[i][p[0]] for p in veri if p[0] in tr.get(i, {})}); canali[gia][k:k + 1] = veri; print("  blocco di", b[1], "minuti sostituito:", i, b[2])
+                # un film senza titolo in questa guida lascia un buco di un'ora e mezza: se l'altra lo conosce lo si prende da li'
+                k = 0
+                while k < len(canali[gia]) - 1:
+                    p, q = canali[gia][k], canali[gia][k + 1]; fin = p[0] + p[1]; k += 1
+                    if q[0] - fin <= 15: continue
+                    lungo = next((x for x in pr if abs(x[0] - p[0]) <= 15 and simili(x[2], p[2]) and x[0] + x[1] > fin + 15), None)
+                    if lungo: p[1] = min(lungo[0] + lungo[1], q[0]) - p[0]; fin = p[0] + p[1]
+                    veri = [list(x) for x in pr if fin - 5 <= x[0] < q[0] - 5]
+                    for x, y in zip(veri, veri[1:] + [q]):
+                        x[1] = min(x[1], y[0] - x[0])
+                        while len(x) > 3 and not x[-1]: x.pop()
+                    if not veri: continue
+                    if veri[0][0] < fin: p[1] = veri[0][0] - p[0]
+                    canali[gia][k:k] = veri; k += len(veri); trame.setdefault(gia, {}).update({x[0]: tr[i][x[0]] for x in veri if x[0] in tr.get(i, {})}); print("  buco riempito:", i, ", ".join(x[2] for x in veri)[:90])
                 u = canali[gia][-1]; fine = u[0] + u[1]
                 if fine > adesso // 60 + 8 * 60 and gia not in uff: continue
                 pr = [p for p in pr if p[0] >= fine]
